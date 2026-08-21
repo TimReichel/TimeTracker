@@ -1,0 +1,175 @@
+<Window x:Class="TimeTracker.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:TimeTracker"
+        mc:Ignorable="d"
+        Title="TimeTracker – Report" Height="560" Width="640"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <DataTemplate x:Key="BarCellTemplate">
+            <Grid>
+                <ProgressBar Value="{Binding PercentOfMax}" Minimum="0" Maximum="100"
+                             Height="16" Foreground="#4C8BF5" Background="#EEEEEE" BorderThickness="0" />
+                <TextBlock Text="{Binding FormattedDuration}" Margin="6,0,0,0"
+                           VerticalAlignment="Center" FontSize="11" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="AppNameCellTemplate">
+            <StackPanel Orientation="Horizontal">
+                <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,6,0"
+                       VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ProcessName}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Bild exportieren" Padding="12,4" Margin="0,0,8,0" Click="ExportImageButton_Click" />
+                <Button Content="CSV exportieren" Padding="12,4" Margin="0,0,8,0" Click="ExportCsvButton_Click" />
+                <Button Content="Aktualisieren" Padding="12,4" Click="RefreshButton_Click" />
+            </StackPanel>
+            <TextBlock Text="TimeTracker" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+        </DockPanel>
+
+        <TabControl Grid.Row="1" x:Name="Tabs">
+            <TabItem Header="Heute">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Text="Doppelklick auf eine Zeile zeigt die Fenstertitel-Details."
+                               Foreground="#666" FontSize="11" Margin="0,0,0,6" />
+                    <DataGrid x:Name="TodayGrid" ItemsSource="{Binding TodayEntries}"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                              MouseDoubleClick="TodayGrid_MouseDoubleClick"
+                              MouseRightButtonUp="TodayGrid_MouseRightButtonUp" MaxHeight="440">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Anwendung" Width="*" CellTemplate="{StaticResource AppNameCellTemplate}" />
+                            <DataGridTextColumn Header="Zeit" Binding="{Binding FormattedDuration}" Width="150" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Diese Woche">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="◀ Vorherige Woche" Padding="10,4" Margin="0,0,8,0" Click="PrevWeekButton_Click" />
+                        <Button Content="Nächste Woche ▶" Padding="10,4" Margin="0,0,12,0" Click="NextWeekButton_Click" />
+                        <TextBlock Text="{Binding WeekRangeText}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding WeekEntries}"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Anwendung" Width="180" CellTemplate="{StaticResource AppNameCellTemplate}" />
+                            <DataGridTemplateColumn Header="Zeit" Width="*" CellTemplate="{StaticResource BarCellTemplate}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Kategorien">
+                <DataGrid ItemsSource="{Binding CategoryEntries}"
+                          AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          GridLinesVisibility="Horizontal" HeadersVisibility="Column" Margin="0,8,0,0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Kategorie" Binding="{Binding ProcessName}" Width="180" />
+                        <DataGridTemplateColumn Header="Zeit (heute)" Width="*" CellTemplate="{StaticResource BarCellTemplate}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+
+            <TabItem Header="Verlauf">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Von:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <DatePicker x:Name="FromDatePicker" Width="130" Margin="0,0,16,0" />
+                        <TextBlock Text="Bis:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <DatePicker x:Name="ToDatePicker" Width="130" Margin="0,0,16,0" />
+                        <Button Content="Anzeigen" Padding="12,4" Click="ShowHistoryButton_Click" />
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding HistoryEntries}"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Anwendung" Width="180" CellTemplate="{StaticResource AppNameCellTemplate}" />
+                            <DataGridTemplateColumn Header="Zeit" Width="*" CellTemplate="{StaticResource BarCellTemplate}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Aktivität">
+                <StackPanel Margin="0,16,0,0">
+                    <TextBlock Text="Aktivitätsnachweis heute" FontSize="14" FontWeight="Bold" Margin="0,0,0,4" />
+                    <TextBlock Foreground="#666" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,16"
+                               Text="Reine Aggregatzahlen (Anzahl/Distanz) – es wird nicht erfasst, welche Taste gedrückt oder wohin geklickt wurde. Die Distanz ist eine grobe Schätzung anhand der System-DPI, keine physische Messung." />
+
+                    <UniformGrid Columns="3" Rows="1">
+                        <Border Background="#F7F8FB" CornerRadius="8" Padding="16" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ActivityClicksText}" FontSize="22" FontWeight="Bold" />
+                                <TextBlock Text="Mausklicks" Foreground="#666" FontSize="11" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#F7F8FB" CornerRadius="8" Padding="16" Margin="4,0,4,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ActivityKeystrokesText}" FontSize="22" FontWeight="Bold" />
+                                <TextBlock Text="Tastenanschläge" Foreground="#666" FontSize="11" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#F7F8FB" CornerRadius="8" Padding="16" Margin="8,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ActivityDistanceText}" FontSize="22" FontWeight="Bold" />
+                                <TextBlock Text="Mausdistanz" Foreground="#666" FontSize="11" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <TextBlock Text="Letzte 7 Tage" FontSize="14" FontWeight="Bold" Margin="0,24,0,12" />
+                    <UniformGrid Columns="3" Rows="1">
+                        <Border Background="#F0F2F8" CornerRadius="8" Padding="16" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ActivityWeekClicksText}" FontSize="22" FontWeight="Bold" />
+                                <TextBlock Text="Mausklicks" Foreground="#666" FontSize="11" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#F0F2F8" CornerRadius="8" Padding="16" Margin="4,0,4,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ActivityWeekKeystrokesText}" FontSize="22" FontWeight="Bold" />
+                                <TextBlock Text="Tastenanschläge" Foreground="#666" FontSize="11" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#F0F2F8" CornerRadius="8" Padding="16" Margin="8,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ActivityWeekDistanceText}" FontSize="22" FontWeight="Bold" />
+                                <TextBlock Text="Mausdistanz" Foreground="#666" FontSize="11" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

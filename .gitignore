@@ -1,0 +1,8 @@
+bin/
+obj/
+*.user
+.vs/
+*.suo
+
+# Lokale Test-/Debug-Artefakte, gehören nicht ins Repo
+run.log
