@@ -36,10 +36,19 @@ public sealed class UsageDatabase
         return Path.Combine(folder, "usage.db");
     }
 
+    /// <summary>Öffnet eine neue Connection (jeder Aufruf/jede Methode bekommt ihre eigene, statt
+    /// eine geteilte Connection über mehrere Threads hinweg zu benutzen - Microsoft.Data.Sqlite-
+    /// Connections sind dafür nicht ausgelegt). Bündelt nur das wiederholte new+Open-Boilerplate.</summary>
+    private SqliteConnection OpenConnection()
+    {
+        var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        return connection;
+    }
+
     private void Initialize()
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var pragma = connection.CreateCommand();
         // WAL statt des Standard-Rollback-Journals: Writer blockieren Reader nicht gegenseitig,
@@ -89,8 +98,7 @@ public sealed class UsageDatabase
     /// </summary>
     public void AddSpotifySeconds(DateOnly date, string trackName, string artistName, int seconds)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -109,8 +117,7 @@ public sealed class UsageDatabase
     /// <summary>Top-Songs (Titel + Künstler zusammengefasst) über einen Zeitraum, absteigend nach Hördauer.</summary>
     public List<(string TrackName, string ArtistName, long Seconds)> GetSpotifyTracksForRange(DateOnly from, DateOnly to)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -136,8 +143,7 @@ public sealed class UsageDatabase
     /// <summary>Top-Künstler (über alle Songs zusammengefasst) über einen Zeitraum, absteigend nach Hördauer.</summary>
     public List<UsageEntry> GetSpotifyArtistsForRange(DateOnly from, DateOnly to)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -166,8 +172,7 @@ public sealed class UsageDatabase
     /// </summary>
     public void AddActivity(DateOnly date, int clicks, int keystrokes, double distanceMeters)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -189,8 +194,7 @@ public sealed class UsageDatabase
     /// <summary>Liefert die Aktivitäts-Summen (Klicks/Anschläge/Distanz) für einen Zeitraum.</summary>
     public ActivityTotals GetActivityForRange(DateOnly from, DateOnly to)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -222,8 +226,7 @@ public sealed class UsageDatabase
     /// </summary>
     public void AddTitleSeconds(string processName, string windowTitle, int seconds, DateOnly date)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -244,8 +247,7 @@ public sealed class UsageDatabase
     /// </summary>
     public List<TitleUsageEntry> GetTitlesForProcess(DateOnly date, string processName)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -274,8 +276,7 @@ public sealed class UsageDatabase
     /// </summary>
     public List<(string ProcessName, string WindowTitle, long Seconds)> GetAllTitlesForRange(DateOnly from, DateOnly to)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -303,8 +304,7 @@ public sealed class UsageDatabase
     /// </summary>
     public List<DailyTotal> GetDailyTotals(DateOnly from, DateOnly to)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -340,8 +340,7 @@ public sealed class UsageDatabase
     /// </summary>
     public void BackupTo(string destinationFilePath)
     {
-        using var source = new SqliteConnection(_connectionString);
-        source.Open();
+        using var source = OpenConnection();
 
         using var destination = new SqliteConnection($"Data Source={destinationFilePath}");
         destination.Open();
@@ -355,8 +354,7 @@ public sealed class UsageDatabase
     /// </summary>
     public int DeleteDataOlderThan(DateOnly cutoff)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
         using var transaction = connection.BeginTransaction();
 
         var cutoffText = cutoff.ToString("yyyy-MM-dd");
@@ -385,8 +383,7 @@ public sealed class UsageDatabase
     /// <summary>Liefert alle jemals getrackten Prozessnamen (für die Kategorie-Zuordnung im Settings-Fenster).</summary>
     public List<string> GetDistinctProcessNames()
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -412,8 +409,7 @@ public sealed class UsageDatabase
     /// </summary>
     public void AddSeconds(string processName, int seconds, DateOnly date)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -433,8 +429,7 @@ public sealed class UsageDatabase
     /// </summary>
     public List<UsageEntry> GetUsageForDate(DateOnly date)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -461,8 +456,7 @@ public sealed class UsageDatabase
     /// </summary>
     public List<UsageEntry> GetUsageForRange(DateOnly from, DateOnly to)
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Open();
+        using var connection = OpenConnection();
 
         using var command = connection.CreateCommand();
         command.CommandText = """

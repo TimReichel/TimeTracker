@@ -160,7 +160,21 @@ public partial class App : Application
                 }
             }
 
-            AutostartManager.SetEnabled(_autostartMenuItem.IsChecked);
+            try
+            {
+                AutostartManager.SetEnabled(_autostartMenuItem.IsChecked);
+            }
+            catch (Exception ex)
+            {
+                // Kann z. B. an einer Gruppenrichtlinie scheitern, die Schreibzugriff auf den
+                // Run-Key verbietet - darf die App nicht mitreißen (unbehandelte Exceptions auf
+                // dem UI-Thread beenden den ganzen Hintergrunddienst).
+                MessageBox.Show(
+                    $"Autostart konnte nicht geändert werden: {ex.Message}",
+                    "TimeTracker", MessageBoxButton.OK, MessageBoxImage.Error);
+                _autostartMenuItem.IsChecked = AutostartManager.IsEnabled();
+            }
+
             UpdateTrayTooltip();
         };
         contextMenu.Items.Add(_autostartMenuItem);
@@ -321,12 +335,8 @@ public partial class App : Application
             var settings = _settingsService.Current;
             var today = DateOnly.FromDateTime(DateTime.Now);
 
-            if (settings.LastAutoBackupDate is not null
-                && DateOnly.TryParse(settings.LastAutoBackupDate, out var lastBackup)
-                && today.DayNumber - lastBackup.DayNumber < 7)
-            {
-                return; // noch nicht fällig
-            }
+            if (!SettingsService.IsDue(settings.LastAutoBackupDate, today, intervalDays: 7))
+                return;
 
             var folder = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

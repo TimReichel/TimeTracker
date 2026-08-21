@@ -29,6 +29,14 @@ public sealed class SpotifyAuthService
     private readonly SettingsService _settings;
     private readonly HttpClient _http = new();
 
+    // Schützt den Refresh-Abschnitt in GetAccessTokenAsync: Spotify rotiert das Refresh-Token bei
+    // PKCE gelegentlich, d. h. zwei gleichzeitige Refresh-Anfragen mit demselben (dann veralteten)
+    // Token würden die zweite mit invalid_grant fehlschlagen lassen und könnten das gespeicherte
+    // Token nicht-deterministisch überschreiben. SemaphoreSlim statt lock, weil der geschützte
+    // Abschnitt awaitet.
+    private readonly SemaphoreSlim _tokenRefreshLock = new(1, 1);
+    private bool _isConnecting;
+
     private string? _accessToken;
     private DateTime _accessTokenExpiresUtc = DateTime.MinValue;
 
@@ -45,10 +53,29 @@ public sealed class SpotifyAuthService
     /// </summary>
     public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
     {
+        // Schützt gegen einen zweiten Klick auf "Spotify verbinden …", während der erste Login
+        // noch läuft - sonst würde ein zweiter HttpListener versuchen, denselben bereits
+        // belegten lokalen Port zu registrieren, und mit einer kryptischen Exception scheitern.
+        if (_isConnecting)
+            throw new InvalidOperationException("Es läuft bereits ein Spotify-Login-Versuch.");
+
         var clientId = _settings.Current.SpotifyClientId;
         if (string.IsNullOrWhiteSpace(clientId))
             throw new InvalidOperationException("Keine Spotify-Client-ID in den Einstellungen hinterlegt.");
 
+        _isConnecting = true;
+        try
+        {
+            return await ConnectCoreAsync(clientId, cancellationToken);
+        }
+        finally
+        {
+            _isConnecting = false;
+        }
+    }
+
+    private async Task<bool> ConnectCoreAsync(string clientId, CancellationToken cancellationToken)
+    {
         var codeVerifier = GenerateCodeVerifier();
         var codeChallenge = ToCodeChallenge(codeVerifier);
         var state = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
@@ -155,37 +182,51 @@ public sealed class SpotifyAuthService
         if (_accessToken is not null && DateTime.UtcNow < _accessTokenExpiresUtc)
             return _accessToken;
 
-        var clientId = _settings.Current.SpotifyClientId;
-        var refreshToken = _settings.Current.SpotifyRefreshToken;
-        if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(refreshToken))
-            return null;
-
-        var response = await _http.PostAsync(TokenEndpoint, new FormUrlEncodedContent(new Dictionary<string, string>
+        await _tokenRefreshLock.WaitAsync(cancellationToken);
+        try
         {
-            ["grant_type"] = "refresh_token",
-            ["refresh_token"] = refreshToken,
-            ["client_id"] = clientId
-        }), cancellationToken);
+            // Doppelt prüfen: während wir auf die Sperre gewartet haben, könnte ein anderer
+            // gleichzeitiger Aufruf (z. B. ein überlappender Spotify-Poll) das Token bereits
+            // erneuert haben - dann reicht der bereits aufgefrischte Wert, kein zweiter Refresh nötig.
+            if (_accessToken is not null && DateTime.UtcNow < _accessTokenExpiresUtc)
+                return _accessToken;
 
-        if (!response.IsSuccessStatusCode)
-            return null;
+            var clientId = _settings.Current.SpotifyClientId;
+            var refreshToken = _settings.Current.SpotifyRefreshToken;
+            if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(refreshToken))
+                return null;
 
-        var token = await response.Content.ReadFromJsonAsync<TokenResponse>(cancellationToken: cancellationToken);
-        if (token?.AccessToken is null)
-            return null;
+            var response = await _http.PostAsync(TokenEndpoint, new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"] = "refresh_token",
+                ["refresh_token"] = refreshToken,
+                ["client_id"] = clientId
+            }), cancellationToken);
 
-        _accessToken = token.AccessToken;
-        _accessTokenExpiresUtc = DateTime.UtcNow.AddSeconds(token.ExpiresIn - 30);
+            if (!response.IsSuccessStatusCode)
+                return null;
 
-        // Spotify rotiert das Refresh-Token bei PKCE gelegentlich - falls ein neues zurückkommt,
-        // das gespeicherte aktualisieren, sonst würde die nächste Erneuerung fehlschlagen.
-        if (!string.IsNullOrEmpty(token.RefreshToken) && token.RefreshToken != refreshToken)
-        {
-            _settings.Current.SpotifyRefreshToken = token.RefreshToken;
-            _settings.Save();
+            var token = await response.Content.ReadFromJsonAsync<TokenResponse>(cancellationToken: cancellationToken);
+            if (token?.AccessToken is null)
+                return null;
+
+            _accessToken = token.AccessToken;
+            _accessTokenExpiresUtc = DateTime.UtcNow.AddSeconds(token.ExpiresIn - 30);
+
+            // Spotify rotiert das Refresh-Token bei PKCE gelegentlich - falls ein neues zurückkommt,
+            // das gespeicherte aktualisieren, sonst würde die nächste Erneuerung fehlschlagen.
+            if (!string.IsNullOrEmpty(token.RefreshToken) && token.RefreshToken != refreshToken)
+            {
+                _settings.Current.SpotifyRefreshToken = token.RefreshToken;
+                _settings.Save();
+            }
+
+            return _accessToken;
         }
-
-        return _accessToken;
+        finally
+        {
+            _tokenRefreshLock.Release();
+        }
     }
 
     // internal statt private: direkt aus TimeTracker.Tests testbar (siehe SpotifyAuthServiceTests) -

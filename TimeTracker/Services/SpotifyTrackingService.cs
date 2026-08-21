@@ -31,6 +31,14 @@ public sealed class SpotifyTrackingService
     private int _accumulatedSeconds;
     private bool _hasLoggedCurrentKey;
 
+    // DispatcherTimer.Tick feuert weiter im 15s-Takt, auch wenn ein vorheriger PollAsync-Aufruf
+    // (z. B. wegen einer langsamen API-Antwort oder Token-Refresh) noch läuft - der async-Handler
+    // gibt die Kontrolle beim ersten await zurück, das reicht dem Dispatcher, um pünktlich erneut
+    // zu ticken. Ohne diese Sperre könnten zwei überlappende Aufrufe gleichzeitig auf
+    // _currentKey/_accumulatedSeconds/_hasLoggedCurrentKey zugreifen und Hörzeit doppelt zählen
+    // oder verlieren.
+    private bool _isPolling;
+
     /// <summary>Titel/Künstler des zuletzt erkannten, gerade laufenden Songs (für die Tray-Anzeige o. Ä.).</summary>
     public (string Track, string Artist)? NowPlaying { get; private set; }
 
@@ -50,9 +58,10 @@ public sealed class SpotifyTrackingService
 
     private async Task PollAsync()
     {
-        if (!_auth.IsConnected)
+        if (!_auth.IsConnected || _isPolling)
             return;
 
+        _isPolling = true;
         try
         {
             var accessToken = await _auth.GetAccessTokenAsync();
@@ -123,6 +132,7 @@ public sealed class SpotifyTrackingService
         }
         finally
         {
+            _isPolling = false;
             NowPlayingChanged?.Invoke();
         }
     }

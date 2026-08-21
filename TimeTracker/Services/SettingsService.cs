@@ -48,6 +48,22 @@ public sealed class AppSettings
 
     /// <summary>Ab welcher Uhrzeit (Stunde, 0-23) die Tagesabschluss-Zusammenfassung erscheinen darf.</summary>
     public int DailySummaryHour { get; set; } = 20;
+
+    /// <summary>
+    /// Ersetzt alle Dictionary-/Set-Felder, die null sind, durch eine leere Instanz. Nötig, weil
+    /// System.Text.Json ein Feld explizit auf null setzt, wenn die JSON-Datei "Feld": null enthält
+    /// (z. B. eine von Hand bearbeitete oder beschädigte Export-Datei) - ohne diese Absicherung
+    /// würde jede spätere Nutzung (z. B. settings.CategoryLimitMinutes.Count) mit einer
+    /// unbehandelten NullReferenceException auf dem UI-Thread abstürzen.
+    /// </summary>
+    public void Normalize()
+    {
+        CategoryOverrides ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        TitleCategoryRules ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        ExcludedProcesses ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        CategoryLimitMinutes ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        LastLimitNotificationDate ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    }
 }
 
 /// <summary>
@@ -87,7 +103,9 @@ public sealed class SettingsService
         try
         {
             var json = File.ReadAllText(_filePath);
-            return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+            var settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+            settings.Normalize();
+            return settings;
         }
         catch
         {
@@ -109,10 +127,24 @@ public sealed class SettingsService
     /// Übernimmt Einstellungen aus einem zuvor exportierten JSON-Text und speichert sie sofort.
     /// Wirft, wenn der Text kein gültiges <see cref="AppSettings"/>-JSON ist.
     /// </summary>
+    /// <summary>
+    /// Gemeinsame "ist ein periodischer Task fällig?"-Prüfung für alle wiederkehrenden
+    /// Hintergrund-Aufgaben (DB-Backup, Wochenbericht, ...) - sonst driftet die Logik
+    /// unbemerkt auseinander, wenn sie an mehreren Stellen unabhängig nachgebaut wird.
+    /// </summary>
+    public static bool IsDue(string? lastRunDate, DateOnly today, int intervalDays)
+    {
+        if (lastRunDate is null || !DateOnly.TryParse(lastRunDate, out var lastRun))
+            return true; // noch nie gelaufen (oder Datum kaputt) -> fällig
+
+        return today.DayNumber - lastRun.DayNumber >= intervalDays;
+    }
+
     public void ImportFromJson(string json)
     {
         var imported = JsonSerializer.Deserialize<AppSettings>(json)
             ?? throw new InvalidOperationException("Die Datei enthält keine gültigen TimeTracker-Einstellungen.");
+        imported.Normalize();
         Current = imported;
         Save();
     }

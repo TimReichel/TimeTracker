@@ -235,66 +235,74 @@ public sealed class DashboardServer
     }
 
     // Streak-Berechnung ist eine kleine DB-Schleife (ein Query pro Tag) - nur einmal pro Tag neu
-    // berechnen, nicht bei jedem 10s-Dashboard-Refresh.
-    private DateOnly? _streakCachedForDate;
-    private object? _streakCachedResult;
-    private int _streakCachedDays;
+    // berechnen, nicht bei jedem 10s-Dashboard-Refresh. Task.Run bearbeitet jede Anfrage auf einem
+    // eigenen Thread, und /api/streak sowie /api/achievements (das intern denselben Streak
+    // mitbenutzt) können durch den 10s-Auto-Refresh im Dashboard gleichzeitig eintreffen - daher
+    // per lock ein konsistentes Ergebnis für beide erzwingen, statt zwei getrennte Felder
+    // (Ergebnis-Objekt + Tageszahl) unsynchronisiert auseinanderlaufen zu lassen.
+    private readonly record struct StreakInfo(int Days, bool HasLimits);
 
-    /// <summary>Nur die Tageszahl aus <see cref="BuildStreak"/>, für Stellen außerhalb der
-    /// JSON-Antwort (z. B. Achievements), die keinen anonymen Typ auspacken wollen/können.</summary>
-    private int GetStreakDays()
-    {
-        BuildStreak();
-        return _streakCachedDays;
-    }
+    private readonly object _streakCacheLock = new();
+    private DateOnly? _streakCachedForDate;
+    private StreakInfo _streakCachedInfo;
+
+    /// <summary>Nur die Tageszahl, für Stellen außerhalb der JSON-Antwort (z. B. Achievements).</summary>
+    private int GetStreakDays() => ComputeStreak().Days;
 
     private object BuildStreak()
     {
-        var today = Today();
-        if (_streakCachedForDate == today && _streakCachedResult is not null)
-            return _streakCachedResult;
+        var info = ComputeStreak();
+        return new { days = info.Days, hasLimits = info.HasLimits };
+    }
 
-        var limits = _settings.Current.CategoryLimitMinutes.Where(kv => kv.Value > 0).ToList();
-        if (limits.Count == 0)
+    private StreakInfo ComputeStreak()
+    {
+        lock (_streakCacheLock)
         {
-            _streakCachedForDate = today;
-            _streakCachedDays = 0;
-            _streakCachedResult = new { days = 0, hasLimits = false };
-            return _streakCachedResult;
-        }
+            var today = Today();
+            if (_streakCachedForDate == today)
+                return _streakCachedInfo;
 
-        var streakDays = 0;
-        var consecutiveEmptyDays = 0;
-        // Heute zählt erst mit, wenn der Tag vorbei ist - hier bewusst ab gestern rückwärts prüfen,
-        // sonst würde ein "noch nicht überschrittenes" Limit am frühen Morgen fälschlich mitzählen.
-        for (var date = today.AddDays(-1); streakDays < 365; date = date.AddDays(-1))
-        {
-            var usage = _database.GetUsageForDate(date);
-            if (usage.Count == 0)
+            var limits = _settings.Current.CategoryLimitMinutes.Where(kv => kv.Value > 0).ToList();
+            if (limits.Count == 0)
             {
-                consecutiveEmptyDays++;
-                if (consecutiveEmptyDays >= 3)
-                    break; // vermutlich vor Trackingbeginn - hier abbrechen statt weit in die Vergangenheit zu fragen
-                continue; // Tag ohne Daten zählt nicht als Verstoß, bricht die Serie aber auch nicht
+                _streakCachedForDate = today;
+                _streakCachedInfo = new StreakInfo(0, false);
+                return _streakCachedInfo;
             }
-            consecutiveEmptyDays = 0;
 
-            var secondsByCategory = usage
-                .GroupBy(e => CategoryMapper.GetCategory(e.ProcessName, _settings.Current.CategoryOverrides))
-                .ToDictionary(g => g.Key, g => g.Sum(e => e.Seconds));
+            var streakDays = 0;
+            var consecutiveEmptyDays = 0;
+            // Heute zählt erst mit, wenn der Tag vorbei ist - hier bewusst ab gestern rückwärts prüfen,
+            // sonst würde ein "noch nicht überschrittenes" Limit am frühen Morgen fälschlich mitzählen.
+            for (var date = today.AddDays(-1); streakDays < 365; date = date.AddDays(-1))
+            {
+                var usage = _database.GetUsageForDate(date);
+                if (usage.Count == 0)
+                {
+                    consecutiveEmptyDays++;
+                    if (consecutiveEmptyDays >= 3)
+                        break; // vermutlich vor Trackingbeginn - hier abbrechen statt weit in die Vergangenheit zu fragen
+                    continue; // Tag ohne Daten zählt nicht als Verstoß, bricht die Serie aber auch nicht
+                }
+                consecutiveEmptyDays = 0;
 
-            var anyExceeded = limits.Any(limit =>
-                secondsByCategory.TryGetValue(limit.Key, out var seconds) && seconds >= limit.Value * 60);
-            if (anyExceeded)
-                break;
+                var secondsByCategory = usage
+                    .GroupBy(e => CategoryMapper.GetCategory(e.ProcessName, _settings.Current.CategoryOverrides))
+                    .ToDictionary(g => g.Key, g => g.Sum(e => e.Seconds));
 
-            streakDays++;
+                var anyExceeded = limits.Any(limit =>
+                    secondsByCategory.TryGetValue(limit.Key, out var seconds) && seconds >= limit.Value * 60);
+                if (anyExceeded)
+                    break;
+
+                streakDays++;
+            }
+
+            _streakCachedForDate = today;
+            _streakCachedInfo = new StreakInfo(streakDays, true);
+            return _streakCachedInfo;
         }
-
-        _streakCachedForDate = today;
-        _streakCachedDays = streakDays;
-        _streakCachedResult = new { days = streakDays, hasLimits = true };
-        return _streakCachedResult;
     }
 
     private object BuildNowPlaying()
@@ -330,25 +338,41 @@ public sealed class DashboardServer
         return new { entries = BuildCategoryBreakdown(from, to) };
     }
 
+    // Wie beim Streak: pro Tag cachen statt bei jedem 10s-Refresh neu über die komplette Historie
+    // (ab DateOnly.MinValue) zu aggregieren - sonst wird die Abfrage mit wachsender Datenbank
+    // immer teurer, obwohl sich das Ergebnis innerhalb eines Tages nicht ändert.
+    private readonly object _achievementsCacheLock = new();
+    private DateOnly? _achievementsCachedForDate;
+    private List<object>? _achievementsCachedResult;
+
     /// <summary>
     /// Ein paar simple, aus den vorhandenen Daten abgeleitete Abzeichen - reiner Motivations-
     /// Schnickschnack, keine eigene Datenhaltung nötig.
     /// </summary>
-    private object BuildAchievements()
+    private List<object> BuildAchievements()
     {
-        var today = Today();
-        var allTimeActiveSeconds = _database.GetDailyTotals(DateOnly.MinValue, today).Sum(d => d.ActiveSeconds);
-        var spotifyTrackCount = _database.GetSpotifyTracksForRange(DateOnly.MinValue, today).Count;
-        var streakDays = GetStreakDays();
-
-        var achievements = new List<object>
+        lock (_achievementsCacheLock)
         {
-            new { icon = "⏱", label = "10 Std. aktiv", unlocked = allTimeActiveSeconds >= 10 * 3600 },
-            new { icon = "🏆", label = "100 Std. aktiv", unlocked = allTimeActiveSeconds >= 100 * 3600 },
-            new { icon = "🔥", label = "7-Tage-Streak", unlocked = streakDays >= 7 },
-            new { icon = "🎵", label = "50 Songs getrackt", unlocked = spotifyTrackCount >= 50 },
-        };
-        return achievements;
+            var today = Today();
+            if (_achievementsCachedForDate == today && _achievementsCachedResult is not null)
+                return _achievementsCachedResult;
+
+            var allTimeActiveSeconds = _database.GetDailyTotals(DateOnly.MinValue, today).Sum(d => d.ActiveSeconds);
+            var spotifyTrackCount = _database.GetSpotifyTracksForRange(DateOnly.MinValue, today).Count;
+            var streakDays = GetStreakDays();
+
+            var achievements = new List<object>
+            {
+                new { icon = "⏱", label = "10 Std. aktiv", unlocked = allTimeActiveSeconds >= 10 * 3600 },
+                new { icon = "🏆", label = "100 Std. aktiv", unlocked = allTimeActiveSeconds >= 100 * 3600 },
+                new { icon = "🔥", label = "7-Tage-Streak", unlocked = streakDays >= 7 },
+                new { icon = "🎵", label = "50 Songs getrackt", unlocked = spotifyTrackCount >= 50 },
+            };
+
+            _achievementsCachedForDate = today;
+            _achievementsCachedResult = achievements;
+            return achievements;
+        }
     }
 
     private static readonly string[] DayLabels = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };

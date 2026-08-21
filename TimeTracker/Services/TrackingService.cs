@@ -21,6 +21,7 @@ public sealed class TrackingService
     private readonly SettingsService _settings;
     private readonly InputActivityTracker _inputActivity;
     private readonly DispatcherTimer _timer;
+    private readonly Dispatcher _dispatcher;
     private int _pollCount;
 
     /// <summary>Ob der letzte Poll als "idle" (Nutzer abwesend) erkannt wurde.</summary>
@@ -40,6 +41,7 @@ public sealed class TrackingService
         _database = database;
         _settings = settings;
         _inputActivity = inputActivity;
+        _dispatcher = Dispatcher.CurrentDispatcher; // Konstruktor läuft auf dem UI-Thread (App.xaml.cs)
         _timer = new DispatcherTimer
         {
             Interval = PollInterval
@@ -57,6 +59,14 @@ public sealed class TrackingService
 
     public void Resume() => IsPaused = false;
 
+    /// <summary>
+    /// Läuft auf dem UI-Thread (DispatcherTimer.Tick) - bewusst nur die schnellen Win32-Abfragen
+    /// (Idle-Zeit, aktives Fenster, Aktivitäts-Zähler auslesen), keine Datenbankzugriffe. Die
+    /// eigentlichen SQLite-Schreibvorgänge (und die selteneren, noch teureren Limit-/
+    /// Tagesabschluss-Checks) laufen über <see cref="WritePollResultAsync"/> im Hintergrund,
+    /// damit der UI-Thread nicht alle 5 Sekunden für mehrere Disk-I/Os blockiert (spürbar z. B.
+    /// bei Virenscanner-Last oder einer großen usage_titles-Tabelle).
+    /// </summary>
     private void Poll()
     {
         if (IsPaused)
@@ -67,17 +77,29 @@ public sealed class TrackingService
         var idleThreshold = TimeSpan.FromMinutes(Math.Max(1, _settings.Current.IdleThresholdMinutes));
 
         var (clicks, keystrokes, meters) = _inputActivity.ConsumeAndReset();
+        IsIdle = IdleTimeDetector.GetIdleTime() >= idleThreshold;
+        var active = IsIdle ? null : ActiveWindowTracker.GetActiveWindowInfo();
+
+        _pollCount++;
+        var checkExtras = !IsIdle && _pollCount % LimitCheckEveryNPolls == 0;
+
+        _ = Task.Run(() => WritePollResultAsync(today, pollSeconds, clicks, keystrokes, meters, active, checkExtras));
+    }
+
+    private void WritePollResultAsync(
+        DateOnly today, int pollSeconds, int clicks, int keystrokes, double meters,
+        ActiveWindowInfo? active, bool checkExtras)
+    {
         if (clicks > 0 || keystrokes > 0 || meters > 0)
             _database.AddActivity(today, clicks, keystrokes, meters);
 
-        IsIdle = IdleTimeDetector.GetIdleTime() >= idleThreshold;
-        if (IsIdle)
+        if (active is null)
         {
+            // IsIdle war true (aktives Fenster wurde in Poll() erst gar nicht abgefragt).
             _database.AddSeconds(CategoryMapper.IdleProcessName, pollSeconds, today);
             return;
         }
 
-        var active = ActiveWindowTracker.GetActiveWindowInfo();
         if (active.ProcessName is null)
             return;
 
@@ -88,8 +110,7 @@ public sealed class TrackingService
         if (active.Title is not null)
             _database.AddTitleSeconds(active.ProcessName, active.Title, pollSeconds, today);
 
-        _pollCount++;
-        if (_pollCount % LimitCheckEveryNPolls == 0)
+        if (checkExtras)
         {
             CheckCategoryLimits(today);
             CheckDailySummary(today);
@@ -128,7 +149,11 @@ public sealed class TrackingService
 
         settings.LastDailySummaryDate = todayText;
         _settings.Save();
-        DailySummaryReady?.Invoke(message);
+
+        // CheckDailySummary läuft jetzt im Hintergrund (siehe WritePollResultAsync) - Abonnenten
+        // (App.xaml.cs zeigt eine Tray-Balloon-Notification) erwarten aber den UI-Thread, sonst
+        // wirft die WPF-TaskbarIcon-Bibliothek eine "falscher Thread"-Exception.
+        _dispatcher.BeginInvoke(() => DailySummaryReady?.Invoke(message));
     }
 
     private void CheckCategoryLimits(DateOnly today)
@@ -155,7 +180,10 @@ public sealed class TrackingService
 
             settings.LastLimitNotificationDate[category] = todayText;
             _settings.Save();
-            CategoryLimitExceeded?.Invoke(category, limitMinutes);
+
+            // Siehe Kommentar in CheckDailySummary - auch hier zurück auf den UI-Thread marshalen.
+            // (foreach-Schleifenvariablen sind pro Iteration gescopt, category ist im Lambda sicher.)
+            _dispatcher.BeginInvoke(() => CategoryLimitExceeded?.Invoke(category, limitMinutes));
         }
     }
 }

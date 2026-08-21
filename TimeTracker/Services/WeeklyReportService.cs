@@ -27,12 +27,8 @@ public sealed class WeeklyReportService
         var settings = _settings.Current;
         var today = DateOnly.FromDateTime(DateTime.Now);
 
-        if (settings.LastWeeklyReportDate is not null
-            && DateOnly.TryParse(settings.LastWeeklyReportDate, out var lastReport)
-            && today.DayNumber - lastReport.DayNumber < 7)
-        {
-            return null; // noch nicht fällig
-        }
+        if (!SettingsService.IsDue(settings.LastWeeklyReportDate, today, intervalDays: 7))
+            return null;
 
         try
         {
