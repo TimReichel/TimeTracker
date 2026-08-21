@@ -6,3 +6,12 @@ obj/
 
 # Lokale Test-/Debug-Artefakte, gehören nicht ins Repo
 run.log
+
+# Sicherheitsnetz: persönliche Tracking-Daten/Einstellungen gehören nicht ins Repo (leben normal
+# in %APPDATA%\TimeTracker, nicht hier - falls doch mal versehentlich reinkopiert).
+usage.db
+usage.db-*
+settings.json
+*.db
+*.db-wal
+*.db-shm
