@@ -1249,7 +1249,7 @@ public sealed class DashboardServer
                     rangeEl.textContent = `${fmtDate(stats.firstDate)} – ${fmtDate(stats.lastDate)} · ${stats.dayCount} Tag${stats.dayCount === 1 ? "" : "e"} mit Hördaten`;
 
                     renderStatRow("spotify-alltime-kpis", [
-                        { value: formatDuration(stats.totalSeconds), label: "Hörzeit gesamt", hero: true },
+                        { value: formatDuration(stats.totalSeconds), label: `Hörzeit gesamt · ${Math.round(stats.totalSeconds / 60).toLocaleString("de-DE")} Min.`, hero: true },
                         { value: stats.trackCount.toLocaleString("de-DE"), label: "Unterschiedliche Songs" },
                         { value: stats.artistCount.toLocaleString("de-DE"), label: "Unterschiedliche Künstler" },
                         { value: `${stats.avgMinutesPerActiveDay} Min.`, label: "Ø pro Hör-Tag" },
