@@ -126,6 +126,9 @@ public sealed class DashboardServer
                 case "/api/spotify-summary":
                     WriteJson(context, BuildSpotifySummary());
                     break;
+                case "/api/spotify-alltime":
+                    WriteJson(context, BuildSpotifyAllTime());
+                    break;
                 case "/api/now-playing":
                     WriteJson(context, BuildNowPlaying());
                     break;
@@ -203,6 +206,41 @@ public sealed class DashboardServer
         var from = Today().AddDays(-6);
         var tracks = _database.GetSpotifyTracksForRange(from, Today());
         return new { trackCount = tracks.Count, totalSeconds = tracks.Sum(t => t.Seconds) };
+    }
+
+    /// <summary>Alltime-Spotify-Statistik: Gesamtkennzahlen plus Top-Songs/-Künstler über den
+    /// kompletten Verlauf (nicht auf 7 Tage begrenzt wie <see cref="BuildSpotifyTracks"/>).</summary>
+    private object BuildSpotifyAllTime()
+    {
+        var stats = _database.GetSpotifyAllTimeStats();
+        var topTracks = _database.GetSpotifyTracksForRange(DateOnly.MinValue, Today())
+            .Take(10)
+            .Select(t => new { name = $"{t.TrackName} – {t.ArtistName}", seconds = t.Seconds })
+            .Cast<object>()
+            .ToList();
+        var topArtists = _database.GetSpotifyArtistsForRange(DateOnly.MinValue, Today())
+            .Take(10)
+            .Select(a => new { name = a.ProcessName, seconds = a.Seconds })
+            .Cast<object>()
+            .ToList();
+
+        // Ø Minuten pro Tag mit Hördaten - aussagekräftiger als "pro Kalendertag seit Beginn".
+        var avgMinutesPerActiveDay = stats.DayCount > 0
+            ? Math.Round(stats.TotalSeconds / 60.0 / stats.DayCount)
+            : 0;
+
+        return new
+        {
+            totalSeconds = stats.TotalSeconds,
+            trackCount = stats.TrackCount,
+            artistCount = stats.ArtistCount,
+            dayCount = stats.DayCount,
+            avgMinutesPerActiveDay,
+            firstDate = stats.FirstDate?.ToString("yyyy-MM-dd"),
+            lastDate = stats.LastDate?.ToString("yyyy-MM-dd"),
+            topTracks,
+            topArtists
+        };
     }
 
     private object BuildActivity()
@@ -650,6 +688,9 @@ public sealed class DashboardServer
             .card .card-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
             .card .card-head-row h2 { margin: 0; }
             .full { grid-column: 1 / -1; }
+            .card h3 { font-size: 16px; margin: 0 0 8px 0; color: var(--text-secondary); font-weight: 400; text-transform: uppercase; letter-spacing: .04em; }
+            .subgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin-top: 16px; }
+            @media (max-width: 640px) { .subgrid { grid-template-columns: 1fr; } }
 
             /* "Balken" bewusst schlank gehalten (Höhe), auch wenn drumherum alles größer wurde -
                ein dicker Track wirkt schnell klobig. */
@@ -817,6 +858,22 @@ public sealed class DashboardServer
                     <h2>Meistgehört – Künstler</h2>
                     <p class="card-note">Letzte 7 Tage.</p>
                     <div id="spotify-artists"></div>
+                </div>
+
+                <div class="card full">
+                    <h2>Spotify – Alltime</h2>
+                    <p class="card-note" id="spotify-alltime-range">Gesamter erfasster Hörverlauf.</p>
+                    <div class="stat-row" id="spotify-alltime-kpis"></div>
+                    <div class="subgrid">
+                        <div>
+                            <h3>Top-Songs (Alltime)</h3>
+                            <div id="spotify-alltime-tracks"></div>
+                        </div>
+                        <div>
+                            <h3>Top-Künstler (Alltime)</h3>
+                            <div id="spotify-alltime-artists"></div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="card full">
@@ -1178,6 +1235,30 @@ public sealed class DashboardServer
                     badge.textContent = `🎵 ${summary.trackCount} Song${summary.trackCount === 1 ? "" : "s"} · ${minutes} Min.`;
                 }
 
+                function renderSpotifyAllTime(stats) {
+                    const rangeEl = document.getElementById("spotify-alltime-range");
+                    if (!stats.dayCount) {
+                        rangeEl.textContent = "Noch keine Spotify-Daten erfasst (Tray-Menü: „Spotify verbinden …“).";
+                        renderStatRow("spotify-alltime-kpis", []);
+                        renderBars("spotify-alltime-tracks", [], false);
+                        renderBars("spotify-alltime-artists", [], false);
+                        return;
+                    }
+
+                    const fmtDate = iso => new Date(iso + "T00:00:00").toLocaleDateString("de-DE");
+                    rangeEl.textContent = `${fmtDate(stats.firstDate)} – ${fmtDate(stats.lastDate)} · ${stats.dayCount} Tag${stats.dayCount === 1 ? "" : "e"} mit Hördaten`;
+
+                    renderStatRow("spotify-alltime-kpis", [
+                        { value: formatDuration(stats.totalSeconds), label: "Hörzeit gesamt", hero: true },
+                        { value: stats.trackCount.toLocaleString("de-DE"), label: "Unterschiedliche Songs" },
+                        { value: stats.artistCount.toLocaleString("de-DE"), label: "Unterschiedliche Künstler" },
+                        { value: `${stats.avgMinutesPerActiveDay} Min.`, label: "Ø pro Hör-Tag" },
+                    ]);
+
+                    renderBars("spotify-alltime-tracks", stats.topTracks, false);
+                    renderBars("spotify-alltime-artists", stats.topArtists, false);
+                }
+
                 function renderNowPlaying(nowPlaying) {
                     const el = document.getElementById("now-playing");
                     const text = document.getElementById("now-playing-text");
@@ -1258,7 +1339,7 @@ public sealed class DashboardServer
 
                 async function refresh() {
                     try {
-                        const [today, apps, week, trend, activity, heatmap, streak, spotifyTracks, spotifyArtists, spotifySummary, nowPlaying, weekComparison, achievements] = await Promise.all([
+                        const [today, apps, week, trend, activity, heatmap, streak, spotifyTracks, spotifyArtists, spotifySummary, spotifyAllTime, nowPlaying, weekComparison, achievements] = await Promise.all([
                             fetch(api("/api/today")).then(r => r.json()),
                             fetch(api("/api/today-apps")).then(r => r.json()),
                             fetch(api("/api/week")).then(r => r.json()),
@@ -1269,6 +1350,7 @@ public sealed class DashboardServer
                             fetch(api("/api/spotify-tracks")).then(r => r.json()),
                             fetch(api("/api/spotify-artists")).then(r => r.json()),
                             fetch(api("/api/spotify-summary")).then(r => r.json()),
+                            fetch(api("/api/spotify-alltime")).then(r => r.json()),
                             fetch(api("/api/now-playing")).then(r => r.json()),
                             fetch(api("/api/week-comparison")).then(r => r.json()),
                             fetch(api("/api/achievements")).then(r => r.json()),
@@ -1285,6 +1367,7 @@ public sealed class DashboardServer
                         renderBars("spotify-tracks", spotifyTracks.map(t => ({ name: `${t.name} – ${t.artist}`, seconds: t.seconds })), false);
                         renderBars("spotify-artists", spotifyArtists, false);
                         renderSpotifySummary(spotifySummary);
+                        renderSpotifyAllTime(spotifyAllTime);
                         renderNowPlaying(nowPlaying);
                         renderAchievements(achievements);
                         document.getElementById("updated-at").textContent =

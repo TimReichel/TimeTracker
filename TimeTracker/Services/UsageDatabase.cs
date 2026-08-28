@@ -8,6 +8,11 @@ public record TitleUsageEntry(string WindowTitle, long Seconds);
 public record DailyTotal(DateOnly Date, long ActiveSeconds, long IdleSeconds);
 public record ActivityTotals(int Clicks, int Keystrokes, double DistanceMeters);
 
+/// <summary>Alltime-Kennzahlen für das Spotify-Tracking (siehe <see cref="UsageDatabase.GetSpotifyAllTimeStats"/>).
+/// <paramref name="FirstDate"/>/<paramref name="LastDate"/> sind null, solange noch nichts erfasst wurde.</summary>
+public record SpotifyAllTimeStats(
+    long TotalSeconds, int TrackCount, int ArtistCount, int DayCount, DateOnly? FirstDate, DateOnly? LastDate);
+
 /// <summary>
 /// Speichert die pro Tag und Prozess angesammelte aktive Zeit in einer lokalen SQLite-Datenbank.
 /// </summary>
@@ -164,6 +169,43 @@ public sealed class UsageDatabase
         }
 
         return results;
+    }
+
+    /// <summary>Aggregierte Alltime-Kennzahlen über den gesamten Spotify-Verlauf: Gesamt-Hörzeit,
+    /// Anzahl unterschiedlicher Songs/Künstler, Anzahl Tage mit Hördaten und erster/letzter erfasster Tag.
+    /// Alles in einer einzigen Abfrage, damit auch ein langer Verlauf günstig bleibt.</summary>
+    public SpotifyAllTimeStats GetSpotifyAllTimeStats()
+    {
+        using var connection = OpenConnection();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT
+                COALESCE(SUM(seconds), 0)                            AS total_seconds,
+                COUNT(DISTINCT track_name || char(31) || artist_name) AS track_count,
+                COUNT(DISTINCT artist_name)                          AS artist_count,
+                COUNT(DISTINCT date)                                 AS day_count,
+                MIN(date)                                            AS first_date,
+                MAX(date)                                            AS last_date
+            FROM spotify_listen;
+            """;
+
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+        {
+            return new SpotifyAllTimeStats(0, 0, 0, 0, null, null);
+        }
+
+        DateOnly? ParseDate(int ordinal) =>
+            reader.IsDBNull(ordinal) ? null : DateOnly.Parse(reader.GetString(ordinal));
+
+        return new SpotifyAllTimeStats(
+            reader.GetInt64(0),
+            reader.GetInt32(1),
+            reader.GetInt32(2),
+            reader.GetInt32(3),
+            ParseDate(4),
+            ParseDate(5));
     }
 
     /// <summary>

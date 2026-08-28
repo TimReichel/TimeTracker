@@ -234,4 +234,48 @@ public sealed class UsageDatabaseTests : IDisposable
         var tracks = _database.GetSpotifyTracksForRange(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1));
         Assert.Empty(tracks);
     }
+
+    [Fact]
+    public void GetSpotifyAllTimeStats_WithNoData_ReturnsZeroesAndNullDates()
+    {
+        var stats = _database.GetSpotifyAllTimeStats();
+
+        Assert.Equal(0, stats.TotalSeconds);
+        Assert.Equal(0, stats.TrackCount);
+        Assert.Equal(0, stats.ArtistCount);
+        Assert.Equal(0, stats.DayCount);
+        Assert.Null(stats.FirstDate);
+        Assert.Null(stats.LastDate);
+    }
+
+    [Fact]
+    public void GetSpotifyAllTimeStats_AggregatesAcrossAllDays()
+    {
+        _database.AddSpotifySeconds(new DateOnly(2026, 1, 10), "Song A", "Artist A", 120);
+        _database.AddSpotifySeconds(new DateOnly(2026, 1, 10), "Song B", "Artist A", 60);
+        _database.AddSpotifySeconds(new DateOnly(2026, 2, 5), "Song A", "Artist A", 30);
+        _database.AddSpotifySeconds(new DateOnly(2026, 3, 1), "Song C", "Artist B", 90);
+
+        var stats = _database.GetSpotifyAllTimeStats();
+
+        Assert.Equal(300, stats.TotalSeconds);
+        Assert.Equal(3, stats.TrackCount);   // Song A / Song B / Song C
+        Assert.Equal(2, stats.ArtistCount);  // Artist A / Artist B
+        Assert.Equal(3, stats.DayCount);     // 3 unterschiedliche Tage
+        Assert.Equal(new DateOnly(2026, 1, 10), stats.FirstDate);
+        Assert.Equal(new DateOnly(2026, 3, 1), stats.LastDate);
+    }
+
+    [Fact]
+    public void GetSpotifyAllTimeStats_SameTrackTitleDifferentArtist_CountedSeparately()
+    {
+        _database.AddSpotifySeconds(new DateOnly(2026, 1, 1), "Intro", "Artist A", 40);
+        _database.AddSpotifySeconds(new DateOnly(2026, 1, 1), "Intro", "Artist B", 40);
+
+        var stats = _database.GetSpotifyAllTimeStats();
+
+        Assert.Equal(2, stats.TrackCount);
+        Assert.Equal(2, stats.ArtistCount);
+        Assert.Equal(1, stats.DayCount);
+    }
 }
