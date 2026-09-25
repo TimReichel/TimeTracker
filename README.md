@@ -26,7 +26,7 @@ optionalem Spotify-Song-Tracking und mehr.
 
 ## Build & Run
 
-Voraussetzung: .NET 9 SDK, Windows (WPF).
+Voraussetzung: .NET 10 SDK, Windows (WPF).
 
 ```powershell
 dotnet build TimeTracker.sln
@@ -46,7 +46,7 @@ Build-Ordner):
 dotnet publish TimeTracker -c Release -p:PublishProfile=win-x64
 ```
 
-Ergebnis landet in `TimeTracker\bin\Release\net9.0-windows\win-x64\publish\TimeTracker.exe`.
+Ergebnis landet in `TimeTracker\bin\Release\net10.0-windows\win-x64\publish\TimeTracker.exe`.
 
 ## Projektstruktur
 
