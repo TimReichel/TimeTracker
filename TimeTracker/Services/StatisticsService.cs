@@ -13,6 +13,16 @@ public sealed record LimitStatus(string Category, long UsedSeconds, int LimitMin
     public bool IsExceeded => UsedSeconds >= LimitMinutes * 60L;
 }
 
+/// <summary>Stand einer Kategorie gegenüber ihrem Tagesziel (Mindestzeit).</summary>
+public sealed record GoalStatus(string Category, long UsedSeconds, int GoalMinutes)
+{
+    public double Fraction => GoalMinutes <= 0 ? 0 : UsedSeconds / (GoalMinutes * 60.0);
+    public bool IsMet => UsedSeconds >= GoalMinutes * 60L;
+}
+
+/// <summary>Zeit eines Projekts an einem Tag (für den Stunden-Export).</summary>
+public sealed record DailyProjectUsage(DateOnly Date, string Project, long Seconds);
+
 public sealed record Achievement(string Icon, string Label, string Description, bool Unlocked);
 
 /// <summary>
@@ -30,6 +40,7 @@ public sealed class StatisticsService
     private readonly object _cacheLock = new();
     private (DateOnly Date, int Streak)? _streakCache;
     private (DateOnly Date, IReadOnlyList<Achievement> Items)? _achievementCache;
+    private (DateOnly Date, Dictionary<DateOnly, Dictionary<string, long>> Days)? _pastDaysCache;
 
     public StatisticsService(UsageDatabase database, SettingsService settings, TimeProvider clock)
     {
@@ -47,6 +58,7 @@ public sealed class StatisticsService
         {
             _streakCache = null;
             _achievementCache = null;
+            _pastDaysCache = null;
         }
     }
 
@@ -118,28 +130,124 @@ public sealed class StatisticsService
                 return cached.Streak;
         }
 
-        var streak = 0;
-        if (HasLimits)
-        {
-            var from = today.AddDays(-StreakCalculator.MaxDays - 3);
-            var yesterday = today.AddDays(-1);
-            var usageByDay = _database.GetUsageByDay(from, yesterday).ToLookup(u => u.Date);
-            var titlesByDay = _database.GetTitlesByDay(from, yesterday).ToLookup(t => t.Date);
-
-            var categoriesByDay = usageByDay.ToDictionary(
-                day => day.Key,
-                day => Aggregate(
-                        day.Select(u => new UsageEntry(u.ProcessName, u.Seconds)).ToList(),
-                        titlesByDay[day.Key].Select(t => new ProcessTitleUsage(t.ProcessName, t.WindowTitle, t.Seconds)).ToList())
-                    .ToDictionary(c => c.Name, c => c.Seconds, StringComparer.OrdinalIgnoreCase));
-
-            streak = StreakCalculator.Compute(categoriesByDay, _settings.Current.CategoryLimitMinutes, today);
-        }
+        var streak = HasLimits
+            ? StreakCalculator.Compute(GetPastCategoriesByDay(today), _settings.Current.CategoryLimitMinutes, today)
+            : 0;
 
         lock (_cacheLock)
             _streakCache = (today, streak);
         return streak;
     }
+
+    /// <summary>
+    /// Kategorie-Summen je Tag für bis zu ein Jahr vor heute (ohne heute) - Grundlage der Serien.
+    /// Ändert sich höchstens einmal pro Tag oder mit den Einstellungen, daher zwischengespeichert.
+    /// </summary>
+    private Dictionary<DateOnly, Dictionary<string, long>> GetPastCategoriesByDay(DateOnly today)
+    {
+        lock (_cacheLock)
+        {
+            if (_pastDaysCache is { } cached && cached.Date == today)
+                return cached.Days;
+        }
+
+        var days = GetCategorySecondsByDay(today.AddDays(-StreakCalculator.MaxDays - 3), today.AddDays(-1));
+        lock (_cacheLock)
+            _pastDaysCache = (today, days);
+        return days;
+    }
+
+    /// <summary>Kategorie-Summen (inkl. Titel-Regeln) je Tag mit Daten.</summary>
+    public Dictionary<DateOnly, Dictionary<string, long>> GetCategorySecondsByDay(DateOnly from, DateOnly to)
+    {
+        var usageByDay = _database.GetUsageByDay(from, to).ToLookup(u => u.Date);
+        var titlesByDay = _database.GetTitlesByDay(from, to).ToLookup(t => t.Date);
+        return usageByDay.ToDictionary(
+            day => day.Key,
+            day => Aggregate(
+                    day.Select(u => new UsageEntry(u.ProcessName, u.Seconds)).ToList(),
+                    titlesByDay[day.Key].Select(t => new ProcessTitleUsage(t.ProcessName, t.WindowTitle, t.Seconds)).ToList())
+                .ToDictionary(c => c.Name, c => c.Seconds, StringComparer.OrdinalIgnoreCase));
+    }
+
+    // ------------------------------------------------------------------ Ziele
+
+    public bool HasGoals => _settings.Current.CategoryGoalMinutes.Any(kv => kv.Value > 0);
+
+    /// <summary>Alle Kategorien mit Tagesziel und ihrem Stand (noch offene zuerst, dann nach Fortschritt).</summary>
+    public List<GoalStatus> GetGoalStatus(DateOnly date)
+    {
+        var goals = _settings.Current.CategoryGoalMinutes.Where(kv => kv.Value > 0).ToList();
+        if (goals.Count == 0)
+            return [];
+
+        var used = GetCategories(date, date).ToDictionary(c => c.Name, c => c.Seconds, StringComparer.OrdinalIgnoreCase);
+        return goals
+            .Select(g => new GoalStatus(g.Key, used.GetValueOrDefault(g.Key), g.Value))
+            .OrderBy(g => g.IsMet)
+            .ThenByDescending(g => g.Fraction)
+            .ToList();
+    }
+
+    /// <summary>Tage in Folge, an denen alle Tagesziele erreicht wurden (heute zählt, sobald erreicht).</summary>
+    public int GetGoalStreak()
+    {
+        if (!HasGoals)
+            return 0;
+
+        var today = Today;
+        var days = new Dictionary<DateOnly, Dictionary<string, long>>(GetPastCategoriesByDay(today))
+        {
+            [today] = GetCategories(today, today).ToDictionary(c => c.Name, c => c.Seconds, StringComparer.OrdinalIgnoreCase),
+        };
+        return StreakCalculator.ComputeGoals(days, _settings.Current.CategoryGoalMinutes, today);
+    }
+
+    // ------------------------------------------------------------------ Projekte
+
+    public bool HasProjectRules => _settings.Current.ProjectRules.Count > 0;
+
+    /// <summary>Zeit je Projekt im Zeitraum, absteigend; "(ohne Projekt)" zuletzt.</summary>
+    public List<UsageEntry> GetProjects(DateOnly from, DateOnly to) =>
+        ProjectAggregator.Aggregate(_database.GetUsageForRange(from, to), _database.GetAllTitlesForRange(from, to),
+            _settings.Current.ProjectRules);
+
+    /// <summary>Zeit je Tag und Projekt, aufsteigend nach Datum - für den Stunden-Export.</summary>
+    public List<DailyProjectUsage> GetProjectsByDay(DateOnly from, DateOnly to)
+    {
+        var rules = _settings.Current.ProjectRules;
+        var usageByDay = _database.GetUsageByDay(from, to).ToLookup(u => u.Date);
+        var titlesByDay = _database.GetTitlesByDay(from, to).ToLookup(t => t.Date);
+        return usageByDay
+            .OrderBy(day => day.Key)
+            .SelectMany(day => ProjectAggregator.Aggregate(
+                    day.Select(u => new UsageEntry(u.ProcessName, u.Seconds)).ToList(),
+                    titlesByDay[day.Key].Select(t => new ProcessTitleUsage(t.ProcessName, t.WindowTitle, t.Seconds)).ToList(),
+                    rules)
+                .Select(p => new DailyProjectUsage(day.Key, p.Name, p.Seconds)))
+            .ToList();
+    }
+
+    // ------------------------------------------------------------------ Zeitleiste
+
+    /// <summary>Kategorie eines einzelnen Fensters: Titel-Regel vor Prozess-Kategorie (wie überall).</summary>
+    public string CategoryOf(string processName, string? title)
+    {
+        var settings = _settings.Current;
+        return processName == CategoryMapper.IdleProcessName
+            ? CategoryMapper.IdleCategory
+            : CategoryMapper.MatchTitleRule(title, settings.TitleCategoryRules)
+              ?? CategoryMapper.GetCategory(processName, settings.CategoryOverrides);
+    }
+
+    public List<TimelineBlock> GetTimeline(DateOnly date) =>
+        TimelineBuilder.Build(_database.GetSessions(date, date), CategoryOf);
+
+    /// <summary>Aktive Sekunden je Uhrzeit (0-23) im Zeitraum, ohne die angegebenen Kategorien.</summary>
+    public long[] GetHourlyActive(DateOnly from, DateOnly to, params string[] excludedCategories) =>
+        TimelineBuilder.HourlySeconds(_database.GetSessions(from, to), session =>
+            session.ProcessName != CategoryMapper.IdleProcessName
+            && !excludedCategories.Contains(CategoryOf(session.ProcessName, session.WindowTitle), StringComparer.OrdinalIgnoreCase));
 
     // ------------------------------------------------------------------ Abzeichen
 
@@ -155,6 +263,7 @@ public sealed class StatisticsService
         var activeHours = _database.GetTotalActiveSeconds() / 3600.0;
         var tracks = _database.GetSpotifyAllTimeStats().TrackCount;
         var streak = GetLimitStreak();
+        var goalStreak = GetGoalStreak();
         var trackedDays = _database.GetFirstTrackedDate() is { } first ? today.DayNumber - first.DayNumber + 1 : 0;
 
         IReadOnlyList<Achievement> items =
@@ -163,6 +272,7 @@ public sealed class StatisticsService
             new("🏆", "100 Stunden", "100 Stunden aktive Zeit erfasst", activeHours >= 100),
             new("📅", "30 Tage", "Seit 30 Tagen dabei", trackedDays >= 30),
             new("🔥", "7-Tage-Serie", "7 Tage in Folge alle Limits eingehalten", streak >= 7),
+            new("🎯", "Ziel-Serie", "7 Tage in Folge alle Tagesziele erreicht", goalStreak >= 7),
             new("🎵", "50 Songs", "50 verschiedene Songs gehört", tracks >= 50),
         ];
 

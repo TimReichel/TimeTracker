@@ -3,7 +3,9 @@ using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
+using TimeTracker.Core;
 using TimeTracker.Dashboard;
+using TimeTracker.Data;
 using TimeTracker.Services;
 using TimeTracker.Services.Spotify;
 using TimeTracker.UI.Views;
@@ -11,7 +13,7 @@ using TimeTracker.UI.Views;
 namespace TimeTracker.UI;
 
 /// <summary>Seiten des Hauptfensters (für "direkt zu Seite X öffnen" aus Tray-Menü und Buttons).</summary>
-public enum AppPage { Overview, Apps, Categories, Activity, Spotify, Settings }
+public enum AppPage { Overview, Timeline, Apps, Categories, Projects, Activity, Spotify, Settings }
 
 /// <summary>
 /// Aktionen, die an mehreren Stellen ausgelöst werden (Tray-Menü, Hauptfenster, Einstellungen) -
@@ -26,12 +28,18 @@ public sealed class AppCommands
     private readonly SpotifyAuthService _spotifyAuth;
     private readonly SpotifyTrackingService _spotifyTracking;
     private readonly SettingsService _settings;
+    private readonly UsageDatabase _database;
+    private readonly StatisticsService _stats;
     private MainWindow? _mainWindow;
+    private AwayPromptWindow? _awayPrompt;
 
     public AppCommands(
         IServiceProvider services, DashboardServer dashboard, BackupService backup, WeeklyReportService weeklyReport,
-        SpotifyAuthService spotifyAuth, SpotifyTrackingService spotifyTracking, SettingsService settings)
+        SpotifyAuthService spotifyAuth, SpotifyTrackingService spotifyTracking, SettingsService settings,
+        UsageDatabase database, StatisticsService stats)
     {
+        _database = database;
+        _stats = stats;
         _services = services;
         _dashboard = dashboard;
         _backup = backup;
@@ -75,6 +83,59 @@ public sealed class AppCommands
         catch (Exception ex)
         {
             ShowError($"Dashboard konnte nicht gestartet werden (Port {_dashboard.Port} belegt?): {ex.Message}");
+        }
+    }
+
+    /// <summary>Monats-/Jahresrückblick im Browser (Teil des Dashboards).</summary>
+    public void OpenReview()
+    {
+        try
+        {
+            _dashboard.Start();
+            OpenExternal(_dashboard.UrlFor("rueckblick.html"));
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Rückblick konnte nicht geöffnet werden (Port {_dashboard.Port} belegt?): {ex.Message}");
+        }
+    }
+
+    /// <summary>Nach einer Abwesenheit fragen, was in der Zeit war. Eine neuere Frage ersetzt eine
+    /// noch offene ältere (die dann einfach als inaktiv stehen bleibt).</summary>
+    public void ShowAwayPrompt(AwayPeriod period)
+    {
+        _awayPrompt?.Close();
+        _awayPrompt = new AwayPromptWindow(period, (activity, note) => ReassignIdle(period, activity, note));
+        _awayPrompt.Closed += (_, _) => _awayPrompt = null;
+        _awayPrompt.Show();
+    }
+
+    /// <summary>Einen inaktiven Block der Zeitleiste nachträglich zuordnen (modal über dem Hauptfenster).</summary>
+    public bool AssignIdleBlock(AwayPeriod period)
+    {
+        var applied = false;
+        var window = new AwayPromptWindow(period, (activity, note) => applied = ReassignIdle(period, activity, note), fromTimeline: true)
+        {
+            Owner = MainWindowIfOpen,
+            WindowStartupLocation = MainWindowIfOpen is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
+        };
+        window.ShowDialog();
+        return applied;
+    }
+
+    private bool ReassignIdle(AwayPeriod period, ManualActivity activity, string? note)
+    {
+        try
+        {
+            var moved = _database.ReassignIdle(period.Start, period.End, period.IdleSecondsByDate, activity.ProcessName, note);
+            _stats.InvalidateCaches();
+            Notify("Nachgetragen", $"{Formatting.DurationShort(moved)} als „{activity.Label}“ verbucht.");
+            return moved > 0;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Nachtragen fehlgeschlagen: {ex.Message}");
+            return false;
         }
     }
 

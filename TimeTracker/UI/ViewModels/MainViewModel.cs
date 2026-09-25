@@ -17,11 +17,11 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly DispatcherTimer _refreshTimer;
 
     public MainViewModel(
-        OverviewViewModel overview, AppsViewModel apps, CategoriesViewModel categories, ActivityViewModel activity,
-        SpotifyViewModel spotify, SettingsViewModel settings,
+        OverviewViewModel overview, TimelineViewModel timeline, AppsViewModel apps, CategoriesViewModel categories,
+        ProjectsViewModel projects, ActivityViewModel activity, SpotifyViewModel spotify, SettingsViewModel settings,
         TrackingService tracking, SpotifyTrackingService spotifyTracking, ThemeService theme, AppCommands commands)
     {
-        Pages = [overview, apps, categories, activity, spotify];
+        Pages = [overview, timeline, apps, categories, projects, activity, spotify];
         SettingsPage = settings;
         _tracking = tracking;
         _spotify = spotifyTracking;
@@ -109,6 +109,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         IsPaused = _tracking.IsPaused;
         StatusText = _tracking.IsPaused ? "Erfassung pausiert"
+            : _tracking.CurrentMeetingApp is { } meeting ? $"Im Meeting ({meeting})"
             : _tracking.IsIdle ? "Inaktiv – keine Eingabe"
             : _tracking.CurrentWindow?.ProcessName is { } app ? $"Erfasst: {app}"
             : "Erfassung läuft";

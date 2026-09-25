@@ -25,3 +25,9 @@ public record SpotifyAllTimeStats(
     long TotalSeconds, int TrackCount, int ArtistCount, int DayCount, DateOnly? FirstDate, DateOnly? LastDate);
 
 public record ActiveWindowInfo(string? ProcessName, string? Title);
+
+/// <summary>Ein zusammenhängender Zeitabschnitt in einem Fenster (für die Zeitleiste). Zeiten lokal.</summary>
+public record SessionEntry(long Id, DateTime Start, DateTime End, string ProcessName, string? WindowTitle)
+{
+    public long Seconds => (long)Math.Max(0, (End - Start).TotalSeconds);
+}

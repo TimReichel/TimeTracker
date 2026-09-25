@@ -31,6 +31,9 @@ public sealed class FocusTimerService
     /// <summary>Wird mit einer kurzen, für den Nutzer bestimmten Nachricht ausgelöst.</summary>
     public event Action<string>? Notify;
 
+    /// <summary>Eine neue Fokus- oder Pausen-Session hat begonnen.</summary>
+    public event Action? Started;
+
     /// <summary>Wird periodisch ausgelöst, solange der Timer läuft (z. B. um den Tray-Tooltip zu aktualisieren).</summary>
     public event Action? ProgressChanged;
 
@@ -71,6 +74,7 @@ public sealed class FocusTimerService
         IsRunning = true;
         _timer.Start();
         _progressTimer.Start();
+        Started?.Invoke();
         ProgressChanged?.Invoke();
     }
 

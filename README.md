@@ -10,6 +10,23 @@ optionalem Spotify-Song-Tracking und mehr.
 - **Kategorien**: eingebaute Zuordnung (Entwicklung, Browser, Kommunikation, Büro, System,
   Unterhaltung, Sonstiges) + eigene Overrides + Fenstertitel-Regeln, die Vorrang haben
 - **Tageslimits** je Kategorie mit Tray-Benachrichtigung bei Überschreitung
+- **Tagesziele** (Mindestzeit je Kategorie, z. B. „mind. 1 Std. Lernen“) mit Benachrichtigung
+  und eigener Serie
+- **Zeitleiste**: der Tag als Gantt-Spur (wann lief was, wo waren Pausen), in der App und im
+  Dashboard; wird seit Version 2.1 aufgezeichnet
+- **Abwesenheit nachtragen**: nach längerer Inaktivität (Standard 15 Min.) fragt ein kleines
+  Fenster, was in der Zeit war (Meeting, Telefonat, Offline-Arbeit, Lernen) – inaktive Blöcke
+  lassen sich auch später in der Zeitleiste zuordnen
+- **Meeting-Erkennung**: benutzt Teams/Zoom/Webex & Co. gerade das Mikrofon (Windows-
+  Datenschutzprotokoll, dieselbe Quelle wie das Mikrofon-Symbol), zählt die Zeit als Meeting –
+  auch im Hintergrund oder beim reinen Zuhören. Discord ist bewusst nicht voreingestellt
+  (Voice-Chat beim Spielen), lässt sich aber eintragen
+- **Projekte**: Regeln auf Fenstertitel/Anwendungsname (z. B. Repo-Name im VS-Code-Titel),
+  Auswertung je Projekt und Stunden-Export als CSV je Tag (Dezimalstunden)
+- **Ablenkungs-Hinweis** im Fokus-Timer: einmal pro Anwendung und Session, wenn eine App aus
+  einer ablenkenden Kategorie (Standard: Unterhaltung) nach vorne kommt
+- **Rückblick** („Wrapped“) je Monat oder Jahr im Browser: Top-App, stärkster Tag,
+  produktivste Stunde, längste Serie, Soundtrack, Tastenanschläge, Projekte
 - **Idle-Erkennung** (konfigurierbarer Schwellwert), Inaktivzeit wird separat erfasst
 - **Fokus-Timer** (Pomodoro-artig), auch per globalem Hotkey (Strg+Alt+F)
 - **Aktivitätsnachweis**: Mausklicks, Tastenanschläge (nur Anzahl, kein Keylogging), grob

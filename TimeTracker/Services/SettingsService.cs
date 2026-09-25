@@ -25,7 +25,39 @@ public sealed class AppSettings
     /// <summary>Kategorie -> Datum der letzten Limit-Benachrichtigung (höchstens eine pro Tag).</summary>
     public Dictionary<string, string> LastLimitNotificationDate { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Kategorie -> Mindestziel in Minuten pro Tag (z. B. "mind. 60 Min. Lernen"). 0 oder fehlend = kein Ziel.</summary>
+    public Dictionary<string, int> CategoryGoalMinutes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Kategorie -> Datum der letzten "Ziel erreicht"-Benachrichtigung (höchstens eine pro Tag).</summary>
+    public Dictionary<string, string> LastGoalNotificationDate { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Textmuster -> Projekt. Passt, wenn der Fenstertitel oder der Anwendungsname das Muster
+    /// enthält (ohne Groß-/Kleinschreibung), z. B. Repo-Name im VS-Code-Titel -> "Kunde A".</summary>
+    public Dictionary<string, string> ProjectRules { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     public int IdleThresholdMinutes { get; set; } = 2;
+
+    /// <summary>Nach so vielen Minuten Abwesenheit wird bei der Rückkehr gefragt, was in der Zeit war. 0 = nie fragen.</summary>
+    public int AwayPromptMinutes { get; set; } = 15;
+
+    /// <summary>Läuft ein Anruf in einer Meeting-App (Mikrofon in Benutzung), zählt die Zeit als Meeting -
+    /// auch wenn ein anderes Fenster vorne ist oder gerade keine Eingabe erfolgt.</summary>
+    public bool MeetingDetectionEnabled { get; set; } = true;
+
+    /// <summary>Anwendungen, deren Mikrofon-Nutzung als Meeting gilt (Teilstring des Programmnamens).</summary>
+    public List<string> MeetingApps { get; set; } = [.. DefaultMeetingApps];
+
+    /// <summary>Bewusst ohne Discord/TeamSpeak: deren Mikrofon läuft meist im Voice-Chat beim Spielen,
+    /// nicht in Meetings. Wer Discord für Calls nutzt, trägt es selbst ein.
+    /// "CiscoCollabHost"/"atmgr" sind die Prozesse von Webex.</summary>
+    public static readonly string[] DefaultMeetingApps =
+        ["Teams", "Zoom", "Webex", "CiscoCollabHost", "atmgr", "Skype", "Slack", "GoToMeeting"];
+
+    /// <summary>Während einer Fokus-Session einmal pro Anwendung dezent hinweisen, wenn sie zu einer
+    /// ablenkenden Kategorie gehört.</summary>
+    public bool FocusDistractionHintEnabled { get; set; } = true;
+
+    public HashSet<string> FocusDistractionCategories { get; set; } = new(["Unterhaltung"], StringComparer.OrdinalIgnoreCase);
 
     public bool DailySummaryEnabled { get; set; } = true;
     public int DailySummaryHour { get; set; } = 20;
@@ -54,8 +86,15 @@ public sealed class AppSettings
         ExcludedProcesses = new(ExcludedProcesses ?? [], StringComparer.OrdinalIgnoreCase);
         CategoryLimitMinutes = new(CategoryLimitMinutes ?? [], StringComparer.OrdinalIgnoreCase);
         LastLimitNotificationDate = new(LastLimitNotificationDate ?? [], StringComparer.OrdinalIgnoreCase);
+        CategoryGoalMinutes = new(CategoryGoalMinutes ?? [], StringComparer.OrdinalIgnoreCase);
+        LastGoalNotificationDate = new(LastGoalNotificationDate ?? [], StringComparer.OrdinalIgnoreCase);
+        ProjectRules = new(ProjectRules ?? [], StringComparer.OrdinalIgnoreCase);
+        FocusDistractionCategories = new(FocusDistractionCategories ?? [], StringComparer.OrdinalIgnoreCase);
+        MeetingApps = (MeetingApps ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         IdleThresholdMinutes = Math.Clamp(IdleThresholdMinutes, 1, 120);
+        AwayPromptMinutes = Math.Clamp(AwayPromptMinutes, 0, 480);
         DailySummaryHour = Math.Clamp(DailySummaryHour, 0, 23);
         FocusMinutes = Math.Clamp(FocusMinutes, 1, 240);
         BreakMinutes = Math.Clamp(BreakMinutes, 1, 120);

@@ -8,7 +8,9 @@ namespace TimeTracker.Services;
 /// <summary>
 /// Fragt alle 5 s das aktive Fenster ab und schreibt die vergangene Zeit dem Prozess (inkl.
 /// Fenstertitel) gut. Idle-Zeit wird unter <see cref="CategoryMapper.IdleProcessName"/> verbucht
-/// statt verworfen. Meldet erreichte Tageslimits und einmal abends eine Tageszusammenfassung.
+/// statt verworfen; läuft ein Anruf in einer Meeting-App, zählt die Zeit als Meeting. Führt die
+/// Zeitleiste mit, meldet erreichte Tageslimits und -ziele, längere Abwesenheiten und einmal abends
+/// eine Tageszusammenfassung.
 ///
 /// Threading: Win32-Abfragen und alle Zugriffe auf die Einstellungen laufen auf dem UI-Thread
 /// (DispatcherTimer); nur die SQLite-Zugriffe laufen im Hintergrund, damit der UI-Thread nicht
@@ -23,14 +25,16 @@ public sealed class TrackingService
     // nachträglich dem gerade aktiven Fenster gutgeschrieben werden.
     private static readonly TimeSpan MaxCreditedPerPoll = TimeSpan.FromSeconds(15);
 
-    private const int ExtrasEveryNPolls = 12; // Limits/Tagesabschluss ~ jede Minute prüfen
+    private const int ExtrasEveryNPolls = 12; // Limits/Ziele/Tagesabschluss ~ jede Minute prüfen
 
     private readonly UsageDatabase _database;
     private readonly SettingsService _settings;
     private readonly InputActivityTracker _inputActivity;
     private readonly StatisticsService _statistics;
+    private readonly SessionRecorder _sessions;
     private readonly DispatcherTimer _timer;
     private readonly Stopwatch _sinceLastPoll = new();
+    private readonly AwayTracker _away = new();
     private double _fractionalSeconds;
     private int _pollCount;
 
@@ -40,22 +44,36 @@ public sealed class TrackingService
     /// <summary>Zuletzt erkanntes aktives Fenster (null bei Idle/Pause).</summary>
     public ActiveWindowInfo? CurrentWindow { get; private set; }
 
+    /// <summary>Meeting-App, deren Anruf gerade läuft (Mikrofon in Benutzung), sonst null.</summary>
+    public string? CurrentMeetingApp { get; private set; }
+
     /// <summary>Kategorie hat ihr Tageslimit erreicht (Kategorie, Limit in Minuten). UI-Thread.</summary>
     public event Action<string, int>? CategoryLimitExceeded;
+
+    /// <summary>Kategorie hat ihr Tagesziel erreicht (Kategorie, Ziel in Minuten). UI-Thread.</summary>
+    public event Action<string, int>? CategoryGoalReached;
 
     /// <summary>Tagesabschluss-Text, einmal pro Tag ab <see cref="AppSettings.DailySummaryHour"/>. UI-Thread.</summary>
     public event Action<string>? DailySummaryReady;
 
-    /// <summary>Pause/Fortsetzen oder Wechsel aktiv/inaktiv.</summary>
+    /// <summary>Rückkehr nach einer Abwesenheit von mindestens <see cref="AppSettings.AwayPromptMinutes"/>. UI-Thread.</summary>
+    public event Action<AwayPeriod>? AwayEnded;
+
+    /// <summary>Anderes Fenster (Prozess oder Titel) im Vordergrund; null bei Idle/Pause. UI-Thread.</summary>
+    public event Action<ActiveWindowInfo?>? WindowChanged;
+
+    /// <summary>Pause/Fortsetzen, Wechsel aktiv/inaktiv oder Beginn/Ende eines Meetings.</summary>
     public event Action? StateChanged;
 
     public TrackingService(
-        UsageDatabase database, SettingsService settings, InputActivityTracker inputActivity, StatisticsService statistics)
+        UsageDatabase database, SettingsService settings, InputActivityTracker inputActivity,
+        StatisticsService statistics, SessionRecorder sessions)
     {
         _database = database;
         _settings = settings;
         _inputActivity = inputActivity;
         _statistics = statistics;
+        _sessions = sessions;
         _timer = new DispatcherTimer { Interval = PollInterval };
         _timer.Tick += (_, _) => Poll();
     }
@@ -71,12 +89,15 @@ public sealed class TrackingService
     public void SetPaused(bool paused)
     {
         IsPaused = paused;
-        CurrentWindow = null;
+        SetWindow(null);
+        _away.Reset();
+        _sessions.Break();
         StateChanged?.Invoke();
     }
 
     private void Poll()
     {
+        var now = DateTime.Now;
         var elapsed = _sinceLastPoll.Elapsed;
         _sinceLastPoll.Restart();
         var (clicks, keystrokes, meters) = _inputActivity.ConsumeAndReset();
@@ -90,17 +111,41 @@ public sealed class TrackingService
 
         var settings = _settings.Current;
         var wasIdle = IsIdle;
-        IsIdle = IdleTimeDetector.GetIdleTime() >= TimeSpan.FromMinutes(settings.IdleThresholdMinutes);
+        var previousMeeting = CurrentMeetingApp;
+
+        CurrentMeetingApp = settings.MeetingDetectionEnabled ? MeetingDetector.GetActiveMeetingApp(settings.MeetingApps) : null;
+        // Wer im Meeting nur zuhört, tippt nichts - das ist trotzdem keine Abwesenheit.
+        IsIdle = CurrentMeetingApp is null
+                 && IdleTimeDetector.GetIdleTime() >= TimeSpan.FromMinutes(settings.IdleThresholdMinutes);
+
         var window = IsIdle ? null : ActiveWindowTracker.GetActiveWindowInfo();
         if (window?.ProcessName is { } name && settings.ExcludedProcesses.Contains(name))
             window = null; // explizit ausgenommen - weder als aktiv noch als inaktiv zählen
-        CurrentWindow = window;
-        if (wasIdle != IsIdle)
+        SetWindow(window);
+
+        if (IsIdle)
+        {
+            _away.AddIdle(now, seconds);
+        }
+        else if (_away.IsAway && _away.End(TimeSpan.FromMinutes(settings.AwayPromptMinutes)) is { } period)
+        {
+            AwayEnded?.Invoke(period);
+        }
+
+        if (wasIdle != IsIdle || previousMeeting != CurrentMeetingApp)
             StateChanged?.Invoke();
 
-        var today = DateOnly.FromDateTime(DateTime.Now);
-        var isIdle = IsIdle;
-        var checkExtras = !isIdle && ++_pollCount % ExtrasEveryNPolls == 0;
+        // Was wird verbucht? Meeting schlägt Vordergrundfenster und Idle.
+        var (process, title) = CurrentMeetingApp is { } meeting ? (CategoryMapper.MeetingProcessName, meeting)
+            : IsIdle ? (CategoryMapper.IdleProcessName, (string?)null)
+            : window?.ProcessName is { } active ? (active, window.Title)
+            : ((string?)null, (string?)null);
+
+        var today = DateOnly.FromDateTime(now);
+        var checkExtras = process is not null && process != CategoryMapper.IdleProcessName && ++_pollCount % ExtrasEveryNPolls == 0;
+
+        if (process is null)
+            _sessions.Break();
 
         _ = Task.Run(() =>
         {
@@ -109,19 +154,13 @@ public sealed class TrackingService
                 if (clicks > 0 || keystrokes > 0 || meters > 0)
                     _database.AddActivity(today, clicks, keystrokes, meters);
 
-                if (seconds <= 0)
+                if (seconds <= 0 || process is null)
                     return;
 
-                if (isIdle)
-                {
-                    _database.AddSeconds(CategoryMapper.IdleProcessName, seconds, today);
-                }
-                else if (window?.ProcessName is { } process)
-                {
-                    _database.AddSeconds(process, seconds, today);
-                    if (window.Title is { } title)
-                        _database.AddTitleSeconds(process, title, seconds, today);
-                }
+                _database.AddSeconds(process, seconds, today);
+                if (title is not null)
+                    _database.AddTitleSeconds(process, title, seconds, today);
+                _sessions.Record(now, seconds, process, title);
 
                 if (checkExtras)
                 {
@@ -137,7 +176,15 @@ public sealed class TrackingService
         });
     }
 
-    /// <summary>Limits und Tagesabschluss auswerten - auf dem UI-Thread, weil hier Einstellungen
+    private void SetWindow(ActiveWindowInfo? window)
+    {
+        var changed = window?.ProcessName != CurrentWindow?.ProcessName || window?.Title != CurrentWindow?.Title;
+        CurrentWindow = window;
+        if (changed)
+            WindowChanged?.Invoke(window);
+    }
+
+    /// <summary>Limits, Ziele und Tagesabschluss auswerten - auf dem UI-Thread, weil hier Einstellungen
     /// gelesen und geschrieben werden.</summary>
     private void EvaluateExtras(DateOnly today, List<CategoryUsage> categories)
     {
@@ -154,6 +201,17 @@ public sealed class TrackingService
 
             _settings.Update(s => s.LastLimitNotificationDate[category] = todayText);
             CategoryLimitExceeded?.Invoke(category, limitMinutes);
+        }
+
+        foreach (var (category, goalMinutes) in settings.CategoryGoalMinutes.ToList())
+        {
+            if (goalMinutes <= 0 || byCategory.GetValueOrDefault(category) < goalMinutes * 60L)
+                continue;
+            if (settings.LastGoalNotificationDate.GetValueOrDefault(category) == todayText)
+                continue;
+
+            _settings.Update(s => s.LastGoalNotificationDate[category] = todayText);
+            CategoryGoalReached?.Invoke(category, goalMinutes);
         }
 
         if (!settings.DailySummaryEnabled || DateTime.Now.Hour < settings.DailySummaryHour

@@ -18,17 +18,20 @@ public sealed class DashboardApi
     private readonly SpotifyAuthService? _spotifyAuth;
     private readonly SpotifyTrackingService? _spotifyTracking;
     private readonly TrackingService? _tracking;
+    private readonly ReviewService? _review;
 
     public DashboardApi(
         StatisticsService stats,
         SpotifyAuthService? spotifyAuth = null,
         SpotifyTrackingService? spotifyTracking = null,
-        TrackingService? tracking = null)
+        TrackingService? tracking = null,
+        ReviewService? review = null)
     {
         _stats = stats;
         _spotifyAuth = spotifyAuth;
         _spotifyTracking = spotifyTracking;
         _tracking = tracking;
+        _review = review;
     }
 
     public object BuildSnapshot()
@@ -60,6 +63,7 @@ public sealed class DashboardApi
                 lastWeek = lastWeek.Sum(d => d.ActiveSeconds),
                 paused = _tracking?.IsPaused ?? false,
                 currentApp = _tracking?.CurrentWindow?.ProcessName,
+                meeting = _tracking?.CurrentMeetingApp,
             },
             categoriesToday = Categories(categoriesToday),
             categoriesWeek = Categories(_stats.GetCategories(weekStart, today, includeIdle: false)),
@@ -75,6 +79,17 @@ public sealed class DashboardApi
             limits = _stats.GetLimitStatus(today)
                 .Select(l => new { category = l.Category, used = l.UsedSeconds, limitMinutes = l.LimitMinutes }),
             streak = new { days = _stats.GetLimitStreak(), hasLimits = _stats.HasLimits },
+            goals = _stats.GetGoalStatus(today)
+                .Select(g => new { category = g.Category, used = g.UsedSeconds, goalMinutes = g.GoalMinutes }),
+            goalStreak = new { days = _stats.GetGoalStreak(), hasGoals = _stats.HasGoals },
+            projectsWeek = new
+            {
+                hasRules = _stats.HasProjectRules,
+                items = _stats.HasProjectRules
+                    ? _stats.GetProjects(weekStart, today).Select(p => new { name = p.Name, seconds = p.Seconds })
+                    : [],
+            },
+            timeline = Timeline(today, categoriesToday),
             activity = new
             {
                 today = Activity(weekActivity[^1]),
@@ -98,6 +113,46 @@ public sealed class DashboardApi
     {
         var now = _spotifyTracking?.NowPlaying;
         return new { playing = now is not null, track = now?.Track, artist = now?.Artist };
+    }
+
+    public object BuildReview(string? periodText, string? offsetText)
+    {
+        if (_review is null)
+            return new { error = "Rückblick nicht verfügbar." };
+
+        var period = periodText == "year" ? ReviewPeriod.Year : ReviewPeriod.Month;
+        _ = int.TryParse(offsetText, out var offset);
+        var r = _review.Build(period, Math.Clamp(offset, -120, 0));
+
+        return new
+        {
+            period = period == ReviewPeriod.Year ? "year" : "month",
+            label = r.Label,
+            from = Formatting.Iso(r.From),
+            to = Formatting.Iso(r.To),
+            canGoForward = r.CanGoForward,
+            activeSeconds = r.ActiveSeconds,
+            previousActiveSeconds = r.PreviousActiveSeconds,
+            activeDays = r.ActiveDays,
+            avgPerActiveDay = r.ActiveDays > 0 ? r.ActiveSeconds / r.ActiveDays : 0,
+            busiestDay = r.BusiestDay is { } day ? new { date = Formatting.Iso(day.Date), seconds = day.Seconds } : null,
+            longestStreak = r.LongestStreak,
+            topApps = r.TopApps.Select(a => new { name = a.Name, seconds = a.Seconds, category = _stats.GetCategoryOf(a.Name) }),
+            categories = Categories(r.Categories),
+            projects = r.Projects.Select(p => new { name = p.Name, seconds = p.Seconds }),
+            hours = r.Hours,
+            productiveHour = r.ProductiveHour,
+            activity = new { clicks = r.Activity.Clicks, keystrokes = r.Activity.Keystrokes, distanceMeters = r.Activity.DistanceMeters },
+            music = new
+            {
+                seconds = r.MusicSeconds,
+                trackCount = r.TrackCount,
+                topTrack = r.TopTrack is { } t ? new { name = t.TrackName, artist = t.ArtistName, seconds = t.Seconds } : null,
+                topArtist = r.TopArtist is { } a2 ? new { name = a2.Name, seconds = a2.Seconds } : null,
+            },
+            goalDays = r.GoalDays,
+            hasGoals = _stats.HasGoals,
+        };
     }
 
     public object BuildRange(string? fromText, string? toText)
@@ -142,6 +197,31 @@ public sealed class DashboardApi
                 artists = _stats.GetTopArtists(DateOnly.MinValue, today, 10).Select(a => new { name = a.Name, seconds = a.Seconds }),
             },
         };
+    }
+
+    /// <summary>Heutige Zeitleiste: Blöcke in Minuten ab Mitternacht, Farbe wie die Kategorie.</summary>
+    private object Timeline(DateOnly today, List<CategoryUsage> categoriesToday)
+    {
+        var colors = categoriesToday.ToDictionary(c => c.Name, c => new { light = c.ColorLight, dark = c.ColorDark });
+        var midnight = today.ToDateTime(TimeOnly.MinValue);
+        return _stats.GetTimeline(today).Select(b => new
+        {
+            start = (b.Start - midnight).TotalMinutes,
+            end = (b.End - midnight).TotalMinutes,
+            label = $"{b.Start:HH:mm}–{b.End:HH:mm}",
+            process = b.ProcessName,
+            category = b.Category,
+            title = b.Title,
+            seconds = b.Seconds,
+            idle = b.IsIdle,
+            color = colors.GetValueOrDefault(b.Category) ?? Swatch(b.Category),
+        });
+    }
+
+    private static object Swatch(string category)
+    {
+        var swatch = CategoryPalette.For(category);
+        return new { light = swatch.Light, dark = swatch.Dark };
     }
 
     private static IEnumerable<object> Categories(IEnumerable<CategoryUsage> categories) =>

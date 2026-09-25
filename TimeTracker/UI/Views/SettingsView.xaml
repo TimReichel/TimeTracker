@@ -112,6 +112,77 @@
                 </StackPanel>
             </Border>
 
+            <!-- ======================================================== Ziele -->
+            <TextBlock Text="Tagesziele" Style="{StaticResource SectionHeader}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Mindestzeit pro Tag, 0 = kein Ziel – das Gegenstück zu Limits, z. B. 60 Minuten „Büro“ fürs Lernen. Beim Erreichen gibt es eine Benachrichtigung, die Übersicht zeigt Stand und Serie."
+                               Style="{StaticResource Caption}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Goals}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:LimitRow}">
+                                <DockPanel Margin="0,4,24,4">
+                                    <ui:NumberBox DockPanel.Dock="Right" Width="130" Minimum="0" Maximum="1440" MaxDecimalPlaces="0" SmallChange="15"
+                                                  Value="{Binding Minutes}" />
+                                    <TextBlock Text="{Binding Category}" Style="{StaticResource RowTitle}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- ======================================================== Fokus, Abwesenheit, Meetings -->
+            <TextBlock Text="Fokus, Abwesenheit &amp; Meetings" Style="{StaticResource SectionHeader}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding FocusDistractionHintEnabled}" />
+                        <StackPanel>
+                            <TextBlock Text="Ablenkungs-Hinweis im Fokus-Timer" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Kommt während einer Fokus-Session eine Anwendung aus diesen Kategorien nach vorne, gibt es einen dezenten Hinweis – einmal pro Anwendung und Session."
+                                       Style="{StaticResource Caption}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding DistractionCategories}" IsEnabled="{Binding FocusDistractionHintEnabled}" Margin="0,2,0,4">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:CategoryToggleRow}">
+                                <CheckBox Content="{Binding Category}" IsChecked="{Binding IsChecked}" Margin="0,0,16,0" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Separator Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:NumberBox DockPanel.Dock="Right" Width="130" Minimum="0" Maximum="480" MaxDecimalPlaces="0" SmallChange="5"
+                                      Value="{Binding AwayPromptMinutes}" />
+                        <StackPanel>
+                            <TextBlock Text="Nach Abwesenheit fragen (ab Minuten)" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Nach der Rückkehr erscheint unten rechts die Frage, was in der Zeit war (Meeting, Telefonat, Offline-Arbeit …) – sonst zählt sie als inaktiv. 0 = nie fragen."
+                                       Style="{StaticResource Caption}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Separator Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding MeetingDetectionEnabled}" />
+                        <StackPanel>
+                            <TextBlock Text="Meetings automatisch erkennen" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Benutzt eine dieser Anwendungen gerade das Mikrofon (wie das Mikrofon-Symbol in der Taskleiste), zählt die Zeit als „Meeting (automatisch)“ – auch wenn ein anderes Fenster vorne ist oder du nur zuhörst. Es wird nichts aufgenommen."
+                                       Style="{StaticResource Caption}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Margin="0,4,0,6" IsEnabled="{Binding MeetingDetectionEnabled}">
+                        <ui:Button DockPanel.Dock="Right" Content="Standard" Appearance="Transparent" Command="{Binding ResetMeetingAppsCommand}" Margin="8,0,0,0" />
+                        <ui:TextBox PlaceholderText="Meeting-Apps, durch Komma getrennt" Text="{Binding MeetingApps, UpdateSourceTrigger=LostFocus}" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
             <!-- ======================================================== Kategorien -->
             <TextBlock Text="Kategorie-Zuordnung" Style="{StaticResource SectionHeader}" />
             <Border Style="{StaticResource Card}">
@@ -168,6 +239,39 @@
                     </ItemsControl>
                     <TextBlock Text="Noch keine Regeln." Style="{StaticResource EmptyText}"
                                Visibility="{Binding TitleRules.Count, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
+                </StackPanel>
+            </Border>
+
+            <!-- ======================================================== Projekte -->
+            <TextBlock Text="Projekte" Style="{StaticResource SectionHeader}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Add20}" Content="Regel hinzufügen" Command="{Binding AddProjectRuleCommand}" />
+                        <StackPanel>
+                            <TextBlock Text="Projekt-Regeln" Style="{StaticResource RowTitle}" FontWeight="SemiBold" />
+                            <TextBlock Text="Enthält der Fenstertitel oder der Anwendungsname das Muster, zählt die Zeit zum Projekt – z. B. „LinuxMGMT“ im VS-Code-Titel. Bei mehreren Treffern gewinnt das längste Muster."
+                                       Style="{StaticResource Caption}" Margin="0,0,12,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding ProjectRules}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:TitleRuleRow}">
+                                <DockPanel Margin="0,3">
+                                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Delete20}" Appearance="Transparent" ToolTip="Regel entfernen"
+                                               Command="{Binding DataContext.RemoveProjectRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                               CommandParameter="{Binding}" Margin="8,0,0,0" />
+                                    <ui:TextBox DockPanel.Dock="Right" Width="200" Margin="8,0,0,0" PlaceholderText="Projekt"
+                                                Text="{Binding Category, UpdateSourceTrigger=LostFocus}" />
+                                    <TextBlock DockPanel.Dock="Right" Text="→" VerticalAlignment="Center" Margin="8,0,0,0"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <ui:TextBox PlaceholderText="Titel oder Anwendung enthält …" Text="{Binding Pattern, UpdateSourceTrigger=LostFocus}" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Noch keine Projekt-Regeln." Style="{StaticResource EmptyText}"
+                               Visibility="{Binding ProjectRules.Count, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                 </StackPanel>
             </Border>
 
@@ -271,7 +375,7 @@
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Alte Daten löschen (älter als Tage)" Style="{StaticResource RowTitle}" />
-                            <TextBlock Text="Löscht Zeiten, Fenstertitel, Aktivität und Musik vor dem Stichtag unwiderruflich." Style="{StaticResource Caption}" />
+                            <TextBlock Text="Löscht Zeiten, Fenstertitel, Zeitleiste, Aktivität und Musik vor dem Stichtag unwiderruflich." Style="{StaticResource Caption}" />
                         </StackPanel>
                     </DockPanel>
                     <Separator Style="{StaticResource Divider}" />

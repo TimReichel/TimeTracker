@@ -84,6 +84,8 @@ public sealed class TrayController : IDisposable
         menu.Items.Add(_pauseItem);
         menu.Items.Add(new Separator());
 
+        menu.Items.Add(Item("Zeitleiste heute", () => _commands.ShowMainWindow(AppPage.Timeline)));
+        menu.Items.Add(Item("Rückblick (Monat/Jahr)", _commands.OpenReview));
         menu.Items.Add(Item("Wochenbericht erstellen", _commands.CreateWeeklyReport));
         menu.Items.Add(Item("Datenbank sichern …", _commands.BackupDatabaseInteractive));
         menu.Items.Add(Item("Einstellungen", () => _commands.ShowMainWindow(AppPage.Settings)));
@@ -121,7 +123,9 @@ public sealed class TrayController : IDisposable
 
         var lines = new List<string>
         {
-            _tracking.IsPaused ? "TimeTracker – pausiert" : _tracking.IsIdle ? "TimeTracker – inaktiv" : "TimeTracker – erfasst",
+            _tracking.IsPaused ? "TimeTracker – pausiert"
+                : _tracking.CurrentMeetingApp is { } meeting ? $"TimeTracker – Meeting ({meeting})"
+                : _tracking.IsIdle ? "TimeTracker – inaktiv" : "TimeTracker – erfasst",
         };
         if (_focus.Remaining is { } remaining && remaining > TimeSpan.Zero)
             lines.Add($"{(_focus.IsBreak ? "Pause" : "Fokus")}: noch {(int)remaining.TotalMinutes + 1} Min.");

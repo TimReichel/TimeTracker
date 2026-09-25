@@ -59,11 +59,16 @@ public partial class App : Application
         var tray = services.GetRequiredService<TrayController>();
         tracking.CategoryLimitExceeded += (category, minutes) =>
             tray.ShowBalloon("Tageslimit erreicht", $"„{category}“ hat heute {minutes} Minuten erreicht.");
+        tracking.CategoryGoalReached += (category, minutes) =>
+            tray.ShowBalloon("Tagesziel erreicht 🎯", $"„{category}“: {minutes} Minuten geschafft.");
         tracking.DailySummaryReady += message => tray.ShowBalloon("Tagesabschluss", message);
+        var commands = services.GetRequiredService<AppCommands>();
+        tracking.AwayEnded += commands.ShowAwayPrompt;
         tracking.Start();
 
         var focus = services.GetRequiredService<FocusTimerService>();
         focus.Notify += message => tray.ShowBalloon("Fokus-Timer", message);
+        services.GetRequiredService<DistractionGuard>().Distracted += message => tray.ShowBalloon("Fokus-Timer", message);
 
         // Strg+Alt+F: Fokus-Timer starten/stoppen, ohne Fenster oder Tray-Menü.
         const uint MOD_ALT = 0x1, MOD_CONTROL = 0x2, VK_F = 0x46;
@@ -92,7 +97,10 @@ public partial class App : Application
         services.AddSingleton(_ => new SettingsService(paths.Settings));
         services.AddSingleton<StatisticsService>();
         services.AddSingleton<InputActivityTracker>();
+        services.AddSingleton<SessionRecorder>();
         services.AddSingleton<TrackingService>();
+        services.AddSingleton<DistractionGuard>();
+        services.AddSingleton<ReviewService>();
         services.AddSingleton<FocusTimerService>();
         services.AddSingleton<SpotifyAuthService>();
         services.AddSingleton<SpotifyTrackingService>();
@@ -102,7 +110,8 @@ public partial class App : Application
             sp.GetRequiredService<StatisticsService>(),
             sp.GetRequiredService<SpotifyAuthService>(),
             sp.GetRequiredService<SpotifyTrackingService>(),
-            sp.GetRequiredService<TrackingService>()));
+            sp.GetRequiredService<TrackingService>(),
+            sp.GetRequiredService<ReviewService>()));
         services.AddSingleton<DashboardServer>();
 
         services.AddSingleton<ThemeService>();
@@ -111,6 +120,8 @@ public partial class App : Application
         services.AddSingleton<TrayController>();
 
         services.AddSingleton<OverviewViewModel>();
+        services.AddSingleton<TimelineViewModel>();
+        services.AddSingleton<ProjectsViewModel>();
         services.AddSingleton<AppsViewModel>();
         services.AddSingleton<CategoriesViewModel>();
         services.AddSingleton<ActivityViewModel>();

@@ -1,0 +1,71 @@
+/* Rückblick: dieselben Tokens wie das Dashboard (app.css), aber erzählerisch - wenige, große
+   Aussagen pro Karte statt dichter Diagramme. */
+
+.segmented { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); }
+.segmented button {
+  font: inherit; font-size: 13px; color: var(--text-2); background: transparent; border: 0;
+  border-radius: 6px; padding: 5px 14px; cursor: pointer; min-height: 28px;
+}
+.segmented button.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+.segmented button:focus-visible { outline: 2px solid var(--accent); }
+.button.icon { font-size: 18px; line-height: 1; padding: 4px 12px; }
+.button:disabled { opacity: 0.4; cursor: default; }
+
+.hero { padding: 40px 0 32px; }
+.eyebrow { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.hero-number {
+  margin: 6px 0 4px; font-size: clamp(56px, 11vw, 112px); line-height: 1; font-weight: 700;
+  letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
+}
+.hero-text { margin: 0; font-size: 17px; color: var(--text-2); max-width: 720px; }
+.hero-text strong { color: var(--text); }
+
+.stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.story {
+  position: relative; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 24px 24px; min-width: 0; overflow: hidden;
+}
+.story::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--story-accent, var(--series-1)); }
+.story h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); margin: 0 0 8px; }
+.story .big {
+  margin: 0; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.story .muted { margin: 4px 0 0; }
+.story .bars { margin-top: 18px; }
+#story-categories { --story-accent: var(--series-3); }
+#story-hour { --story-accent: #eda100; }
+#story-day { --story-accent: #e87ba4; }
+#story-music { --story-accent: #1baf7a; }
+#story-input { --story-accent: #4a3aa7; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) #story-hour { --story-accent: #c98500; }
+  :root:where(:not([data-theme="light"])) #story-day { --story-accent: #d55181; }
+  :root:where(:not([data-theme="light"])) #story-input { --story-accent: #9085e9; }
+}
+:root[data-theme="dark"] #story-hour, :root[data-theme="retro"] #story-hour { --story-accent: #c98500; }
+:root[data-theme="dark"] #story-day, :root[data-theme="retro"] #story-day { --story-accent: #d55181; }
+:root[data-theme="dark"] #story-input, :root[data-theme="retro"] #story-input { --story-accent: #9085e9; }
+
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.facts div { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.facts span { display: block; font-size: 12px; color: var(--text-2); }
+.facts strong { display: block; font-size: 17px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 520px) { .facts { grid-template-columns: minmax(0, 1fr); } }
+
+.stacked { display: flex; height: 18px; border-radius: 6px; overflow: hidden; margin: 18px 0 14px; background: var(--track); gap: 2px; }
+.stacked div { min-width: 3px; }
+.stacked div:hover { filter: brightness(1.12); }
+
+.hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; align-items: end; height: 110px; margin-top: 18px; }
+.hours div { background: var(--series-1); border-radius: 3px 3px 0 0; min-height: 2px; opacity: 0.55; }
+.hours div.peak { opacity: 1; }
+.hours div.zero { background: var(--track); opacity: 1; }
+.hours-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+.review-empty { padding: 24px 0; font-size: 15px; }
+
+@media print {
+  .segmented, .button { display: none !important; }
+  .story { break-inside: avoid; }
+}

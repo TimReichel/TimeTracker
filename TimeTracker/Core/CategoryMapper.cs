@@ -10,6 +10,9 @@ public static class CategoryMapper
     /// <summary>Pseudo-Prozessname, unter dem Idle-Zeit (keine Eingabe) verbucht wird.</summary>
     public const string IdleProcessName = "(inaktiv)";
 
+    /// <summary>Pseudo-Prozessname für automatisch erkannte Meetings (Mikrofon in Teams, Zoom und Co. aktiv).</summary>
+    public const string MeetingProcessName = "Meeting (automatisch)";
+
     public const string IdleCategory = "Inaktiv";
     public const string OtherCategory = "Sonstiges";
 
@@ -86,6 +89,9 @@ public static class CategoryMapper
         ["steamwebhelper"] = "Unterhaltung",
         ["EpicGamesLauncher"] = "Unterhaltung",
         ["Netflix"] = "Unterhaltung",
+
+        // Pseudo-Prozesse: automatisch erkannte Meetings und nachgetragene Abwesenheiten
+        [MeetingProcessName] = "Kommunikation",
     };
 
     /// <summary>
@@ -100,9 +106,10 @@ public static class CategoryMapper
         if (userOverrides is not null && userOverrides.TryGetValue(processName, out var overrideCategory))
             return overrideCategory;
 
-        return KnownCategories.TryGetValue(processName, out var category)
-            ? category
-            : OtherCategory;
+        if (KnownCategories.TryGetValue(processName, out var category))
+            return category;
+
+        return ManualActivity.FindByProcessName(processName)?.Category ?? OtherCategory;
     }
 
     /// <summary>Kategorien, denen man Prozesse zuordnen bzw. Limits setzen kann (ohne Inaktiv).</summary>

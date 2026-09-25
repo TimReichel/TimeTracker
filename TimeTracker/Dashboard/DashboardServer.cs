@@ -49,6 +49,9 @@ public sealed class DashboardServer : IDisposable
     /// <summary>URL inkl. Zugriffstoken zum Öffnen im Browser.</summary>
     public string Url => $"{ListenPrefix}?token={_token}";
 
+    /// <summary>URL einer weiteren Seite des Dashboards (z. B. Rückblick) inkl. Zugriffstoken.</summary>
+    public string UrlFor(string page) => $"{ListenPrefix}{page}?token={_token}";
+
     public bool IsRunning => _listener?.IsListening == true;
 
     public void Start()
@@ -142,6 +145,7 @@ public sealed class DashboardServer : IDisposable
             "/api/dashboard" => _api.BuildSnapshot(),
             "/api/now-playing" => _api.BuildNowPlaying(),
             "/api/range" => _api.BuildRange(request.QueryString["from"], request.QueryString["to"]),
+            "/api/review" => _api.BuildReview(request.QueryString["period"], request.QueryString["offset"]),
             _ => null,
         };
 

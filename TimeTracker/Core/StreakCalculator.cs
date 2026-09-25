@@ -45,4 +45,41 @@ public static class StreakCalculator
 
         return streak;
     }
+
+    /// <summary>
+    /// Tage in Folge, an denen alle Mindestziele erreicht wurden. Anders als bei Limits zählt heute
+    /// schon mit, sobald die Ziele erreicht sind; ein noch nicht erreichtes Heute bricht die Serie aber
+    /// nicht (der Tag läuft ja noch). Tage ohne Daten werden wie bei den Limits übersprungen.
+    /// </summary>
+    public static int ComputeGoals(
+        IReadOnlyDictionary<DateOnly, Dictionary<string, long>> categorySecondsByDay,
+        IReadOnlyDictionary<string, int> goalMinutes,
+        DateOnly today)
+    {
+        var activeGoals = goalMinutes.Where(kv => kv.Value > 0).ToList();
+        if (activeGoals.Count == 0)
+            return 0;
+
+        bool AllMet(Dictionary<string, long> seconds) =>
+            activeGoals.All(goal => seconds.TryGetValue(goal.Key, out var s) && s >= goal.Value * 60L);
+
+        var streak = categorySecondsByDay.TryGetValue(today, out var todaySeconds) && AllMet(todaySeconds) ? 1 : 0;
+        var consecutiveEmptyDays = 0;
+        for (var date = today.AddDays(-1); streak < MaxDays; date = date.AddDays(-1))
+        {
+            if (!categorySecondsByDay.TryGetValue(date, out var secondsByCategory))
+            {
+                if (++consecutiveEmptyDays >= 3)
+                    break;
+                continue;
+            }
+            consecutiveEmptyDays = 0;
+
+            if (!AllMet(secondsByCategory))
+                break;
+            streak++;
+        }
+
+        return streak;
+    }
 }

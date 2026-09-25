@@ -12,6 +12,8 @@ public sealed record KpiTile(string Label, string Value, string? Detail = null, 
 
 public sealed record LimitRowItem(string Category, string Text, double Fraction, bool Exceeded, System.Windows.Media.Brush Brush);
 
+public sealed record GoalRowItem(string Category, string Text, double Fraction, bool Met, System.Windows.Media.Brush Brush);
+
 /// <summary>Startseite: der heutige Tag auf einen Blick, plus Fokus-Timer und Limits.</summary>
 public sealed partial class OverviewViewModel : PageViewModel
 {
@@ -45,6 +47,8 @@ public sealed partial class OverviewViewModel : PageViewModel
     [ObservableProperty] private IReadOnlyList<BarItem> _topApps = [];
     [ObservableProperty] private IReadOnlyList<ColumnItem> _weekColumns = [];
     [ObservableProperty] private IReadOnlyList<LimitRowItem> _limits = [];
+    [ObservableProperty] private IReadOnlyList<GoalRowItem> _goals = [];
+    [ObservableProperty] private string _goalStreakText = "";
     [ObservableProperty] private IReadOnlyList<Achievement> _achievements = [];
     [ObservableProperty] private bool _hasData;
 
@@ -110,6 +114,17 @@ public sealed partial class OverviewViewModel : PageViewModel
             l.IsExceeded,
             _charts.Theme.CategoryBrush(l.Category, _settings.Current.CustomCategories))).ToList();
 
+        Goals = _stats.GetGoalStatus(today).Select(g => new GoalRowItem(
+            g.Category,
+            g.IsMet
+                ? $"{Formatting.DurationShort(g.UsedSeconds)} – geschafft"
+                : $"{Formatting.DurationShort(g.UsedSeconds)} / {Formatting.DurationShort(g.GoalMinutes * 60L)}",
+            Math.Min(g.Fraction, 1),
+            g.IsMet,
+            _charts.Theme.CategoryBrush(g.Category, _settings.Current.CustomCategories))).ToList();
+        var goalStreak = _stats.GetGoalStreak();
+        GoalStreakText = goalStreak > 0 ? $"🎯 {goalStreak} {(goalStreak == 1 ? "Tag" : "Tage")} in Folge" : "";
+
         Achievements = _stats.GetAchievements();
         OnPropertyChanged(nameof(FocusStartText));
         OnPropertyChanged(nameof(BreakStartText));
@@ -146,4 +161,10 @@ public sealed partial class OverviewViewModel : PageViewModel
 
     [RelayCommand]
     private void OpenLimits() => _commands.ShowMainWindow(AppPage.Settings);
+
+    [RelayCommand]
+    private void OpenTimeline() => _commands.ShowMainWindow(AppPage.Timeline);
+
+    [RelayCommand]
+    private void OpenReview() => _commands.OpenReview();
 }

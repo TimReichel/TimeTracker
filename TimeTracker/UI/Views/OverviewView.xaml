@@ -11,8 +11,12 @@
         <StackPanel Margin="32,24,32,24">
 
             <DockPanel Margin="0,0,0,20">
-                <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Globe20}" Content="Im Browser öffnen"
-                           Command="{Binding OpenDashboardCommand}" VerticalAlignment="Center" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:Button Icon="{ui:SymbolIcon Timeline24}" Content="Zeitleiste" Command="{Binding OpenTimelineCommand}" Margin="0,0,8,0" />
+                    <ui:Button Icon="{ui:SymbolIcon Sparkle24}" Content="Rückblick" Command="{Binding OpenReviewCommand}" Margin="0,0,8,0"
+                               ToolTip="Monats- und Jahresrückblick im Browser" />
+                    <ui:Button Icon="{ui:SymbolIcon Globe20}" Content="Im Browser öffnen" Command="{Binding OpenDashboardCommand}" />
+                </StackPanel>
                 <StackPanel>
                     <TextBlock Text="Heute" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="{Binding DateLabel}" Style="{StaticResource Caption}" FontSize="14" />
@@ -136,6 +140,37 @@
                                 <TextBlock Text="Keine Limits gesetzt. Mit Tageslimits bekommst du eine Benachrichtigung, wenn z. B. Unterhaltung überhandnimmt."
                                            Style="{StaticResource Caption}" />
                                 <ui:Button Content="Limits festlegen" Command="{Binding OpenLimitsCommand}" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding GoalStreakText}" Style="{StaticResource Caption}" VerticalAlignment="Top" />
+                                <TextBlock Text="Tagesziele" Style="{StaticResource CardTitle}" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Goals}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:GoalRowItem}">
+                                        <StackPanel Margin="0,4">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Text}" Style="{StaticResource Caption}" />
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Style="{StaticResource LegendSwatch}" Background="{Binding Brush}" />
+                                                    <TextBlock Text="{Binding Category}" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                    <TextBlock Text="  ✓" FontSize="13" Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                                               Visibility="{Binding Met, Converter={StaticResource VisibleWhen}}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <ProgressBar Value="{Binding Fraction, Mode=OneWay}" Maximum="1" Height="4" Margin="0,6,0,0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Visibility="{Binding Goals, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}">
+                                <TextBlock Text="Keine Tagesziele gesetzt. Ziele sind das Gegenstück zu Limits – z. B. „mind. 1 Std. Lernen“, mit eigener Serie."
+                                           Style="{StaticResource Caption}" />
+                                <ui:Button Content="Ziele festlegen" Command="{Binding OpenLimitsCommand}" Margin="0,10,0,0" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>TimeTracker – Rückblick</title>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="rueckblick.css">
+  <script src="shared.js" defer></script>
+  <script src="rueckblick.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l2.5 2.5M9 2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <div>
+        <h1>Rückblick</h1>
+        <p class="muted">Deine Zeit am PC – die großen Zahlen</p>
+      </div>
+    </div>
+    <div class="actions">
+      <div class="segmented" role="group" aria-label="Zeitraum">
+        <button type="button" data-period="month" class="active">Monat</button>
+        <button type="button" data-period="year">Jahr</button>
+      </div>
+      <button class="button icon" id="prev" type="button" aria-label="Vorheriger Zeitraum">‹</button>
+      <button class="button icon" id="next" type="button" aria-label="Nächster Zeitraum">›</button>
+      <a class="button" id="back-link" href="/">Dashboard</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="error-banner" id="error-banner" hidden></div>
+
+    <section class="hero" id="hero">
+      <p class="eyebrow" id="period-label">wird geladen …</p>
+      <p class="hero-number" id="hero-total">–</p>
+      <p class="hero-text" id="hero-text"></p>
+    </section>
+
+    <div class="empty review-empty" id="empty-state" hidden>Für diesen Zeitraum gibt es keine Daten.</div>
+
+    <section class="stories" id="stories">
+      <article class="story" id="story-app">
+        <h2>Deine App</h2>
+        <p class="big" id="top-app">–</p>
+        <p class="muted" id="top-app-detail"></p>
+        <div class="bars" id="top-apps"></div>
+      </article>
+
+      <article class="story" id="story-categories">
+        <h2>Wofür die Zeit draufging</h2>
+        <p class="big" id="top-category">–</p>
+        <div class="stacked" id="category-bar" role="img" aria-label="Kategorien"></div>
+        <ul class="legend-list" id="category-legend"></ul>
+      </article>
+
+      <article class="story" id="story-hour">
+        <h2>Deine produktivste Stunde</h2>
+        <p class="big" id="productive-hour">–</p>
+        <p class="muted" id="productive-detail"></p>
+        <div class="hours" id="hours"></div>
+        <div class="hours-axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+      </article>
+
+      <article class="story" id="story-day">
+        <h2>Dein stärkster Tag</h2>
+        <p class="big" id="busiest-day">–</p>
+        <p class="muted" id="busiest-detail"></p>
+        <div class="facts">
+          <div><span>Aktive Tage</span><strong id="active-days">–</strong></div>
+          <div><span>Längste Serie</span><strong id="longest-streak">–</strong></div>
+          <div><span>Ø pro aktivem Tag</span><strong id="avg-day">–</strong></div>
+        </div>
+      </article>
+
+      <article class="story" id="story-music" hidden>
+        <h2>Dein Soundtrack</h2>
+        <p class="big" id="top-track">–</p>
+        <p class="muted" id="top-track-detail"></p>
+        <div class="facts">
+          <div><span>Top-Künstler</span><strong id="top-artist">–</strong></div>
+          <div><span>Musik gehört</span><strong id="music-time">–</strong></div>
+          <div><span>Songs</span><strong id="track-count">–</strong></div>
+        </div>
+      </article>
+
+      <article class="story" id="story-input">
+        <h2>Fleißarbeit</h2>
+        <p class="big" id="keystrokes">–</p>
+        <p class="muted">Tastenanschläge (nur gezählt, nie aufgezeichnet)</p>
+        <div class="facts">
+          <div><span>Klicks</span><strong id="clicks">–</strong></div>
+          <div><span>Mausweg</span><strong id="distance">–</strong></div>
+          <div><span>Fußballfelder</span><strong id="distance-fun">–</strong></div>
+        </div>
+      </article>
+
+      <article class="story" id="story-projects" hidden>
+        <h2>Deine Projekte</h2>
+        <p class="big" id="top-project">–</p>
+        <div class="bars" id="projects"></div>
+      </article>
+
+      <article class="story" id="story-goals" hidden>
+        <h2>Tagesziele</h2>
+        <p class="big" id="goal-days">–</p>
+        <p class="muted" id="goal-detail"></p>
+      </article>
+    </section>
+  </main>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+</body>
+</html>

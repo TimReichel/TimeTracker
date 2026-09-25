@@ -1,0 +1,45 @@
+<UserControl x:Class="TimeTracker.UI.Views.ProjectsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:TimeTracker.UI.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:ProjectsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,24,32,24">
+            <DockPanel Margin="0,0,0,16">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:Button Icon="{ui:SymbolIcon Tag20}" Content="Regeln bearbeiten" Command="{Binding EditRulesCommand}" Margin="0,0,8,0" />
+                    <ui:Button Icon="{ui:SymbolIcon ArrowDownload24}" Content="Stunden exportieren" Command="{Binding ExportCsvCommand}"
+                               ToolTip="CSV je Tag und Projekt, mit Dezimalstunden" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Projekte" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Zeit je Projekt – erkannt über Regeln auf Fenstertitel und Anwendungsnamen (z. B. Repo-Name im VS-Code-Titel)."
+                               Style="{StaticResource Caption}" FontSize="14" />
+                </StackPanel>
+            </DockPanel>
+
+            <ContentControl Content="{Binding Range}" ContentTemplate="{StaticResource RangeBarTemplate}" Focusable="False" Margin="0,0,0,12" />
+
+            <ItemsControl ItemsSource="{Binding Kpis}" ItemTemplate="{StaticResource KpiTemplate}"
+                          ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" />
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Bars}" ItemTemplate="{StaticResource BarTemplate}"
+                                  Visibility="{Binding HasData, Converter={StaticResource VisibleWhen}}" />
+                    <StackPanel Visibility="{Binding HasRules, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}">
+                        <TextBlock Text="Noch keine Projekt-Regeln." Style="{StaticResource Body}" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,10"
+                                   Text="Lege in den Einstellungen fest, woran ein Projekt zu erkennen ist – z. B. „LinuxMGMT“ → „LinuxMGMT“. Jede Anwendung, deren Fenstertitel oder Name das Muster enthält, zählt dann zum Projekt. Nachgetragene Zeiten (Meeting, Telefonat …) zählen über ihre Notiz." />
+                        <ui:Button Appearance="Primary" Content="Projekt-Regeln anlegen" Command="{Binding EditRulesCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    <TextBlock Text="In diesem Zeitraum passt keine Regel." Style="{StaticResource EmptyText}"
+                               Visibility="{Binding ShowNoMatch, Converter={StaticResource VisibleWhen}}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

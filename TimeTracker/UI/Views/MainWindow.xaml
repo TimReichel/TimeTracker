@@ -13,7 +13,9 @@
 
     <ui:FluentWindow.Resources>
         <DataTemplate DataType="{x:Type vm:OverviewViewModel}"><views:OverviewView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:TimelineViewModel}"><views:TimelineView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AppsViewModel}"><views:AppsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ProjectsViewModel}"><views:ProjectsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:CategoriesViewModel}"><views:CategoriesView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ActivityViewModel}"><views:ActivityView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SpotifyViewModel}"><views:SpotifyView /></DataTemplate>

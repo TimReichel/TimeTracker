@@ -182,6 +182,8 @@ main {
 .pill.paused .dot { background: var(--warning); }
 .pill.idle .dot { background: var(--muted); }
 .pill.music span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.pill.meeting span:first-child { color: var(--critical); font-size: 10px; }
+a.button { text-decoration: none; display: inline-flex; align-items: center; }
 
 .button, select, input[type="date"] {
   font: inherit;
@@ -329,6 +331,21 @@ main {
 .limit.over .limit-fill { background: var(--critical); }
 .limit.over .state { color: var(--critical); font-weight: 600; }
 .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); white-space: nowrap; }
+
+.limit.met .limit-fill { background: var(--good); }
+.limit.met .state { color: var(--good); font-weight: 600; }
+
+/* ------------------------------------------------------------------ Zeitleiste */
+
+.timeline { position: relative; height: 40px; border-radius: 8px; background: var(--track); overflow: hidden; }
+.timeline .block { position: absolute; top: 0; bottom: 0; min-width: 2px; }
+.timeline .block:hover, .timeline .block:focus-visible { filter: brightness(1.15); outline: none; box-shadow: inset 0 0 0 2px var(--text); }
+.timeline-axis { position: relative; height: 22px; margin-top: 4px; }
+.timeline-axis span { position: absolute; top: 0; transform: translateX(-50%); font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.timeline-axis span::before { content: ""; position: absolute; left: 50%; top: -4px; width: 1px; height: 4px; background: var(--axis); }
+.timeline-axis span.first { transform: none; }
+.timeline-axis span.last { transform: translateX(-100%); }
+#timeline-legend .swatch:first-child { margin-left: 0; }
 
 /* ------------------------------------------------------------------ Heatmap */
 

@@ -39,6 +39,15 @@ public sealed partial class TitleRuleRow(string pattern, string category, Action
     partial void OnCategoryChanged(string value) => onChanged();
 }
 
+public sealed partial class CategoryToggleRow(string category, bool isChecked, Action onChanged) : ObservableObject
+{
+    public string Category { get; } = category;
+
+    [ObservableProperty] private bool _isChecked = isChecked;
+
+    partial void OnIsCheckedChanged(bool value) => onChanged();
+}
+
 /// <summary>
 /// Alle Einstellungen auf einer Seite; Änderungen werden sofort gespeichert (kein "Speichern"-Knopf,
 /// den man vergessen kann).
@@ -74,6 +83,9 @@ public sealed partial class SettingsViewModel : PageViewModel
     public string SpotifyRedirectUri => SpotifyAuthService.RedirectUri;
 
     public ObservableCollection<LimitRow> Limits { get; } = [];
+    public ObservableCollection<LimitRow> Goals { get; } = [];
+    public ObservableCollection<TitleRuleRow> ProjectRules { get; } = [];
+    public ObservableCollection<CategoryToggleRow> DistractionCategories { get; } = [];
     public ObservableCollection<ProcessCategoryRow> Processes { get; } = [];
     public ObservableCollection<TitleRuleRow> TitleRules { get; } = [];
     public ObservableCollection<string> Excluded { get; } = [];
@@ -88,6 +100,10 @@ public sealed partial class SettingsViewModel : PageViewModel
     [ObservableProperty] private double? _dailySummaryHour;
     [ObservableProperty] private double? _focusMinutes;
     [ObservableProperty] private double? _breakMinutes;
+    [ObservableProperty] private double? _awayPromptMinutes;
+    [ObservableProperty] private bool _meetingDetectionEnabled;
+    [ObservableProperty] private string _meetingApps = "";
+    [ObservableProperty] private bool _focusDistractionHintEnabled;
     [ObservableProperty] private string _spotifyClientId = "";
     [ObservableProperty] private bool _spotifyConnected;
     [ObservableProperty] private double? _retentionDays = 365;
@@ -108,12 +124,29 @@ public sealed partial class SettingsViewModel : PageViewModel
             FocusMinutes = s.FocusMinutes;
             BreakMinutes = s.BreakMinutes;
             SpotifyClientId = s.SpotifyClientId ?? "";
+            AwayPromptMinutes = s.AwayPromptMinutes;
+            MeetingDetectionEnabled = s.MeetingDetectionEnabled;
+            MeetingApps = string.Join(", ", s.MeetingApps);
+            FocusDistractionHintEnabled = s.FocusDistractionHintEnabled;
             SpotifyConnected = _spotifyAuth.IsConnected;
 
             Limits.Clear();
             foreach (var category in CategoryMapper.AssignableCategories.Where(c => c != CategoryMapper.OtherCategory)
                          .Concat(s.CustomCategories).Distinct(StringComparer.OrdinalIgnoreCase))
                 Limits.Add(new LimitRow(category, s.CategoryLimitMinutes.GetValueOrDefault(category), SaveLimits));
+
+            Goals.Clear();
+            foreach (var category in CategoryMapper.AssignableCategories.Where(c => c != CategoryMapper.OtherCategory)
+                         .Concat(s.CustomCategories).Distinct(StringComparer.OrdinalIgnoreCase))
+                Goals.Add(new LimitRow(category, s.CategoryGoalMinutes.GetValueOrDefault(category), SaveGoals));
+
+            DistractionCategories.Clear();
+            foreach (var category in CategoryMapper.AssignableCategories.Concat(s.CustomCategories).Distinct(StringComparer.OrdinalIgnoreCase))
+                DistractionCategories.Add(new CategoryToggleRow(category, s.FocusDistractionCategories.Contains(category), SaveDistractionCategories));
+
+            ProjectRules.Clear();
+            foreach (var (pattern, project) in s.ProjectRules.OrderBy(r => r.Value, StringComparer.OrdinalIgnoreCase))
+                ProjectRules.Add(new TitleRuleRow(pattern, project, SaveProjectRules));
 
             Processes.Clear();
             foreach (var process in _database.GetDistinctProcessNames())
@@ -186,6 +219,16 @@ public sealed partial class SettingsViewModel : PageViewModel
     partial void OnDailySummaryHourChanged(double? value) => Save(s => s.DailySummaryHour = (int)(value ?? 20));
     partial void OnFocusMinutesChanged(double? value) => Save(s => s.FocusMinutes = (int)(value ?? 25));
     partial void OnBreakMinutesChanged(double? value) => Save(s => s.BreakMinutes = (int)(value ?? 5));
+    partial void OnAwayPromptMinutesChanged(double? value) => Save(s => s.AwayPromptMinutes = (int)(value ?? 0));
+    partial void OnMeetingDetectionEnabledChanged(bool value) => Save(s => s.MeetingDetectionEnabled = value);
+    partial void OnFocusDistractionHintEnabledChanged(bool value) => Save(s => s.FocusDistractionHintEnabled = value);
+
+    partial void OnMeetingAppsChanged(string value) => Save(s =>
+        s.MeetingApps = value.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList());
+
+    [RelayCommand]
+    private void ResetMeetingApps() => MeetingApps = string.Join(", ", AppSettings.DefaultMeetingApps);
+
     partial void OnSpotifyClientIdChanged(string value) =>
         Save(s => s.SpotifyClientId = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
 
@@ -213,6 +256,34 @@ public sealed partial class SettingsViewModel : PageViewModel
         foreach (var row in Limits)
             s.CategoryLimitMinutes[row.Category] = Math.Max(0, (int)(row.Minutes ?? 0));
     });
+
+    private void SaveGoals() => Save(s =>
+    {
+        foreach (var row in Goals)
+            s.CategoryGoalMinutes[row.Category] = Math.Max(0, (int)(row.Minutes ?? 0));
+    });
+
+    private void SaveDistractionCategories() => Save(s =>
+        s.FocusDistractionCategories = new(DistractionCategories.Where(c => c.IsChecked).Select(c => c.Category), StringComparer.OrdinalIgnoreCase));
+
+    private void SaveProjectRules() => Save(s =>
+    {
+        s.ProjectRules.Clear();
+        foreach (var rule in ProjectRules.Where(r => !string.IsNullOrWhiteSpace(r.Pattern) && !string.IsNullOrWhiteSpace(r.Category)))
+            s.ProjectRules[rule.Pattern.Trim()] = rule.Category.Trim();
+    });
+
+    [RelayCommand]
+    private void AddProjectRule() => ProjectRules.Add(new TitleRuleRow("", "", SaveProjectRules));
+
+    [RelayCommand]
+    private void RemoveProjectRule(TitleRuleRow? rule)
+    {
+        if (rule is null)
+            return;
+        ProjectRules.Remove(rule);
+        SaveProjectRules();
+    }
 
     private void SaveProcessCategory(ProcessCategoryRow row)
     {

@@ -12,7 +12,7 @@ namespace TimeTracker.Data;
 public sealed class UsageDatabase
 {
     /// <summary>Schema-Version in PRAGMA user_version - für künftige Migrationen.</summary>
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
 
     private readonly string _connectionString;
 
@@ -56,6 +56,16 @@ public sealed class UsageDatabase
                 seconds INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (date, track_name, artist_name)
             );
+            -- Seit Schema 2: zusammenhängende Abschnitte für die Zeitleiste (lokale Zeit, ISO-Text).
+            CREATE TABLE IF NOT EXISTS sessions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                date TEXT NOT NULL,
+                start TEXT NOT NULL,
+                end TEXT NOT NULL,
+                process_name TEXT NOT NULL,
+                window_title TEXT
+            );
+            CREATE INDEX IF NOT EXISTS ix_sessions_date ON sessions (date, start);
             """);
         Execute($"PRAGMA user_version = {SchemaVersion};");
     }
@@ -190,6 +200,93 @@ public sealed class UsageDatabase
             r.IsDBNull(4) ? null : DateOnly.Parse(r.GetString(4)),
             r.IsDBNull(5) ? null : DateOnly.Parse(r.GetString(5)))).Single();
 
+    // ------------------------------------------------------------------ Zeitleiste
+
+    private const string TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss";
+
+    private static string Timestamp(DateTime value) => value.ToString(TimestampFormat, System.Globalization.CultureInfo.InvariantCulture);
+
+    private static DateTime ParseTimestamp(string value) =>
+        DateTime.ParseExact(value, TimestampFormat, System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Legt einen neuen Abschnitt an und liefert seine Id (für spätere Verlängerungen).</summary>
+    public long StartSession(DateTime start, DateTime end, string processName, string? windowTitle)
+    {
+        using var connection = Open();
+        using var command = Prepare(connection, """
+            INSERT INTO sessions (date, start, end, process_name, window_title)
+            VALUES ($date, $start, $end, $process, $title);
+            SELECT last_insert_rowid();
+            """,
+            [("$date", Formatting.Iso(DateOnly.FromDateTime(start))), ("$start", Timestamp(start)), ("$end", Timestamp(end)),
+             ("$process", processName), ("$title", (object?)windowTitle ?? DBNull.Value)]);
+        return Convert.ToInt64(command.ExecuteScalar());
+    }
+
+    public void ExtendSession(long id, DateTime end) =>
+        Execute("UPDATE sessions SET end = $end WHERE id = $id;", ("$end", Timestamp(end)), ("$id", id));
+
+    /// <summary>Alle Abschnitte, die an einem der Tage beginnen, aufsteigend nach Beginn.</summary>
+    public List<SessionEntry> GetSessions(DateOnly from, DateOnly to) => Query("""
+        SELECT id, start, end, process_name, window_title FROM sessions
+        WHERE date BETWEEN $from AND $to ORDER BY start, id;
+        """, r => new SessionEntry(r.GetInt64(0), ParseTimestamp(r.GetString(1)), ParseTimestamp(r.GetString(2)),
+            r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4)), Range(from, to));
+
+    /// <summary>
+    /// Bucht inaktive Zeit nachträglich auf eine Tätigkeit um (z. B. "Meeting" nach der Rückkehr).
+    /// Pro Tag wird höchstens so viel verschoben, wie dort tatsächlich als inaktiv verbucht ist;
+    /// die inaktiven Abschnitte der Zeitleiste im Zeitraum werden mit umbenannt. Liefert die
+    /// tatsächlich umgebuchten Sekunden.
+    /// </summary>
+    public long ReassignIdle(
+        DateTime from, DateTime to, IReadOnlyDictionary<DateOnly, long> secondsByDate, string targetProcess, string? note)
+    {
+        long moved = 0;
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+
+        foreach (var (date, requested) in secondsByDate)
+        {
+            if (requested <= 0)
+                continue;
+            var dateText = Formatting.Iso(date);
+            var available = RunScalar(connection, transaction,
+                "SELECT COALESCE(SUM(seconds), 0) FROM usage WHERE date = $date AND process_name = $idle;",
+                ("$date", dateText), ("$idle", CategoryMapper.IdleProcessName));
+            var seconds = Math.Min(requested, available);
+            if (seconds <= 0)
+                continue;
+
+            RunNonQuery(connection, transaction,
+                "UPDATE usage SET seconds = seconds - $seconds WHERE date = $date AND process_name = $idle;",
+                ("$seconds", seconds), ("$date", dateText), ("$idle", CategoryMapper.IdleProcessName));
+            RunNonQuery(connection, transaction, """
+                INSERT INTO usage (date, process_name, seconds) VALUES ($date, $process, $seconds)
+                ON CONFLICT (date, process_name) DO UPDATE SET seconds = seconds + excluded.seconds;
+                """, ("$date", dateText), ("$process", targetProcess), ("$seconds", seconds));
+            if (!string.IsNullOrWhiteSpace(note))
+            {
+                RunNonQuery(connection, transaction, """
+                    INSERT INTO usage_titles (date, process_name, window_title, seconds) VALUES ($date, $process, $title, $seconds)
+                    ON CONFLICT (date, process_name, window_title) DO UPDATE SET seconds = seconds + excluded.seconds;
+                    """, ("$date", dateText), ("$process", targetProcess), ("$title", note.Trim()), ("$seconds", seconds));
+            }
+            moved += seconds;
+        }
+
+        // Kleine Toleranz: Abschnittsgrenzen liegen auf Poll-Zeitpunkten (alle 5 s).
+        RunNonQuery(connection, transaction, """
+            UPDATE sessions SET process_name = $process, window_title = $title
+            WHERE process_name = $idle AND start >= $from AND end <= $to;
+            """, ("$process", targetProcess), ("$title", string.IsNullOrWhiteSpace(note) ? DBNull.Value : (object)note.Trim()),
+            ("$idle", CategoryMapper.IdleProcessName),
+            ("$from", Timestamp(from.AddSeconds(-10))), ("$to", Timestamp(to.AddSeconds(10))));
+
+        transaction.Commit();
+        return moved;
+    }
+
     // ------------------------------------------------------------------ Wartung
 
     /// <summary>Sichert die komplette Datenbank über die SQLite-Backup-API (konsistent auch bei
@@ -211,7 +308,7 @@ public sealed class UsageDatabase
         using (var connection = Open())
         using (var transaction = connection.BeginTransaction())
         {
-            foreach (var table in new[] { "usage", "usage_titles", "activity", "spotify_listen" })
+            foreach (var table in new[] { "usage", "usage_titles", "activity", "spotify_listen", "sessions" })
             {
                 using var command = connection.CreateCommand();
                 command.Transaction = transaction;
@@ -261,6 +358,22 @@ public sealed class UsageDatabase
         while (reader.Read())
             results.Add(map(reader));
         return results;
+    }
+
+    private static void RunNonQuery(
+        SqliteConnection connection, SqliteTransaction transaction, string sql, params (string Name, object Value)[] parameters)
+    {
+        using var command = Prepare(connection, sql, parameters);
+        command.Transaction = transaction;
+        command.ExecuteNonQuery();
+    }
+
+    private static long RunScalar(
+        SqliteConnection connection, SqliteTransaction transaction, string sql, params (string Name, object Value)[] parameters)
+    {
+        using var command = Prepare(connection, sql, parameters);
+        command.Transaction = transaction;
+        return Convert.ToInt64(command.ExecuteScalar());
     }
 
     private static SqliteCommand Prepare(SqliteConnection connection, string sql, (string Name, object Value)[] parameters)

@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>TimeTracker</title>
   <link rel="stylesheet" href="app.css">
+  <script src="shared.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -19,6 +20,7 @@
     </div>
     <div class="status">
       <span class="pill" id="status-pill"><span class="dot"></span><span id="status-text">–</span></span>
+      <span class="pill meeting" id="meeting-pill" hidden><span aria-hidden="true">●</span><span id="meeting-text"></span></span>
       <span class="pill music" id="now-playing" hidden><span aria-hidden="true">♪</span><span id="now-playing-text"></span></span>
     </div>
     <div class="actions">
@@ -31,6 +33,7 @@
           <option value="retro">Retro</option>
         </select>
       </label>
+      <a class="button" id="review-link" href="rueckblick.html" title="Monats- und Jahresrückblick">Rückblick</a>
       <button class="button" id="print-button" type="button" title="Drucken oder als PDF speichern">Drucken</button>
       <span class="muted small" id="updated-at"></span>
     </div>
@@ -40,6 +43,15 @@
     <div class="error-banner" id="error-banner" hidden></div>
 
     <section class="kpis" id="kpis" aria-label="Kennzahlen"></section>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>Zeitleiste heute</h2>
+        <div class="legend-inline" id="timeline-legend"></div>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <div class="timeline-axis" id="timeline-axis"></div>
+    </article>
 
     <section class="grid three">
       <article class="card">
@@ -86,6 +98,20 @@
         </div>
         <div class="mini-kpis" id="activity-kpis"></div>
         <div class="columns short" id="activity-days"></div>
+      </article>
+    </section>
+
+    <section class="grid two">
+      <article class="card">
+        <div class="card-head">
+          <h2>Tagesziele</h2>
+          <span class="badge" id="goal-streak-badge" hidden></span>
+        </div>
+        <div id="goals"></div>
+      </article>
+      <article class="card">
+        <h2>Projekte – 7 Tage</h2>
+        <div class="bars" id="projects-week"></div>
       </article>
     </section>
 
