@@ -1,4 +1,7 @@
+using TimeTracker.Core;
+using TimeTracker.Data;
 using TimeTracker.Services;
+using TimeTracker.Services.Spotify;
 
 namespace TimeTracker.Tests;
 
@@ -8,12 +11,12 @@ public class CategoryAggregatorTests
     public void Aggregate_WithoutTitleData_FallsBackToProcessCategory()
     {
         var processTotals = new List<UsageEntry> { new("chrome", 100) };
-        var titleTotals = new List<(string, string, long)>();
+        var titleTotals = new List<ProcessTitleUsage>();
 
         var result = CategoryAggregator.Aggregate(processTotals, titleTotals, new Dictionary<string, string>(), new Dictionary<string, string>());
 
         Assert.Single(result);
-        Assert.Equal("Browser", result[0].ProcessName);
+        Assert.Equal("Browser", result[0].Name);
         Assert.Equal(100, result[0].Seconds);
     }
 
@@ -21,13 +24,13 @@ public class CategoryAggregatorTests
     public void Aggregate_TitleRuleMatch_OverridesProcessCategoryForThatPortion()
     {
         var processTotals = new List<UsageEntry> { new("chrome", 100) };
-        var titleTotals = new List<(string, string, long)> { ("chrome", "YouTube - Video", 40) };
+        var titleTotals = new List<ProcessTitleUsage> { new("chrome", "YouTube - Video", 40) };
         var titleRules = new Dictionary<string, string> { ["YouTube"] = "Unterhaltung" };
 
         var result = CategoryAggregator.Aggregate(processTotals, titleTotals, new Dictionary<string, string>(), titleRules);
 
-        var browser = result.Single(e => e.ProcessName == "Browser");
-        var entertainment = result.Single(e => e.ProcessName == "Unterhaltung");
+        var browser = result.Single(e => e.Name == "Browser");
+        var entertainment = result.Single(e => e.Name == "Unterhaltung");
         Assert.Equal(60, browser.Seconds);  // Rest, das keinem Titel zugeordnet wurde
         Assert.Equal(40, entertainment.Seconds);
     }
@@ -36,10 +39,10 @@ public class CategoryAggregatorTests
     public void Aggregate_NeverLosesOrDoublesSeconds()
     {
         var processTotals = new List<UsageEntry> { new("chrome", 100), new("devenv", 50) };
-        var titleTotals = new List<(string, string, long)>
+        var titleTotals = new List<ProcessTitleUsage>
         {
-            ("chrome", "YouTube - Video", 40),
-            ("chrome", "GitHub PR", 30),
+            new("chrome", "YouTube - Video", 40),
+            new("chrome", "GitHub PR", 30),
         };
         var titleRules = new Dictionary<string, string> { ["YouTube"] = "Unterhaltung" };
 
@@ -54,7 +57,7 @@ public class CategoryAggregatorTests
         // Kann in der Praxis leicht passieren (Titel-Sekunden aus mehreren Polls, Prozess evtl.
         // zwischenzeitlich neu gestartet) - darf nicht zu negativen "Rest"-Sekunden führen.
         var processTotals = new List<UsageEntry> { new("chrome", 10) };
-        var titleTotals = new List<(string, string, long)> { ("chrome", "GitHub", 25) };
+        var titleTotals = new List<ProcessTitleUsage> { new("chrome", "GitHub", 25) };
 
         var result = CategoryAggregator.Aggregate(processTotals, titleTotals, new Dictionary<string, string>(), new Dictionary<string, string>());
 

@@ -3,8 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Threading;
+using TimeTracker.Data;
 
-namespace TimeTracker.Services;
+namespace TimeTracker.Services.Spotify;
 
 /// <summary>
 /// Fragt periodisch die Spotify-Web-API ab, welcher Song gerade läuft, und verbucht die Zeit
@@ -115,13 +116,14 @@ public sealed class SpotifyTrackingService
 
                 // Schwelle gerade überschritten: die bisher aufgelaufene Zeit auf einmal
                 // nachtragen, danach normal pollweise weiterschreiben.
-                _database.AddSpotifySeconds(today, item.Name, artistName, _accumulatedSeconds);
+                var buffered = _accumulatedSeconds;
+                await Task.Run(() => _database.AddSpotifySeconds(today, item.Name, artistName, buffered));
                 _hasLoggedCurrentKey = true;
                 _accumulatedSeconds = 0;
             }
             else
             {
-                _database.AddSpotifySeconds(today, item.Name, artistName, pollSeconds);
+                await Task.Run(() => _database.AddSpotifySeconds(today, item.Name, artistName, pollSeconds));
                 _accumulatedSeconds = 0;
             }
         }

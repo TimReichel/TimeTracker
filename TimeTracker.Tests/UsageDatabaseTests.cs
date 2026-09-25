@@ -1,5 +1,8 @@
 using System.IO;
+using TimeTracker.Core;
+using TimeTracker.Data;
 using TimeTracker.Services;
+using TimeTracker.Services.Spotify;
 
 namespace TimeTracker.Tests;
 
@@ -61,8 +64,8 @@ public sealed class UsageDatabaseTests : IDisposable
 
         var usage = _database.GetUsageForDate(date);
 
-        Assert.Equal("devenv", usage[0].ProcessName);
-        Assert.Equal("chrome", usage[1].ProcessName);
+        Assert.Equal("devenv", usage[0].Name);
+        Assert.Equal("chrome", usage[1].Name);
     }
 
     [Fact]
@@ -86,7 +89,7 @@ public sealed class UsageDatabaseTests : IDisposable
         _database.AddTitleSeconds("chrome", "GitHub - Pull Request", 5, date);
         _database.AddTitleSeconds("chrome", "YouTube", 3, date);
 
-        var titles = _database.GetTitlesForProcess(date, "chrome");
+        var titles = _database.GetTitlesForProcess("chrome", date, date);
 
         Assert.Equal(2, titles.Count);
         Assert.Equal("GitHub - Pull Request", titles[0].WindowTitle);
@@ -114,12 +117,17 @@ public sealed class UsageDatabaseTests : IDisposable
         _database.AddSeconds("chrome", 10, new DateOnly(2026, 6, 1));
         _database.AddTitleSeconds("chrome", "Alt", 10, new DateOnly(2026, 1, 1));
 
+        _database.AddActivity(new DateOnly(2026, 1, 1), 5, 5, 1);
+        _database.AddSpotifySeconds(new DateOnly(2026, 1, 1), "Alt", "Alt", 30);
+
         var deleted = _database.DeleteDataOlderThan(new DateOnly(2026, 3, 1));
 
-        Assert.Equal(1, deleted);
+        Assert.Equal(4, deleted); // usage + usage_titles + activity + spotify_listen - alle Tabellen
+        Assert.Equal(0, _database.GetActivityForRange(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1)).Clicks);
+        Assert.Empty(_database.GetSpotifyTracksForRange(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1)));
         Assert.Empty(_database.GetUsageForDate(new DateOnly(2026, 1, 1)));
         Assert.Single(_database.GetUsageForDate(new DateOnly(2026, 6, 1)));
-        Assert.Empty(_database.GetTitlesForProcess(new DateOnly(2026, 1, 1), "chrome"));
+        Assert.Empty(_database.GetTitlesForProcess("chrome", new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1)));
     }
 
     [Fact]
@@ -224,7 +232,7 @@ public sealed class UsageDatabaseTests : IDisposable
         var artists = _database.GetSpotifyArtistsForRange(date, date);
 
         Assert.Equal(2, artists.Count);
-        Assert.Equal("Same Artist", artists[0].ProcessName); // absteigend sortiert
+        Assert.Equal("Same Artist", artists[0].Name); // absteigend sortiert
         Assert.Equal(35, artists[0].Seconds);
     }
 

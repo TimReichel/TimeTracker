@@ -1,4 +1,7 @@
+using TimeTracker.Core;
+using TimeTracker.Data;
 using TimeTracker.Services;
+using TimeTracker.Services.Spotify;
 
 namespace TimeTracker.Tests;
 

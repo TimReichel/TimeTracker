@@ -1,0 +1,88 @@
+<UserControl x:Class="TimeTracker.UI.Views.ActivityView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:TimeTracker.UI.Controls"
+             xmlns:vm="clr-namespace:TimeTracker.UI.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:ActivityViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,24,32,24">
+            <TextBlock Text="Aktivität" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource Caption}" FontSize="14" Margin="0,0,0,20"
+                       Text="Reine Zählwerte – es wird nie erfasst, welche Taste gedrückt oder wohin geklickt wurde. Der Mausweg ist eine Schätzung über die Bildschirm-DPI." />
+
+            <TextBlock Text="Heute" Style="{StaticResource CardTitle}" />
+            <ItemsControl ItemsSource="{Binding Today}" ItemTemplate="{StaticResource KpiTemplate}"
+                          ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" />
+            <TextBlock Text="Letzte 7 Tage" Style="{StaticResource CardTitle}" />
+            <ItemsControl ItemsSource="{Binding Week}" ItemTemplate="{StaticResource KpiTemplate}"
+                          ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" />
+
+            <Border Style="{StaticResource Card}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Border Style="{StaticResource LegendSwatch}" Background="{Binding PrimarySeriesBrush}" />
+                            <TextBlock Text="Tastenanschläge" Style="{StaticResource Caption}" Margin="0,0,14,0" />
+                            <Border Style="{StaticResource LegendSwatch}" Background="{Binding SecondarySeriesBrush}" />
+                            <TextBlock Text="Klicks" Style="{StaticResource Caption}" />
+                        </StackPanel>
+                        <TextBlock Text="Eingaben – letzte 14 Tage" Style="{StaticResource CardTitle}" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding KeystrokeColumns}" ItemTemplate="{StaticResource ColumnTemplate}"
+                                  ItemsPanel="{StaticResource ColumnPanel}" Height="160" />
+                </DockPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Aktive Zeit – letzte 26 Wochen" Style="{StaticResource CardTitle}" />
+                    <StackPanel Orientation="Horizontal">
+                        <!-- Wochentags-Beschriftung -->
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="Mo" Style="{StaticResource Caption}" Height="17" FontSize="11" />
+                            <TextBlock Text="" Height="17" />
+                            <TextBlock Text="Mi" Style="{StaticResource Caption}" Height="17" FontSize="11" />
+                            <TextBlock Text="" Height="17" />
+                            <TextBlock Text="Fr" Style="{StaticResource Caption}" Height="17" FontSize="11" />
+                            <TextBlock Text="" Height="17" />
+                            <TextBlock Text="So" Style="{StaticResource Caption}" Height="17" FontSize="11" />
+                        </StackPanel>
+                        <!-- spaltenweise gefüllt: vertikales WrapPanel mit Höhe = 7 Zellen -->
+                        <ItemsControl ItemsSource="{Binding Heatmap}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Vertical" Height="119" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type controls:HeatCell}">
+                                    <Border Width="14" Height="14" Margin="0,0,3,3" CornerRadius="3"
+                                            Background="{Binding Brush}" ToolTip="{Binding ToolTip}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <DockPanel Margin="0,8,0,0">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <TextBlock Text="weniger" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                            <ItemsControl ItemsSource="{Binding HeatLegend}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="12" Height="12" Margin="0,0,3,0" CornerRadius="2" Background="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="mehr" Style="{StaticResource Caption}" Margin="3,0,0,0" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding HeatmapSummary}" Style="{StaticResource Caption}" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

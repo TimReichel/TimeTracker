@@ -1,151 +1,161 @@
 using System.IO;
 using System.Text.Json;
+using TimeTracker.Core;
 
 namespace TimeTracker.Services;
 
-/// <summary>
-/// Persistente Nutzereinstellungen: eigene Kategorie-Zuordnungen (überschreiben die
-/// eingebauten Defaults aus <see cref="CategoryMapper"/>) und Tages-Zeitlimits je Kategorie.
-/// </summary>
+public enum AppTheme { System, Light, Dark }
+
+/// <summary>Persistente Nutzereinstellungen (JSON unter %APPDATA%\TimeTracker\settings.json).</summary>
 public sealed class AppSettings
 {
+    /// <summary>Prozessname -> Kategorie; überschreibt die eingebauten Defaults aus <see cref="CategoryMapper"/>.</summary>
     public Dictionary<string, string> CategoryOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Fenstertitel-Textmuster (Teilstring, ohne Groß-/Kleinschreibung) -> Kategorie.
-    /// Hat Vorrang vor der Prozess-Kategorie, z. B. "YouTube" im Chrome-Titel -> Unterhaltung.</summary>
+    /// <summary>Fenstertitel-Teilstring (ohne Groß-/Kleinschreibung) -> Kategorie. Hat Vorrang vor der
+    /// Prozess-Kategorie, z. B. "YouTube" im Browser-Titel -> Unterhaltung.</summary>
     public Dictionary<string, string> TitleCategoryRules { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Prozessnamen, die komplett von der Zeiterfassung ausgenommen sind (z. B. für private Tools).</summary>
+    /// <summary>Prozesse, die komplett von der Zeiterfassung ausgenommen sind.</summary>
     public HashSet<string> ExcludedProcesses { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Client-ID der eigenen Spotify-App (developer.spotify.com/dashboard). Ohne diese
-    /// kein Song-Tracking möglich - siehe <see cref="Services.SpotifyAuthService"/>.</summary>
-    public string? SpotifyClientId { get; set; }
-
-    /// <summary>Refresh-Token nach erfolgreichem Spotify-Login (PKCE, kein Client-Secret nötig/gespeichert).</summary>
-    public string? SpotifyRefreshToken { get; set; }
-
-    /// <summary>Kategorie -> Tageslimit in Minuten. 0 oder nicht vorhanden = kein Limit.</summary>
+    /// <summary>Kategorie -> Tageslimit in Minuten. 0 oder fehlend = kein Limit.</summary>
     public Dictionary<string, int> CategoryLimitMinutes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Kategorie -> Datum (yyyy-MM-dd) der letzten Limit-Benachrichtigung, um Spam zu vermeiden.</summary>
+    /// <summary>Kategorie -> Datum der letzten Limit-Benachrichtigung (höchstens eine pro Tag).</summary>
     public Dictionary<string, string> LastLimitNotificationDate { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Nach wie vielen Minuten ohne Eingabe der Nutzer als "abwesend" gilt.</summary>
     public int IdleThresholdMinutes { get; set; } = 2;
 
-    /// <summary>Datum (yyyy-MM-dd) des letzten automatischen wöchentlichen Datenbank-Backups.</summary>
-    public string? LastAutoBackupDate { get; set; }
-
-    /// <summary>Datum (yyyy-MM-dd) des letzten automatisch erzeugten Wochenberichts.</summary>
-    public string? LastWeeklyReportDate { get; set; }
-
-    /// <summary>Datum (yyyy-MM-dd) der letzten Tagesabschluss-Zusammenfassung, um Mehrfachversand zu vermeiden.</summary>
+    public bool DailySummaryEnabled { get; set; } = true;
+    public int DailySummaryHour { get; set; } = 20;
     public string? LastDailySummaryDate { get; set; }
 
-    /// <summary>Ob abends eine Tray-Zusammenfassung des Tages erscheinen soll.</summary>
-    public bool DailySummaryEnabled { get; set; } = true;
+    public int FocusMinutes { get; set; } = 25;
+    public int BreakMinutes { get; set; } = 5;
 
-    /// <summary>Ab welcher Uhrzeit (Stunde, 0-23) die Tagesabschluss-Zusammenfassung erscheinen darf.</summary>
-    public int DailySummaryHour { get; set; } = 20;
+    public AppTheme Theme { get; set; } = AppTheme.System;
 
-    /// <summary>
-    /// Ersetzt alle Dictionary-/Set-Felder, die null sind, durch eine leere Instanz. Nötig, weil
-    /// System.Text.Json ein Feld explizit auf null setzt, wenn die JSON-Datei "Feld": null enthält
-    /// (z. B. eine von Hand bearbeitete oder beschädigte Export-Datei) - ohne diese Absicherung
-    /// würde jede spätere Nutzung (z. B. settings.CategoryLimitMinutes.Count) mit einer
-    /// unbehandelten NullReferenceException auf dem UI-Thread abstürzen.
-    /// </summary>
+    public string? LastAutoBackupDate { get; set; }
+    public string? LastWeeklyReportDate { get; set; }
+
+    /// <summary>Client-ID der eigenen Spotify-App (developer.spotify.com/dashboard).</summary>
+    public string? SpotifyClientId { get; set; }
+
+    /// <summary>Refresh-Token nach erfolgreichem Login (PKCE - kein Client-Secret nötig/gespeichert).</summary>
+    public string? SpotifyRefreshToken { get; set; }
+
+    /// <summary>Ersetzt null-Collections (z. B. aus einer von Hand bearbeiteten Export-Datei mit
+    /// "Feld": null) durch leere Instanzen und klemmt Zahlenwerte in gültige Bereiche.</summary>
     public void Normalize()
     {
-        CategoryOverrides ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        TitleCategoryRules ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        ExcludedProcesses ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        CategoryLimitMinutes ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        LastLimitNotificationDate ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        CategoryOverrides = new(CategoryOverrides ?? [], StringComparer.OrdinalIgnoreCase);
+        TitleCategoryRules = new(TitleCategoryRules ?? [], StringComparer.OrdinalIgnoreCase);
+        ExcludedProcesses = new(ExcludedProcesses ?? [], StringComparer.OrdinalIgnoreCase);
+        CategoryLimitMinutes = new(CategoryLimitMinutes ?? [], StringComparer.OrdinalIgnoreCase);
+        LastLimitNotificationDate = new(LastLimitNotificationDate ?? [], StringComparer.OrdinalIgnoreCase);
+
+        IdleThresholdMinutes = Math.Clamp(IdleThresholdMinutes, 1, 120);
+        DailySummaryHour = Math.Clamp(DailySummaryHour, 0, 23);
+        FocusMinutes = Math.Clamp(FocusMinutes, 1, 240);
+        BreakMinutes = Math.Clamp(BreakMinutes, 1, 120);
     }
+
+    /// <summary>Alle vom Nutzer frei vergebenen Kategorienamen (für Farbzuordnung und Auswahllisten).</summary>
+    public IEnumerable<string> CustomCategories =>
+        CategoryOverrides.Values.Concat(TitleCategoryRules.Values)
+            .Where(c => !CategoryMapper.FixedCategories.Contains(c, StringComparer.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
-/// Lädt/speichert <see cref="AppSettings"/> als JSON unter %APPDATA%\TimeTracker\settings.json.
+/// Lädt und speichert <see cref="AppSettings"/>. Schreibzugriffe laufen über <see cref="Update"/>:
+/// unter einer Sperre und atomar (erst temporäre Datei, dann umbenennen), damit ein Absturz oder
+/// zwei gleichzeitige Speichervorgänge nie eine halb geschriebene settings.json hinterlassen.
 /// </summary>
 public sealed class SettingsService
 {
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
     private readonly string _filePath;
+    private readonly object _lock = new();
 
     public AppSettings Current { get; private set; }
 
-    public SettingsService() : this(DefaultFilePath())
-    {
-    }
+    /// <summary>Nach jedem Speichern (auch nach einem Import).</summary>
+    public event Action? Changed;
 
-    /// <summary>Für Tests: erlaubt einen beliebigen Pfad statt %APPDATA%\TimeTracker\settings.json.</summary>
     public SettingsService(string filePath)
     {
         _filePath = filePath;
         Current = Load();
     }
 
-    private static string DefaultFilePath()
-    {
-        var folder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "TimeTracker");
-        Directory.CreateDirectory(folder);
-        return Path.Combine(folder, "settings.json");
-    }
-
     private AppSettings Load()
     {
-        if (!File.Exists(_filePath))
-            return new AppSettings();
-
         try
         {
-            var json = File.ReadAllText(_filePath);
-            var settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
-            settings.Normalize();
-            return settings;
+            if (File.Exists(_filePath))
+            {
+                var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_filePath)) ?? new AppSettings();
+                settings.Normalize();
+                return settings;
+            }
         }
         catch
         {
-            // Beschädigte/inkompatible Settings-Datei -> mit Defaults neu starten statt abzustürzen.
-            return new AppSettings();
+            // Beschädigte Datei -> mit Defaults weiter statt abzustürzen.
         }
+        return new AppSettings();
     }
 
-    public void Save()
+    /// <summary>Ändert die Einstellungen und speichert sie sofort.</summary>
+    public void Update(Action<AppSettings> change)
     {
-        var json = JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(_filePath, json);
+        lock (_lock)
+        {
+            change(Current);
+            WriteToDisk();
+        }
+        Changed?.Invoke();
     }
 
-    /// <summary>Serialisiert die aktuellen Einstellungen als JSON-Text (für den manuellen Export).</summary>
-    public string ExportToJson() => JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true });
+    public void Save() => Update(_ => { });
 
-    /// <summary>
-    /// Übernimmt Einstellungen aus einem zuvor exportierten JSON-Text und speichert sie sofort.
-    /// Wirft, wenn der Text kein gültiges <see cref="AppSettings"/>-JSON ist.
-    /// </summary>
-    /// <summary>
-    /// Gemeinsame "ist ein periodischer Task fällig?"-Prüfung für alle wiederkehrenden
-    /// Hintergrund-Aufgaben (DB-Backup, Wochenbericht, ...) - sonst driftet die Logik
-    /// unbemerkt auseinander, wenn sie an mehreren Stellen unabhängig nachgebaut wird.
-    /// </summary>
-    public static bool IsDue(string? lastRunDate, DateOnly today, int intervalDays)
+    private void WriteToDisk()
     {
-        if (lastRunDate is null || !DateOnly.TryParse(lastRunDate, out var lastRun))
-            return true; // noch nie gelaufen (oder Datum kaputt) -> fällig
-
-        return today.DayNumber - lastRun.DayNumber >= intervalDays;
+        var tempPath = _filePath + ".tmp";
+        File.WriteAllText(tempPath, JsonSerializer.Serialize(Current, JsonOptions));
+        File.Move(tempPath, _filePath, overwrite: true);
     }
 
+    public string ExportToJson()
+    {
+        lock (_lock)
+            return JsonSerializer.Serialize(Current, JsonOptions);
+    }
+
+    /// <summary>Übernimmt zuvor exportierte Einstellungen. Das Spotify-Login (Refresh-Token) bleibt
+    /// dabei erhalten - es gehört zu diesem PC, nicht in eine Export-Datei.</summary>
     public void ImportFromJson(string json)
     {
         var imported = JsonSerializer.Deserialize<AppSettings>(json)
             ?? throw new InvalidOperationException("Die Datei enthält keine gültigen TimeTracker-Einstellungen.");
         imported.Normalize();
-        Current = imported;
-        Save();
+        lock (_lock)
+        {
+            imported.SpotifyRefreshToken = Current.SpotifyRefreshToken;
+            Current = imported;
+            WriteToDisk();
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>Gemeinsame "ist ein periodischer Task fällig?"-Prüfung (Backup, Wochenbericht).</summary>
+    public static bool IsDue(string? lastRunDate, DateOnly today, int intervalDays)
+    {
+        if (lastRunDate is null || !DateOnly.TryParse(lastRunDate, out var lastRun))
+            return true;
+        return today.DayNumber - lastRun.DayNumber >= intervalDays;
     }
 }

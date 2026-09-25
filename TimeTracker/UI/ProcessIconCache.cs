@@ -3,7 +3,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace TimeTracker;
+namespace TimeTracker.UI;
 
 /// <summary>
 /// Extrahiert und cacht das Programm-Icon eines Prozesses für die Anzeige in den Report-Tabellen.

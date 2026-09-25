@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
 
-namespace TimeTracker.Services;
+namespace TimeTracker.Services.Spotify;
 
 /// <summary>
 /// Übernimmt den Spotify-Login per OAuth 2.0 Authorization Code Flow mit PKCE (kein
@@ -39,6 +39,8 @@ public sealed class SpotifyAuthService
 
     private string? _accessToken;
     private DateTime _accessTokenExpiresUtc = DateTime.MinValue;
+
+    public bool IsConnecting => _isConnecting;
 
     public bool IsConnected => !string.IsNullOrEmpty(_settings.Current.SpotifyRefreshToken);
 
@@ -160,17 +162,15 @@ public sealed class SpotifyAuthService
 
         _accessToken = token.AccessToken;
         _accessTokenExpiresUtc = DateTime.UtcNow.AddSeconds(token.ExpiresIn - 30);
-        _settings.Current.SpotifyRefreshToken = token.RefreshToken;
-        _settings.Save();
+        _settings.Update(s => s.SpotifyRefreshToken = token.RefreshToken);
         return true;
     }
 
     public void Disconnect()
     {
-        _settings.Current.SpotifyRefreshToken = null;
-        _settings.Save();
         _accessToken = null;
         _accessTokenExpiresUtc = DateTime.MinValue;
+        _settings.Update(s => s.SpotifyRefreshToken = null);
     }
 
     /// <summary>
@@ -217,8 +217,7 @@ public sealed class SpotifyAuthService
             // das gespeicherte aktualisieren, sonst würde die nächste Erneuerung fehlschlagen.
             if (!string.IsNullOrEmpty(token.RefreshToken) && token.RefreshToken != refreshToken)
             {
-                _settings.Current.SpotifyRefreshToken = token.RefreshToken;
-                _settings.Save();
+                _settings.Update(s => s.SpotifyRefreshToken = token.RefreshToken);
             }
 
             return _accessToken;

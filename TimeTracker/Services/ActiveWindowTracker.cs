@@ -1,10 +1,9 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
+using TimeTracker.Core;
 
 namespace TimeTracker.Services;
-
-public record ActiveWindowInfo(string? ProcessName, string? Title);
 
 /// <summary>
 /// Liest per Win32-API aus, welcher Prozess gerade das aktive (fokussierte) Fenster besitzt

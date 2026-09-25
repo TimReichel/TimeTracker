@@ -3,16 +3,16 @@ using System.Windows.Threading;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Einfacher Pomodoro-artiger Fokus-/Pausen-Timer, steuerbar über das Tray-Menü.
+/// Einfacher Pomodoro-artiger Fokus-/Pausen-Timer, steuerbar über Tray-Menü, Übersicht und Strg+Alt+F.
 /// Benachrichtigt per Event (App.xaml.cs zeigt daraus eine Tray-Balloon-Notification).
 /// </summary>
 public sealed class FocusTimerService
 {
     private readonly DispatcherTimer _timer = new();
 
-    // Separater, grober Timer nur für Fortschritts-Updates (z. B. Tray-Tooltip) - unabhängig
-    // vom eigentlichen Ablauf-Timer, damit dessen Interval nicht ständig neu gesetzt werden muss.
-    private readonly DispatcherTimer _progressTimer = new() { Interval = TimeSpan.FromSeconds(30) };
+    // Separater Timer nur für Fortschritts-Updates (Tray-Tooltip, Countdown in der Übersicht) -
+    // unabhängig vom eigentlichen Ablauf-Timer, damit dessen Interval nicht neu gesetzt werden muss.
+    private readonly DispatcherTimer _progressTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
     private bool _isBreak;
     private DateTime _endTimeUtc;
@@ -21,6 +21,9 @@ public sealed class FocusTimerService
 
     /// <summary>Verbleibende Zeit des laufenden Timers, oder null wenn keiner läuft.</summary>
     public TimeSpan? Remaining => IsRunning ? _endTimeUtc - DateTime.UtcNow : null;
+
+    /// <summary>Gesamtdauer des laufenden Timers (für Fortschrittsanzeigen).</summary>
+    public TimeSpan Duration { get; private set; }
 
     /// <summary>Ob der laufende Timer eine Pause (statt Fokus-Zeit) ist. Nur aussagekräftig, wenn <see cref="IsRunning"/>.</summary>
     public bool IsBreak => _isBreak;
@@ -37,14 +40,14 @@ public sealed class FocusTimerService
         _progressTimer.Tick += (_, _) => ProgressChanged?.Invoke();
     }
 
-    public void StartFocus(int minutes = 25)
+    public void StartFocus(int minutes)
     {
         _isBreak = false;
         BeginCountdown(minutes);
         Notify?.Invoke($"Fokus-Zeit gestartet – {minutes} Minuten. Viel Erfolg!");
     }
 
-    public void StartBreak(int minutes = 5)
+    public void StartBreak(int minutes)
     {
         _isBreak = true;
         BeginCountdown(minutes);
@@ -64,6 +67,7 @@ public sealed class FocusTimerService
         _timer.Stop();
         _timer.Interval = TimeSpan.FromMinutes(minutes);
         _endTimeUtc = DateTime.UtcNow.AddMinutes(minutes);
+        Duration = TimeSpan.FromMinutes(minutes);
         IsRunning = true;
         _timer.Start();
         _progressTimer.Start();

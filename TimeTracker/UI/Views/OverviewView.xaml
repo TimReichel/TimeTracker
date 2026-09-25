@@ -1,0 +1,167 @@
+<UserControl x:Class="TimeTracker.UI.Views.OverviewView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:TimeTracker.UI.Controls"
+             xmlns:vm="clr-namespace:TimeTracker.UI.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:OverviewViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,24,32,24">
+
+            <DockPanel Margin="0,0,0,20">
+                <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Globe20}" Content="Im Browser öffnen"
+                           Command="{Binding OpenDashboardCommand}" VerticalAlignment="Center" />
+                <StackPanel>
+                    <TextBlock Text="Heute" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{Binding DateLabel}" Style="{StaticResource Caption}" FontSize="14" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Kennzahlen -->
+            <ItemsControl ItemsSource="{Binding Kpis}" ItemTemplate="{StaticResource KpiTemplate}"
+                          ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" />
+
+            <!-- Kategorien + Anwendungen -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="5*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="7*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Kategorien heute" Style="{StaticResource CardTitle}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Width="168" Height="168" VerticalAlignment="Top">
+                                <controls:DonutChart ItemsSource="{Binding CategorySlices}" Thickness="22"
+                                                     TrackBrush="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding ActiveTotal}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <TextBlock Text="aktiv" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+                            <ItemsControl Grid.Column="1" Margin="20,0,0,0" ItemsSource="{Binding CategorySlices}"
+                                          ItemTemplate="{StaticResource LegendTemplate}" VerticalAlignment="Center" />
+                        </Grid>
+                        <TextBlock Text="Heute wurde noch nichts erfasst." Style="{StaticResource EmptyText}"
+                                   Visibility="{Binding HasData, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Top-Anwendungen heute" Style="{StaticResource CardTitle}" />
+                        <ItemsControl ItemsSource="{Binding TopApps}" ItemTemplate="{StaticResource BarTemplate}" />
+                        <TextBlock Text="Noch keine Anwendungen erfasst." Style="{StaticResource EmptyText}"
+                                   Visibility="{Binding TopApps, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Woche + Fokus/Limits -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="7*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="5*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Card}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                <Border Style="{StaticResource LegendSwatch}" Background="{Binding PrimarySeriesBrush}" />
+                                <TextBlock Text="aktiv" Style="{StaticResource Caption}" Margin="0,0,14,0" />
+                                <Border Style="{StaticResource LegendSwatch}" Background="{Binding SecondarySeriesBrush}" />
+                                <TextBlock Text="inaktiv" Style="{StaticResource Caption}" />
+                            </StackPanel>
+                            <TextBlock Text="Letzte 7 Tage" Style="{StaticResource CardTitle}" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding WeekColumns}" ItemTemplate="{StaticResource ColumnTemplate}"
+                                      ItemsPanel="{StaticResource ColumnPanel}" Height="180" />
+                    </DockPanel>
+                </Border>
+
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding FocusRemaining}" FontSize="22" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" Typography.NumeralAlignment="Tabular" />
+                                <TextBlock Text="{Binding FocusTitle}" Style="{StaticResource CardTitle}" />
+                            </DockPanel>
+                            <ProgressBar Value="{Binding FocusProgress}" Maximum="100" Height="4" Margin="0,0,0,12"
+                                         Visibility="{Binding FocusRunning, Converter={StaticResource VisibleWhen}}" />
+                            <WrapPanel Visibility="{Binding FocusRunning, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}">
+                                <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Timer20}" Content="{Binding FocusStartText}"
+                                           Command="{Binding StartFocusCommand}" Margin="0,0,8,0" />
+                                <ui:Button Content="{Binding BreakStartText}" Command="{Binding StartBreakCommand}" />
+                            </WrapPanel>
+                            <ui:Button Content="Timer stoppen" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding StopFocusCommand}"
+                                       Visibility="{Binding FocusRunning, Converter={StaticResource VisibleWhen}}" />
+                            <TextBlock Text="Tipp: Strg+Alt+F startet/stoppt den Fokus-Timer von überall." Style="{StaticResource Caption}" Margin="0,10,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Tageslimits" Style="{StaticResource CardTitle}" />
+                            <ItemsControl ItemsSource="{Binding Limits}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:LimitRowItem}">
+                                        <StackPanel Margin="0,4">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Text}" Style="{StaticResource Caption}" />
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Style="{StaticResource LegendSwatch}" Background="{Binding Brush}" />
+                                                    <TextBlock Text="{Binding Category}" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                    <TextBlock Text="  · überschritten" FontSize="12" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                               Visibility="{Binding Exceeded, Converter={StaticResource VisibleWhen}}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <ProgressBar Value="{Binding Fraction, Mode=OneWay}" Maximum="1" Height="4" Margin="0,6,0,0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Visibility="{Binding Limits, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}">
+                                <TextBlock Text="Keine Limits gesetzt. Mit Tageslimits bekommst du eine Benachrichtigung, wenn z. B. Unterhaltung überhandnimmt."
+                                           Style="{StaticResource Caption}" />
+                                <ui:Button Content="Limits festlegen" Command="{Binding OpenLimitsCommand}" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- Abzeichen -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Abzeichen" Style="{StaticResource CardTitle}" />
+                    <ItemsControl ItemsSource="{Binding Achievements}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Opacity="{Binding Unlocked, Converter={StaticResource BoolToOpacity}}" ToolTip="{Binding Description}"
+                                            HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding Icon}" FontSize="26" HorizontalAlignment="Center" FontFamily="Segoe UI Emoji" />
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,122 +1,136 @@
+using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Text;
+using TimeTracker.Core;
 
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Erzeugt einmal wöchentlich (beim Start geprüft, ähnlich dem automatischen DB-Backup) eine
-/// eigenständige HTML-Momentaufnahme der letzten 7 Tage - Kategorien, Top-Apps, Top-Songs.
-/// Kein Mailversand (bräuchte SMTP-Zugangsdaten vom Nutzer) - stattdessen eine Datei, die sich
-/// bei Bedarf im Browser öffnen und von dort aus drucken/als PDF speichern lässt.
+/// Erzeugt einmal pro Woche (beim Start geprüft) bzw. auf Wunsch eine eigenständige, druckfreundliche
+/// HTML-Momentaufnahme der letzten 7 Tage. Kein Mailversand (bräuchte SMTP-Zugangsdaten) - die Datei
+/// lässt sich im Browser öffnen und von dort drucken oder als PDF speichern.
 /// </summary>
 public sealed class WeeklyReportService
 {
-    private readonly UsageDatabase _database;
+    private readonly StatisticsService _statistics;
     private readonly SettingsService _settings;
+    private readonly AppPaths _paths;
 
-    public WeeklyReportService(UsageDatabase database, SettingsService settings)
+    public WeeklyReportService(StatisticsService statistics, SettingsService settings, AppPaths paths)
     {
-        _database = database;
+        _statistics = statistics;
         _settings = settings;
+        _paths = paths;
     }
 
-    /// <summary>Erzeugt den Bericht, wenn der letzte mindestens 7 Tage her ist (oder noch nie erstellt wurde).
-    /// Gibt den Dateipfad zurück, wenn ein Bericht erzeugt wurde, sonst null.</summary>
+    /// <summary>Erzeugt den Bericht, wenn der letzte mindestens 7 Tage her ist. Liefert den Pfad oder null.</summary>
     public string? RunIfDue()
     {
-        var settings = _settings.Current;
-        var today = DateOnly.FromDateTime(DateTime.Now);
-
-        if (!SettingsService.IsDue(settings.LastWeeklyReportDate, today, intervalDays: 7))
+        var today = _statistics.Today;
+        if (!SettingsService.IsDue(_settings.Current.LastWeeklyReportDate, today, intervalDays: 7))
             return null;
 
         try
         {
-            var path = Generate(today.AddDays(-6), today);
-            settings.LastWeeklyReportDate = today.ToString("yyyy-MM-dd");
-            _settings.Save();
-            return path;
+            return GenerateNow();
         }
         catch
         {
-            // Komfort-Feature - ein Fehlschlag darf den App-Start nicht stören.
-            return null;
+            return null; // Komfort-Feature - darf den Start nicht stören.
         }
     }
 
-    /// <summary>Erzeugt sofort einen Bericht für die letzten 7 Tage, unabhängig vom Fälligkeitsdatum
-    /// (für den manuellen Tray-Menüpunkt).</summary>
+    /// <summary>Erzeugt sofort einen Bericht für die letzten 7 Tage.</summary>
     public string GenerateNow()
     {
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = _statistics.Today;
         var path = Generate(today.AddDays(-6), today);
-        _settings.Current.LastWeeklyReportDate = today.ToString("yyyy-MM-dd");
-        _settings.Save();
+        _settings.Update(s => s.LastWeeklyReportDate = Formatting.Iso(today));
         return path;
     }
 
     private string Generate(DateOnly from, DateOnly to)
     {
-        var folder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "TimeTracker", "Reports");
-        Directory.CreateDirectory(folder);
-        var path = Path.Combine(folder, $"wochenbericht-{to:yyyy-MM-dd}.html");
+        var path = Path.Combine(_paths.Reports, $"wochenbericht-{Formatting.Iso(to)}.html");
 
-        var settings = _settings.Current;
-        var usage = _database.GetUsageForRange(from, to);
-        var titles = _database.GetAllTitlesForRange(from, to);
-        var categories = CategoryAggregator.Aggregate(usage, titles, settings.CategoryOverrides, settings.TitleCategoryRules);
-        var topApps = usage.Where(e => e.ProcessName != CategoryMapper.IdleProcessName)
-            .OrderByDescending(e => e.Seconds).Take(10).ToList();
-        var topTracks = _database.GetSpotifyTracksForRange(from, to)
-            .OrderByDescending(t => t.Seconds).Take(10).ToList();
-
-        var activeSeconds = categories.Where(c => c.ProcessName != "Inaktiv").Sum(c => c.Seconds);
+        var categories = _statistics.GetCategories(from, to, includeIdle: false);
+        var apps = _statistics.GetApps(from, to).Take(10).ToList();
+        var tracks = _statistics.GetTopTracks(from, to, 10);
+        var days = _statistics.GetDailyTotals(from, to);
+        var activity = _statistics.GetActivity(from, to);
+        var activeSeconds = categories.Sum(c => c.Seconds);
 
         var html = new StringBuilder();
-        html.AppendLine("<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\">");
-        html.AppendLine($"<title>TimeTracker Wochenbericht {from:dd.MM.} – {to:dd.MM.yyyy}</title>");
-        html.AppendLine("""
+        html.Append($$"""
+            <!doctype html>
+            <html lang="de"><head><meta charset="utf-8">
+            <title>TimeTracker Wochenbericht {{from:dd.MM.}} – {{to:dd.MM.yyyy}}</title>
             <style>
-                body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #1a1a1a; }
-                h1 { font-size: 22px; } h2 { font-size: 16px; margin-top: 32px; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
-                table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-                td { padding: 5px 0; border-bottom: 1px solid #eee; }
-                td:last-child { text-align: right; color: #555; white-space: nowrap; }
-                .muted { color: #888; font-size: 13px; }
-            </style>
+              :root { color-scheme: light; }
+              body { font-family: system-ui, "Segoe UI", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; color: #0b0b0b; background: #fcfcfb; }
+              h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 32px 0 10px; }
+              .muted { color: #52514e; font-size: 14px; }
+              .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+              .kpi { border: 1px solid rgba(11,11,11,.1); border-radius: 10px; padding: 12px 14px; }
+              .kpi b { display: block; font-size: 22px; } .kpi span { color: #52514e; font-size: 13px; }
+              .row { display: grid; grid-template-columns: 180px 1fr 110px; gap: 12px; align-items: center; padding: 4px 0; font-size: 14px; }
+              .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+              .track { height: 8px; }
+              .bar { height: 8px; border-radius: 0 4px 4px 0; min-width: 2px; }
+              .val { text-align: right; color: #52514e; font-variant-numeric: tabular-nums; }
+              .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 120px; }
+              .day { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+              .day .col { background: #2a78d6; border-radius: 4px 4px 0 0; min-height: 2px; }
+              .day small { text-align: center; color: #52514e; margin-top: 4px; font-size: 12px; }
+            </style></head><body>
+            <h1>Wochenbericht</h1>
+            <div class="muted">{{Formatting.Date(from)}} – {{Formatting.Date(to)}}</div>
+            <div class="kpis">
+              <div class="kpi"><b>{{Formatting.DurationShort(activeSeconds)}}</b><span>aktiv gesamt</span></div>
+              <div class="kpi"><b>{{Formatting.DurationShort(activeSeconds / 7)}}</b><span>Ø pro Tag</span></div>
+              <div class="kpi"><b>{{Formatting.Number(activity.Keystrokes)}}</b><span>Tastenanschläge</span></div>
+            </div>
+            <h2>Aktive Zeit pro Tag</h2>
+            <div class="days">
             """);
-        html.AppendLine("</head><body>");
-        html.AppendLine($"<h1>⏱ TimeTracker – Wochenbericht</h1>");
-        html.AppendLine($"<p class=\"muted\">{from:dd.MM.yyyy} – {to:dd.MM.yyyy} · aktiv gesamt: {FormatDuration(activeSeconds)}</p>");
 
-        AppendTable(html, "Kategorien", categories.Select(c => (c.ProcessName, c.Seconds)));
-        AppendTable(html, "Top-Anwendungen", topApps.Select(a => (a.ProcessName, a.Seconds)));
-        if (topTracks.Count > 0)
-            AppendTable(html, "Meistgehörte Songs", topTracks.Select(t => ($"{t.TrackName} – {t.ArtistName}", t.Seconds)));
+        var maxDay = Math.Max(1, days.Max(d => d.ActiveSeconds));
+        foreach (var day in days)
+        {
+            var height = day.ActiveSeconds * 100.0 / maxDay;
+            html.Append($"""<div class="day" title="{Formatting.Duration(day.ActiveSeconds)}"><div class="col" style="height:{Css(height)}%"></div><small>{Formatting.WeekdayShort(day.Date)}</small></div>""");
+        }
+        html.Append("</div>");
 
-        html.AppendLine("</body></html>");
+        AppendBars(html, "Kategorien", categories.Select(c => (c.Name, c.Seconds, c.ColorLight)));
+        AppendBars(html, "Top-Anwendungen", apps.Select(a => (a.Name, a.Seconds, "#2a78d6")));
+        if (tracks.Count > 0)
+            AppendBars(html, "Meistgehörte Songs", tracks.Select(t => ($"{t.TrackName} – {t.ArtistName}", t.Seconds, "#1baf7a")));
+
+        html.Append("</body></html>");
         File.WriteAllText(path, html.ToString());
         return path;
     }
 
-    private static void AppendTable(StringBuilder html, string title, IEnumerable<(string Name, long Seconds)> rows)
-    {
-        html.AppendLine($"<h2>{System.Net.WebUtility.HtmlEncode(title)}</h2><table>");
-        foreach (var (name, seconds) in rows)
-        {
-            html.AppendLine(
-                $"<tr><td>{System.Net.WebUtility.HtmlEncode(name)}</td><td>{FormatDuration(seconds)}</td></tr>");
-        }
-        html.AppendLine("</table>");
-    }
+    /// <summary>CSS braucht einen Dezimalpunkt - nicht das deutsche Komma der aktuellen Kultur.</summary>
+    private static string Css(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
-    private static string FormatDuration(long totalSeconds)
+    private static void AppendBars(StringBuilder html, string title, IEnumerable<(string Name, long Seconds, string Color)> rows)
     {
-        var time = TimeSpan.FromSeconds(totalSeconds);
-        return time.TotalHours >= 1
-            ? $"{(int)time.TotalHours} Std. {time.Minutes} Min."
-            : $"{time.Minutes} Min.";
+        var list = rows.ToList();
+        if (list.Count == 0)
+            return;
+
+        var max = Math.Max(1, list.Max(r => r.Seconds));
+        html.Append($"<h2>{WebUtility.HtmlEncode(title)}</h2>");
+        foreach (var (name, seconds, color) in list)
+        {
+            html.Append($"""
+                <div class="row"><div class="name" title="{WebUtility.HtmlEncode(name)}">{WebUtility.HtmlEncode(name)}</div>
+                <div class="track"><div class="bar" style="width:{Css(seconds * 100.0 / max)}%;background:{color}"></div></div>
+                <div class="val">{Formatting.Duration(seconds)}</div></div>
+                """);
+        }
     }
 }

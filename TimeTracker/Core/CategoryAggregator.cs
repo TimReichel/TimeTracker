@@ -1,4 +1,4 @@
-namespace TimeTracker.Services;
+namespace TimeTracker.Core;
 
 /// <summary>
 /// Fasst Prozess-Nutzungszeiten zu Kategorien zusammen, unter Berücksichtigung sowohl
@@ -18,11 +18,11 @@ public static class CategoryAggregator
     /// </summary>
     public static List<UsageEntry> Aggregate(
         IReadOnlyList<UsageEntry> processTotals,
-        IReadOnlyList<(string ProcessName, string WindowTitle, long Seconds)> titleTotals,
+        IReadOnlyList<ProcessTitleUsage> titleTotals,
         IReadOnlyDictionary<string, string> processOverrides,
         IReadOnlyDictionary<string, string> titleRules)
     {
-        var remainderByProcess = processTotals.ToDictionary(e => e.ProcessName, e => e.Seconds);
+        var remainderByProcess = processTotals.ToDictionary(e => e.Name, e => e.Seconds);
         var categoryTotals = new Dictionary<string, long>();
 
         void AddToCategory(string category, long seconds) =>

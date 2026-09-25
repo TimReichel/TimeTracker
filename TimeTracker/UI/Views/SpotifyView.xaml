@@ -1,0 +1,97 @@
+<UserControl x:Class="TimeTracker.UI.Views.SpotifyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:TimeTracker.UI.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:SpotifyViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,24,32,24">
+            <TextBlock Text="Musik" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Über die Spotify-Web-API erfasst – unabhängig davon, welches Fenster gerade aktiv ist. Songs unter 30 Sekunden gelten als übersprungen."
+                       Style="{StaticResource Caption}" FontSize="14" Margin="0,0,0,20" />
+
+            <!-- Nicht verbunden -->
+            <ui:InfoBar Title="Spotify ist nicht verbunden" IsOpen="True" IsClosable="False" Severity="Informational" Margin="0,0,0,12"
+                        Visibility="{Binding IsConnected, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}"
+                        Message="Einmalig einrichten: eigene (kostenlose) App auf developer.spotify.com anlegen, Client-ID in den Einstellungen eintragen, dann verbinden." />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,20"
+                        Visibility="{Binding IsConnected, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}">
+                <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon PlugConnected24}" Content="Mit Spotify verbinden"
+                           Command="{Binding ConnectCommand}" Margin="0,0,8,0"
+                           Visibility="{Binding HasClientId, Converter={StaticResource VisibleWhen}}" />
+                <ui:Button Icon="{ui:SymbolIcon Settings24}" Content="Einstellungen öffnen" Command="{Binding OpenSettingsCommand}" />
+            </StackPanel>
+
+            <!-- Läuft gerade -->
+            <Border Style="{StaticResource Card}" Visibility="{Binding NowPlaying, Converter={StaticResource VisibleWhen}}">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="MusicNote224" FontSize="22" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="0,0,12,0" />
+                    <StackPanel>
+                        <TextBlock Text="Läuft gerade" Style="{StaticResource Caption}" />
+                        <TextBlock Text="{Binding NowPlaying}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Letzte 7 Tage -->
+            <DockPanel Margin="0,8,0,10">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding WeekSummary}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
+                <TextBlock Text="Letzte 7 Tage" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            </DockPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Songs" Style="{StaticResource CardTitle}" />
+                        <ItemsControl ItemsSource="{Binding WeekTracks}" ItemTemplate="{StaticResource BarTemplate}" />
+                        <TextBlock Text="Noch keine Songs." Style="{StaticResource EmptyText}"
+                                   Visibility="{Binding WeekTracks, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Künstler" Style="{StaticResource CardTitle}" />
+                        <ItemsControl ItemsSource="{Binding WeekArtists}" ItemTemplate="{StaticResource BarTemplate}" />
+                        <TextBlock Text="Noch keine Künstler." Style="{StaticResource EmptyText}"
+                                   Visibility="{Binding WeekArtists, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Alltime -->
+            <StackPanel Visibility="{Binding HasData, Converter={StaticResource VisibleWhen}}">
+                <DockPanel Margin="0,8,0,10">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding AllTimeSince}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
+                    <TextBlock Text="Alltime" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding AllTimeKpis}" ItemTemplate="{StaticResource KpiTemplate}"
+                              ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Top-Songs" Style="{StaticResource CardTitle}" />
+                            <ItemsControl ItemsSource="{Binding AllTimeTracks}" ItemTemplate="{StaticResource BarTemplate}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Top-Künstler" Style="{StaticResource CardTitle}" />
+                            <ItemsControl ItemsSource="{Binding AllTimeArtists}" ItemTemplate="{StaticResource BarTemplate}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

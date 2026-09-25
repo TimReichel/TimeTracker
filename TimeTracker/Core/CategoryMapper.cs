@@ -1,4 +1,4 @@
-namespace TimeTracker.Services;
+namespace TimeTracker.Core;
 
 /// <summary>
 /// Ordnet bekannte Prozessnamen groben Kategorien zu, damit der Report nicht nur
@@ -9,6 +9,9 @@ public static class CategoryMapper
 {
     /// <summary>Pseudo-Prozessname, unter dem Idle-Zeit (keine Eingabe) verbucht wird.</summary>
     public const string IdleProcessName = "(inaktiv)";
+
+    public const string IdleCategory = "Inaktiv";
+    public const string OtherCategory = "Sonstiges";
 
     /// <summary>Die festen Kategorien, für die im UI Limits gesetzt werden können.</summary>
     public static readonly string[] FixedCategories =
@@ -92,15 +95,18 @@ public static class CategoryMapper
     public static string GetCategory(string processName, IReadOnlyDictionary<string, string>? userOverrides = null)
     {
         if (processName == IdleProcessName)
-            return "Inaktiv";
+            return IdleCategory;
 
         if (userOverrides is not null && userOverrides.TryGetValue(processName, out var overrideCategory))
             return overrideCategory;
 
         return KnownCategories.TryGetValue(processName, out var category)
             ? category
-            : "Sonstiges";
+            : OtherCategory;
     }
+
+    /// <summary>Kategorien, denen man Prozesse zuordnen bzw. Limits setzen kann (ohne Inaktiv).</summary>
+    public static IEnumerable<string> AssignableCategories => FixedCategories.Where(c => c != IdleCategory);
 
     /// <summary>
     /// Prüft, ob ein Fenstertitel eines der konfigurierten Textmuster enthält, und liefert

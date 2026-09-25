@@ -1,189 +1,172 @@
-using System.Linq;
+using System.Diagnostics;
 using System.Windows.Threading;
+using TimeTracker.Core;
+using TimeTracker.Data;
 
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Fragt in regelmäßigen Abständen das aktive Fenster ab und schreibt die vergangene Zeit
-/// dem entsprechenden Prozess (inkl. Fenstertitel) in der Datenbank gut. Idle-Zeit wird
-/// separat unter <see cref="CategoryMapper.IdleProcessName"/> verbucht statt verworfen,
-/// damit sie im Report sichtbar bleibt. Löst <see cref="CategoryLimitExceeded"/> aus, wenn
-/// ein in den Settings gesetztes Tageslimit einer Kategorie erreicht wird.
+/// Fragt alle 5 s das aktive Fenster ab und schreibt die vergangene Zeit dem Prozess (inkl.
+/// Fenstertitel) gut. Idle-Zeit wird unter <see cref="CategoryMapper.IdleProcessName"/> verbucht
+/// statt verworfen. Meldet erreichte Tageslimits und einmal abends eine Tageszusammenfassung.
+///
+/// Threading: Win32-Abfragen und alle Zugriffe auf die Einstellungen laufen auf dem UI-Thread
+/// (DispatcherTimer); nur die SQLite-Zugriffe laufen im Hintergrund, damit der UI-Thread nicht
+/// alle 5 s auf die Festplatte wartet.
 /// </summary>
 public sealed class TrackingService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
 
-    // Limits nicht bei jedem Poll prüfen (spart DB-Zugriffe) - alle ~60s reicht völlig.
-    private const int LimitCheckEveryNPolls = 12;
+    // Tatsächlich vergangene Zeit statt fixer 5 s verbuchen (ein blockierter UI-Thread verschluckt
+    // sonst Ticks), aber nach oben begrenzen: nach Standby/Ruhezustand soll die Lücke nicht
+    // nachträglich dem gerade aktiven Fenster gutgeschrieben werden.
+    private static readonly TimeSpan MaxCreditedPerPoll = TimeSpan.FromSeconds(15);
+
+    private const int ExtrasEveryNPolls = 12; // Limits/Tagesabschluss ~ jede Minute prüfen
 
     private readonly UsageDatabase _database;
     private readonly SettingsService _settings;
     private readonly InputActivityTracker _inputActivity;
+    private readonly StatisticsService _statistics;
     private readonly DispatcherTimer _timer;
-    private readonly Dispatcher _dispatcher;
+    private readonly Stopwatch _sinceLastPoll = new();
+    private double _fractionalSeconds;
     private int _pollCount;
 
-    /// <summary>Ob der letzte Poll als "idle" (Nutzer abwesend) erkannt wurde.</summary>
     public bool IsIdle { get; private set; }
-
-    /// <summary>Ob das Tracking gerade manuell pausiert ist (z. B. für private Zeit).</summary>
     public bool IsPaused { get; private set; }
 
-    /// <summary>Wird ausgelöst, wenn eine Kategorie ihr Tageslimit erreicht (Kategorie, Limit in Minuten).</summary>
+    /// <summary>Zuletzt erkanntes aktives Fenster (null bei Idle/Pause).</summary>
+    public ActiveWindowInfo? CurrentWindow { get; private set; }
+
+    /// <summary>Kategorie hat ihr Tageslimit erreicht (Kategorie, Limit in Minuten). UI-Thread.</summary>
     public event Action<string, int>? CategoryLimitExceeded;
 
-    /// <summary>Wird einmal täglich (siehe <see cref="AppSettings.DailySummaryHour"/>) mit einer kurzen Zusammenfassung ausgelöst.</summary>
+    /// <summary>Tagesabschluss-Text, einmal pro Tag ab <see cref="AppSettings.DailySummaryHour"/>. UI-Thread.</summary>
     public event Action<string>? DailySummaryReady;
 
-    public TrackingService(UsageDatabase database, SettingsService settings, InputActivityTracker inputActivity)
+    /// <summary>Pause/Fortsetzen oder Wechsel aktiv/inaktiv.</summary>
+    public event Action? StateChanged;
+
+    public TrackingService(
+        UsageDatabase database, SettingsService settings, InputActivityTracker inputActivity, StatisticsService statistics)
     {
         _database = database;
         _settings = settings;
         _inputActivity = inputActivity;
-        _dispatcher = Dispatcher.CurrentDispatcher; // Konstruktor läuft auf dem UI-Thread (App.xaml.cs)
-        _timer = new DispatcherTimer
-        {
-            Interval = PollInterval
-        };
+        _statistics = statistics;
+        _timer = new DispatcherTimer { Interval = PollInterval };
         _timer.Tick += (_, _) => Poll();
     }
 
-    public void Start() => _timer.Start();
+    public void Start()
+    {
+        _sinceLastPoll.Restart();
+        _timer.Start();
+    }
 
     public void Stop() => _timer.Stop();
 
-    /// <summary>Pausiert die Zeiterfassung, bis <see cref="Resume"/> aufgerufen wird. Der Timer läuft weiter,
-    /// es wird nur nichts in die Datenbank geschrieben (z. B. während privater/sensibler Nutzung).</summary>
-    public void Pause() => IsPaused = true;
+    public void SetPaused(bool paused)
+    {
+        IsPaused = paused;
+        CurrentWindow = null;
+        StateChanged?.Invoke();
+    }
 
-    public void Resume() => IsPaused = false;
-
-    /// <summary>
-    /// Läuft auf dem UI-Thread (DispatcherTimer.Tick) - bewusst nur die schnellen Win32-Abfragen
-    /// (Idle-Zeit, aktives Fenster, Aktivitäts-Zähler auslesen), keine Datenbankzugriffe. Die
-    /// eigentlichen SQLite-Schreibvorgänge (und die selteneren, noch teureren Limit-/
-    /// Tagesabschluss-Checks) laufen über <see cref="WritePollResultAsync"/> im Hintergrund,
-    /// damit der UI-Thread nicht alle 5 Sekunden für mehrere Disk-I/Os blockiert (spürbar z. B.
-    /// bei Virenscanner-Last oder einer großen usage_titles-Tabelle).
-    /// </summary>
     private void Poll()
     {
+        var elapsed = _sinceLastPoll.Elapsed;
+        _sinceLastPoll.Restart();
+        var (clicks, keystrokes, meters) = _inputActivity.ConsumeAndReset();
+
         if (IsPaused)
             return;
 
+        var credited = Math.Min(elapsed.TotalSeconds, MaxCreditedPerPoll.TotalSeconds) + _fractionalSeconds;
+        var seconds = (int)credited;
+        _fractionalSeconds = credited - seconds;
+
+        var settings = _settings.Current;
+        var wasIdle = IsIdle;
+        IsIdle = IdleTimeDetector.GetIdleTime() >= TimeSpan.FromMinutes(settings.IdleThresholdMinutes);
+        var window = IsIdle ? null : ActiveWindowTracker.GetActiveWindowInfo();
+        if (window?.ProcessName is { } name && settings.ExcludedProcesses.Contains(name))
+            window = null; // explizit ausgenommen - weder als aktiv noch als inaktiv zählen
+        CurrentWindow = window;
+        if (wasIdle != IsIdle)
+            StateChanged?.Invoke();
+
         var today = DateOnly.FromDateTime(DateTime.Now);
-        var pollSeconds = (int)PollInterval.TotalSeconds;
-        var idleThreshold = TimeSpan.FromMinutes(Math.Max(1, _settings.Current.IdleThresholdMinutes));
+        var isIdle = IsIdle;
+        var checkExtras = !isIdle && ++_pollCount % ExtrasEveryNPolls == 0;
 
-        var (clicks, keystrokes, meters) = _inputActivity.ConsumeAndReset();
-        IsIdle = IdleTimeDetector.GetIdleTime() >= idleThreshold;
-        var active = IsIdle ? null : ActiveWindowTracker.GetActiveWindowInfo();
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                if (clicks > 0 || keystrokes > 0 || meters > 0)
+                    _database.AddActivity(today, clicks, keystrokes, meters);
 
-        _pollCount++;
-        var checkExtras = !IsIdle && _pollCount % LimitCheckEveryNPolls == 0;
+                if (seconds <= 0)
+                    return;
 
-        _ = Task.Run(() => WritePollResultAsync(today, pollSeconds, clicks, keystrokes, meters, active, checkExtras));
+                if (isIdle)
+                {
+                    _database.AddSeconds(CategoryMapper.IdleProcessName, seconds, today);
+                }
+                else if (window?.ProcessName is { } process)
+                {
+                    _database.AddSeconds(process, seconds, today);
+                    if (window.Title is { } title)
+                        _database.AddTitleSeconds(process, title, seconds, today);
+                }
+
+                if (checkExtras)
+                {
+                    // Dieselbe Kategorie-Logik (inkl. Titel-Regeln) wie Übersicht und Dashboard.
+                    var categories = _statistics.GetCategories(today, today, includeIdle: false);
+                    _timer.Dispatcher.BeginInvoke(() => EvaluateExtras(today, categories));
+                }
+            }
+            catch
+            {
+                // z. B. DB kurz gesperrt (Backup, Virenscanner) - der nächste Poll schreibt weiter.
+            }
+        });
     }
 
-    private void WritePollResultAsync(
-        DateOnly today, int pollSeconds, int clicks, int keystrokes, double meters,
-        ActiveWindowInfo? active, bool checkExtras)
-    {
-        if (clicks > 0 || keystrokes > 0 || meters > 0)
-            _database.AddActivity(today, clicks, keystrokes, meters);
-
-        if (active is null)
-        {
-            // IsIdle war true (aktives Fenster wurde in Poll() erst gar nicht abgefragt).
-            _database.AddSeconds(CategoryMapper.IdleProcessName, pollSeconds, today);
-            return;
-        }
-
-        if (active.ProcessName is null)
-            return;
-
-        if (_settings.Current.ExcludedProcesses.Contains(active.ProcessName))
-            return; // Nutzer hat diesen Prozess explizit von der Zeiterfassung ausgenommen.
-
-        _database.AddSeconds(active.ProcessName, pollSeconds, today);
-        if (active.Title is not null)
-            _database.AddTitleSeconds(active.ProcessName, active.Title, pollSeconds, today);
-
-        if (checkExtras)
-        {
-            CheckCategoryLimits(today);
-            CheckDailySummary(today);
-        }
-    }
-
-    private void CheckDailySummary(DateOnly today)
+    /// <summary>Limits und Tagesabschluss auswerten - auf dem UI-Thread, weil hier Einstellungen
+    /// gelesen und geschrieben werden.</summary>
+    private void EvaluateExtras(DateOnly today, List<CategoryUsage> categories)
     {
         var settings = _settings.Current;
-        if (!settings.DailySummaryEnabled)
-            return;
-        if (DateTime.Now.Hour < settings.DailySummaryHour)
+        var todayText = Formatting.Iso(today);
+        var byCategory = categories.ToDictionary(c => c.Name, c => c.Seconds, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (category, limitMinutes) in settings.CategoryLimitMinutes.ToList())
+        {
+            if (limitMinutes <= 0 || byCategory.GetValueOrDefault(category) < limitMinutes * 60L)
+                continue;
+            if (settings.LastLimitNotificationDate.GetValueOrDefault(category) == todayText)
+                continue;
+
+            _settings.Update(s => s.LastLimitNotificationDate[category] = todayText);
+            CategoryLimitExceeded?.Invoke(category, limitMinutes);
+        }
+
+        if (!settings.DailySummaryEnabled || DateTime.Now.Hour < settings.DailySummaryHour
+            || settings.LastDailySummaryDate == todayText)
             return;
 
-        var todayText = today.ToString("yyyy-MM-dd");
-        if (settings.LastDailySummaryDate == todayText)
-            return; // heute schon verschickt
-
-        var usage = _database.GetUsageForDate(today);
-        var activeSeconds = usage.Where(e => e.ProcessName != CategoryMapper.IdleProcessName).Sum(e => e.Seconds);
+        var activeSeconds = categories.Sum(c => c.Seconds);
         if (activeSeconds == 0)
-            return; // noch kein Tag mit Aktivität, keine leere Zusammenfassung verschicken
-
-        var topCategory = usage
-            .Where(e => e.ProcessName != CategoryMapper.IdleProcessName)
-            .GroupBy(e => CategoryMapper.GetCategory(e.ProcessName, settings.CategoryOverrides))
-            .Select(g => (Category: g.Key, Seconds: g.Sum(e => e.Seconds)))
-            .OrderByDescending(g => g.Seconds)
-            .FirstOrDefault();
-
-        var hours = activeSeconds / 3600;
-        var minutes = activeSeconds % 3600 / 60;
-        var message = topCategory.Category is null
-            ? $"Heute aktiv: {hours} Std. {minutes} Min."
-            : $"Heute aktiv: {hours} Std. {minutes} Min. – Top-Kategorie: {topCategory.Category} ({topCategory.Seconds / 60} Min.)";
-
-        settings.LastDailySummaryDate = todayText;
-        _settings.Save();
-
-        // CheckDailySummary läuft jetzt im Hintergrund (siehe WritePollResultAsync) - Abonnenten
-        // (App.xaml.cs zeigt eine Tray-Balloon-Notification) erwarten aber den UI-Thread, sonst
-        // wirft die WPF-TaskbarIcon-Bibliothek eine "falscher Thread"-Exception.
-        _dispatcher.BeginInvoke(() => DailySummaryReady?.Invoke(message));
-    }
-
-    private void CheckCategoryLimits(DateOnly today)
-    {
-        var settings = _settings.Current;
-        if (settings.CategoryLimitMinutes.Count == 0)
             return;
 
-        var todayUsage = _database.GetUsageForDate(today);
-        var secondsByCategory = todayUsage
-            .GroupBy(entry => CategoryMapper.GetCategory(entry.ProcessName, settings.CategoryOverrides))
-            .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Seconds));
-
-        var todayText = today.ToString("yyyy-MM-dd");
-
-        foreach (var (category, limitMinutes) in settings.CategoryLimitMinutes)
-        {
-            if (limitMinutes <= 0)
-                continue;
-            if (!secondsByCategory.TryGetValue(category, out var seconds) || seconds < limitMinutes * 60)
-                continue;
-            if (settings.LastLimitNotificationDate.TryGetValue(category, out var lastDate) && lastDate == todayText)
-                continue; // heute schon benachrichtigt
-
-            settings.LastLimitNotificationDate[category] = todayText;
-            _settings.Save();
-
-            // Siehe Kommentar in CheckDailySummary - auch hier zurück auf den UI-Thread marshalen.
-            // (foreach-Schleifenvariablen sind pro Iteration gescopt, category ist im Lambda sicher.)
-            _dispatcher.BeginInvoke(() => CategoryLimitExceeded?.Invoke(category, limitMinutes));
-        }
+        var top = categories[0]; // absteigend sortiert
+        _settings.Update(s => s.LastDailySummaryDate = todayText);
+        DailySummaryReady?.Invoke(
+            $"Heute aktiv: {Formatting.Duration(activeSeconds)} – meiste Zeit: {top.Name} ({Formatting.DurationShort(top.Seconds)})");
     }
 }
