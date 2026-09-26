@@ -296,6 +296,37 @@
                     </ItemsControl>
                     <TextBlock Text="Keine – alle Anwendungen werden erfasst." Style="{StaticResource EmptyText}"
                                Visibility="{Binding Excluded.Count, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
+                    <Separator Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding BrowserTitleFilterEnabled}" />
+                        <StackPanel>
+                            <TextBlock Text="Browser-Tabs nur für bestimmte Seiten mit Namen speichern" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Nur Tab-Titel, die einen dieser Einträge enthalten, landen in Zeitleiste und Titel-Statistik. Alle anderen Tabs zählen ohne Namen, einfach als Browser-Zeit."
+                                       Style="{StaticResource Caption}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <StackPanel IsEnabled="{Binding BrowserTitleFilterEnabled}">
+                        <DockPanel Margin="0,4,0,6">
+                            <ui:Button DockPanel.Dock="Right" Content="Standard" Appearance="Transparent" Command="{Binding ResetBrowserTitleWhitelistCommand}" Margin="8,0,0,0" />
+                            <ui:TextBox PlaceholderText="Seiten, durch Komma getrennt (z. B. YouTube, Netflix)" Text="{Binding BrowserTitleWhitelist, UpdateSourceTrigger=LostFocus}" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding BrowserTitleSiteNameOnly}" />
+                            <StackPanel>
+                                <TextBlock Text="Nur den Seitennamen speichern" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="An: „YouTube“ statt „Katzenvideo 4 – YouTube – Google Chrome“. Aus: voller Tab-Titel für die erlaubten Seiten."
+                                           Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Delete20}" Content="Bereinigen …" Command="{Binding CleanBrowserTitlesCommand}" />
+                            <StackPanel>
+                                <TextBlock Text="Bisherige Browser-Titel bereinigen" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Wendet die Regel oben auch auf schon gespeicherte Daten an. Die erfasste Zeit bleibt erhalten."
+                                           Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

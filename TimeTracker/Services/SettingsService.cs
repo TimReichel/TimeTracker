@@ -35,6 +35,20 @@ public sealed class AppSettings
     /// enthält (ohne Groß-/Kleinschreibung), z. B. Repo-Name im VS-Code-Titel -> "Kunde A".</summary>
     public Dictionary<string, string> ProjectRules { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Browser-Tabs nur noch mit Titel speichern, wenn er einen Eintrag aus
+    /// <see cref="BrowserTitleWhitelist"/> enthält - alle anderen Tabs zählen ohne Titel.</summary>
+    public bool BrowserTitleFilterEnabled { get; set; }
+
+    /// <summary>Seiten, deren Titel trotz Filter gespeichert werden (Teilstring, ohne Groß-/Kleinschreibung).</summary>
+    public List<string> BrowserTitleWhitelist { get; set; } = [.. BrowserTitleFilter.DefaultWhitelist];
+
+    /// <summary>Bei einem Treffer nur den Seitennamen ("YouTube") statt des vollen Tab-Titels speichern.</summary>
+    public bool BrowserTitleSiteNameOnly { get; set; } = true;
+
+    /// <summary>Wendet den Browser-Titel-Filter an (unverändert, wenn er ausgeschaltet ist).</summary>
+    public string? FilterWindowTitle(string processName, string? title) =>
+        BrowserTitleFilterEnabled ? BrowserTitleFilter.Apply(processName, title, BrowserTitleWhitelist, BrowserTitleSiteNameOnly) : title;
+
     public int IdleThresholdMinutes { get; set; } = 2;
 
     /// <summary>Nach so vielen Minuten Abwesenheit wird bei der Rückkehr gefragt, was in der Zeit war. 0 = nie fragen.</summary>
@@ -91,6 +105,8 @@ public sealed class AppSettings
         ProjectRules = new(ProjectRules ?? [], StringComparer.OrdinalIgnoreCase);
         FocusDistractionCategories = new(FocusDistractionCategories ?? [], StringComparer.OrdinalIgnoreCase);
         MeetingApps = (MeetingApps ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        BrowserTitleWhitelist = (BrowserTitleWhitelist ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         IdleThresholdMinutes = Math.Clamp(IdleThresholdMinutes, 1, 120);

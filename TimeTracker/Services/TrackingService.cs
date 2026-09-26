@@ -135,10 +135,11 @@ public sealed class TrackingService
         if (wasIdle != IsIdle || previousMeeting != CurrentMeetingApp)
             StateChanged?.Invoke();
 
-        // Was wird verbucht? Meeting schlägt Vordergrundfenster und Idle.
+        // Was wird verbucht? Meeting schlägt Vordergrundfenster und Idle. Browser-Titel laufen vorher
+        // durch den Datenschutz-Filter, damit nicht erlaubte Tab-Namen gar nicht erst in der DB landen.
         var (process, title) = CurrentMeetingApp is { } meeting ? (CategoryMapper.MeetingProcessName, meeting)
             : IsIdle ? (CategoryMapper.IdleProcessName, (string?)null)
-            : window?.ProcessName is { } active ? (active, window.Title)
+            : window?.ProcessName is { } active ? (active, settings.FilterWindowTitle(active, window.Title))
             : ((string?)null, (string?)null);
 
         var today = DateOnly.FromDateTime(now);

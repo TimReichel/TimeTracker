@@ -323,6 +323,73 @@ public sealed class UsageDatabase
         return deleted;
     }
 
+    /// <summary>
+    /// Wendet einen Titel-Filter nachträglich auf die gespeicherten Fenstertitel der angegebenen
+    /// Prozesse an (Titel-Statistik und Zeitleiste). <paramref name="filter"/> liefert den neuen Titel
+    /// oder null zum Entfernen; die Zeit bleibt dabei erhalten (Titel-Zeilen werden zusammengeführt).
+    /// Danach VACUUM + WAL-Checkpoint, damit die alten Titel auch physisch aus der Datei verschwinden.
+    /// Liefert die Zahl geänderter Zeilen.
+    /// </summary>
+    public int RewriteWindowTitles(IEnumerable<string> processNames, Func<string, string, string?> filter)
+    {
+        var processes = processNames.ToList();
+        if (processes.Count == 0)
+            return 0;
+
+        var inList = string.Join(", ", processes.Select((_, i) => $"$p{i}"));
+        var processParameters = processes.Select((p, i) => ($"$p{i}", (object)p)).ToArray();
+        var changed = 0;
+
+        using (var connection = Open())
+        using (var transaction = connection.BeginTransaction())
+        {
+            var titleRows = ReadRows(connection, transaction,
+                $"SELECT date, process_name, window_title, seconds FROM usage_titles WHERE process_name IN ({inList});",
+                r => (Date: r.GetString(0), Process: r.GetString(1), Title: r.GetString(2), Seconds: r.GetInt64(3)), processParameters);
+            foreach (var row in titleRows)
+            {
+                var newTitle = filter(row.Process, row.Title);
+                if (newTitle == row.Title)
+                    continue;
+
+                RunNonQuery(connection, transaction,
+                    "DELETE FROM usage_titles WHERE date = $date AND process_name = $process AND window_title = $title;",
+                    ("$date", row.Date), ("$process", row.Process), ("$title", row.Title));
+                if (newTitle is not null)
+                {
+                    RunNonQuery(connection, transaction, """
+                        INSERT INTO usage_titles (date, process_name, window_title, seconds) VALUES ($date, $process, $title, $seconds)
+                        ON CONFLICT (date, process_name, window_title) DO UPDATE SET seconds = seconds + excluded.seconds;
+                        """, ("$date", row.Date), ("$process", row.Process), ("$title", newTitle), ("$seconds", row.Seconds));
+                }
+                changed++;
+            }
+
+            var sessionRows = ReadRows(connection, transaction,
+                $"SELECT id, process_name, window_title FROM sessions WHERE window_title IS NOT NULL AND process_name IN ({inList});",
+                r => (Id: r.GetInt64(0), Process: r.GetString(1), Title: r.GetString(2)), processParameters);
+            foreach (var row in sessionRows)
+            {
+                var newTitle = filter(row.Process, row.Title);
+                if (newTitle == row.Title)
+                    continue;
+
+                RunNonQuery(connection, transaction, "UPDATE sessions SET window_title = $title WHERE id = $id;",
+                    ("$title", (object?)newTitle ?? DBNull.Value), ("$id", row.Id));
+                changed++;
+            }
+
+            transaction.Commit();
+        }
+
+        if (changed > 0)
+        {
+            Execute("VACUUM;");
+            Execute("PRAGMA wal_checkpoint(TRUNCATE);");
+        }
+        return changed;
+    }
+
     // ------------------------------------------------------------------ Helfer
 
     private SqliteConnection Open()
@@ -366,6 +433,19 @@ public sealed class UsageDatabase
         using var command = Prepare(connection, sql, parameters);
         command.Transaction = transaction;
         command.ExecuteNonQuery();
+    }
+
+    private static List<T> ReadRows<T>(
+        SqliteConnection connection, SqliteTransaction transaction, string sql, Func<SqliteDataReader, T> map,
+        params (string Name, object Value)[] parameters)
+    {
+        using var command = Prepare(connection, sql, parameters);
+        command.Transaction = transaction;
+        using var reader = command.ExecuteReader();
+        var results = new List<T>();
+        while (reader.Read())
+            results.Add(map(reader));
+        return results;
     }
 
     private static long RunScalar(

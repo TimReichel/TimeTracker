@@ -104,6 +104,9 @@ public sealed partial class SettingsViewModel : PageViewModel
     [ObservableProperty] private bool _meetingDetectionEnabled;
     [ObservableProperty] private string _meetingApps = "";
     [ObservableProperty] private bool _focusDistractionHintEnabled;
+    [ObservableProperty] private bool _browserTitleFilterEnabled;
+    [ObservableProperty] private string _browserTitleWhitelist = "";
+    [ObservableProperty] private bool _browserTitleSiteNameOnly;
     [ObservableProperty] private string _spotifyClientId = "";
     [ObservableProperty] private bool _spotifyConnected;
     [ObservableProperty] private double? _retentionDays = 365;
@@ -128,6 +131,9 @@ public sealed partial class SettingsViewModel : PageViewModel
             MeetingDetectionEnabled = s.MeetingDetectionEnabled;
             MeetingApps = string.Join(", ", s.MeetingApps);
             FocusDistractionHintEnabled = s.FocusDistractionHintEnabled;
+            BrowserTitleFilterEnabled = s.BrowserTitleFilterEnabled;
+            BrowserTitleWhitelist = string.Join(", ", s.BrowserTitleWhitelist);
+            BrowserTitleSiteNameOnly = s.BrowserTitleSiteNameOnly;
             SpotifyConnected = _spotifyAuth.IsConnected;
 
             Limits.Clear();
@@ -320,6 +326,45 @@ public sealed partial class SettingsViewModel : PageViewModel
             return;
         TitleRules.Remove(rule);
         SaveTitleRules();
+    }
+
+    // ------------------------------------------------------------------ Datenschutz
+
+    partial void OnBrowserTitleFilterEnabledChanged(bool value) => Save(s => s.BrowserTitleFilterEnabled = value);
+    partial void OnBrowserTitleSiteNameOnlyChanged(bool value) => Save(s => s.BrowserTitleSiteNameOnly = value);
+
+    partial void OnBrowserTitleWhitelistChanged(string value) => Save(s =>
+        s.BrowserTitleWhitelist = value.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList());
+
+    [RelayCommand]
+    private void ResetBrowserTitleWhitelist() => BrowserTitleWhitelist = string.Join(", ", BrowserTitleFilter.DefaultWhitelist);
+
+    /// <summary>Wendet den Browser-Titel-Filter auf alle bereits gespeicherten Daten an.</summary>
+    [RelayCommand]
+    private void CleanBrowserTitles()
+    {
+        var s = _settings.Current;
+        var whitelist = s.BrowserTitleWhitelist.ToList();
+        var siteNameOnly = s.BrowserTitleSiteNameOnly;
+        var kept = whitelist.Count == 0 ? "keine" : string.Join(", ", whitelist);
+        var mode = siteNameOnly ? "nur als Seitenname" : "mit vollem Titel";
+        if (!_commands.Confirm($"Alle bisher gespeicherten Browser-Titel werden bereinigt: Nur Tabs mit {kept} bleiben erhalten ({mode}), "
+                               + "alle anderen Tab-Namen werden unwiderruflich entfernt. Die erfasste Zeit bleibt erhalten.\n\n"
+                               + "Ältere Datenbank-Sicherungen sind davon nicht betroffen. Fortfahren?"))
+            return;
+
+        try
+        {
+            var changed = _database.RewriteWindowTitles(BrowserTitleFilter.BrowserProcesses,
+                (process, title) => BrowserTitleFilter.Apply(process, title, whitelist, siteNameOnly));
+            _commands.ShowInfo(changed == 0
+                ? "Keine Browser-Titel zu bereinigen."
+                : $"{Formatting.Number(changed)} Einträge bereinigt.");
+        }
+        catch (Exception ex)
+        {
+            _commands.ShowError($"Bereinigen fehlgeschlagen: {ex.Message}");
+        }
     }
 
     [RelayCommand]
