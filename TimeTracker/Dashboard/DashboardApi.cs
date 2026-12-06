@@ -173,7 +173,9 @@ public sealed class DashboardApi
     {
         var connected = _spotifyAuth?.IsConnected ?? false;
         var summary = _stats.GetSpotifySummary(weekStart, today);
-        var allTime = _stats.GetSpotifyAllTime();
+        // "allTime" zählt ab dem letzten Spotify-Wrapped-Release (Feldname aus Kompatibilität beibehalten).
+        var wrappedStart = _stats.SpotifyWrappedStart;
+        var allTime = _stats.GetSpotifySinceWrapped();
 
         return new
         {
@@ -193,8 +195,10 @@ public sealed class DashboardApi
                 dayCount = allTime.DayCount,
                 avgPerDay = allTime.DayCount > 0 ? allTime.TotalSeconds / allTime.DayCount : 0,
                 firstDate = allTime.FirstDate is { } f ? Formatting.Date(f) : null,
-                tracks = Tracks(_stats.GetTopTracks(DateOnly.MinValue, today, 10)),
-                artists = _stats.GetTopArtists(DateOnly.MinValue, today, 10).Select(a => new { name = a.Name, seconds = a.Seconds }),
+                wrappedYear = wrappedStart.Year,
+                wrappedDate = Formatting.Date(wrappedStart),
+                tracks = Tracks(_stats.GetTopTracks(wrappedStart, today, 10)),
+                artists = _stats.GetTopArtists(wrappedStart, today, 10).Select(a => new { name = a.Name, seconds = a.Seconds }),
             },
         };
     }

@@ -91,6 +91,10 @@ public sealed class AppSettings
     /// <summary>Refresh-Token nach erfolgreichem Login (PKCE - kein Client-Secret nötig/gespeichert).</summary>
     public string? SpotifyRefreshToken { get; set; }
 
+    /// <summary>Manueller Wrapped-Release-Termin (yyyy-MM-dd). Ersetzt die automatische Schätzung
+    /// für sein Jahr; null = automatisch (Mittwoch nach US-Thanksgiving).</summary>
+    public string? SpotifyWrappedDate { get; set; }
+
     /// <summary>Ersetzt null-Collections (z. B. aus einer von Hand bearbeiteten Export-Datei mit
     /// "Feld": null) durch leere Instanzen und klemmt Zahlenwerte in gültige Bereiche.</summary>
     public void Normalize()

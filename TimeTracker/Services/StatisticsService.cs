@@ -297,6 +297,13 @@ public sealed class StatisticsService
 
     public SpotifyAllTimeStats GetSpotifyAllTime() => _database.GetSpotifyAllTimeStats();
 
+    /// <summary>Beginn des aktuellen Wrapped-Zeitraums (letzter Spotify-Wrapped-Release).</summary>
+    public DateOnly SpotifyWrappedStart => SpotifyWrapped.CurrentPeriodStart(Today,
+        DateOnly.TryParse(_settings.Current.SpotifyWrappedDate, System.Globalization.CultureInfo.InvariantCulture, out var manual) ? manual : null);
+
+    /// <summary>Spotify-Kennzahlen seit dem letzten Wrapped-Release bis heute.</summary>
+    public SpotifyAllTimeStats GetSpotifySinceWrapped() => _database.GetSpotifyStatsForRange(SpotifyWrappedStart, Today);
+
     // ------------------------------------------------------------------ Helfer
 
     private List<UsageEntry> Aggregate(IReadOnlyList<UsageEntry> usage, IReadOnlyList<ProcessTitleUsage> titles)

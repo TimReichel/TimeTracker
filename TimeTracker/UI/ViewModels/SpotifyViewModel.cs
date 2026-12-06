@@ -8,7 +8,7 @@ using Wpf.Ui.Controls;
 
 namespace TimeTracker.UI.ViewModels;
 
-/// <summary>Gehörte Musik (Spotify-Web-API): letzte 7 Tage und Alltime.</summary>
+/// <summary>Gehörte Musik (Spotify-Web-API): letzte 7 Tage und seit dem letzten Spotify Wrapped.</summary>
 public sealed partial class SpotifyViewModel : PageViewModel
 {
     private readonly StatisticsService _stats;
@@ -60,18 +60,20 @@ public sealed partial class SpotifyViewModel : PageViewModel
         WeekTracks = TrackBars(_stats.GetTopTracks(weekStart, today, 10));
         WeekArtists = _charts.Bars(_stats.GetTopArtists(weekStart, today, 10).Select(a => (a.Name, (string?)null, a.Seconds)), _charts.Theme.SecondaryBrush);
 
-        var all = _stats.GetSpotifyAllTime();
-        HasData = all.TotalSeconds > 0;
+        // Zählt ab dem letzten Spotify-Wrapped-Release: so sieht man, wo man im laufenden Wrapped-Jahr steht.
+        var wrappedStart = _stats.SpotifyWrappedStart;
+        var all = _stats.GetSpotifySinceWrapped();
+        HasData = IsConnected || all.TotalSeconds > 0;
         AllTimeKpis =
         [
-            new("Hörzeit gesamt", Formatting.DurationShort(all.TotalSeconds), $"{Formatting.Number(all.TotalSeconds / 60)} Minuten"),
+            new("Hörzeit", Formatting.DurationShort(all.TotalSeconds), $"{Formatting.Number(all.TotalSeconds / 60)} Minuten"),
             new("Songs", Formatting.Number(all.TrackCount)),
             new("Künstler", Formatting.Number(all.ArtistCount)),
             new("Ø pro Hör-Tag", all.DayCount > 0 ? Formatting.DurationShort(all.TotalSeconds / all.DayCount) : "–", $"an {all.DayCount} Tagen"),
         ];
-        AllTimeSince = all.FirstDate is { } first ? $"Seit {Formatting.Date(first)}" : "";
-        AllTimeTracks = TrackBars(_stats.GetTopTracks(DateOnly.MinValue, today, 10));
-        AllTimeArtists = _charts.Bars(_stats.GetTopArtists(DateOnly.MinValue, today, 10).Select(a => (a.Name, (string?)null, a.Seconds)), _charts.Theme.SecondaryBrush);
+        AllTimeSince = $"Seit Wrapped {wrappedStart.Year} · {Formatting.Date(wrappedStart)}";
+        AllTimeTracks = TrackBars(_stats.GetTopTracks(wrappedStart, today, 10));
+        AllTimeArtists = _charts.Bars(_stats.GetTopArtists(wrappedStart, today, 10).Select(a => (a.Name, (string?)null, a.Seconds)), _charts.Theme.SecondaryBrush);
     }
 
     private List<BarItem> TrackBars(IEnumerable<SpotifyTrackEntry> tracks) =>

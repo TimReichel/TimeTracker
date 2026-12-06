@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -109,6 +110,8 @@ public sealed partial class SettingsViewModel : PageViewModel
     [ObservableProperty] private bool _browserTitleSiteNameOnly;
     [ObservableProperty] private string _spotifyClientId = "";
     [ObservableProperty] private bool _spotifyConnected;
+    [ObservableProperty] private DateTime? _spotifyWrappedDate;
+    [ObservableProperty] private string _spotifyWrappedInfo = "";
     [ObservableProperty] private double? _retentionDays = 365;
     [ObservableProperty] private string _processFilter = "";
     [ObservableProperty] private IEnumerable<ProcessCategoryRow> _filteredProcesses = [];
@@ -135,6 +138,9 @@ public sealed partial class SettingsViewModel : PageViewModel
             BrowserTitleWhitelist = string.Join(", ", s.BrowserTitleWhitelist);
             BrowserTitleSiteNameOnly = s.BrowserTitleSiteNameOnly;
             SpotifyConnected = _spotifyAuth.IsConnected;
+            SpotifyWrappedDate = DateOnly.TryParse(s.SpotifyWrappedDate, CultureInfo.InvariantCulture, out var wrapped)
+                ? wrapped.ToDateTime(TimeOnly.MinValue) : null;
+            UpdateSpotifyWrappedInfo();
 
             Limits.Clear();
             foreach (var category in CategoryMapper.AssignableCategories.Where(c => c != CategoryMapper.OtherCategory)
@@ -237,6 +243,25 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     partial void OnSpotifyClientIdChanged(string value) =>
         Save(s => s.SpotifyClientId = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+
+    partial void OnSpotifyWrappedDateChanged(DateTime? value)
+    {
+        Save(s => s.SpotifyWrappedDate = value is { } date
+            ? DateOnly.FromDateTime(date).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null);
+        UpdateSpotifyWrappedInfo();
+    }
+
+    [RelayCommand]
+    private void ResetSpotifyWrappedDate() => SpotifyWrappedDate = null;
+
+    private void UpdateSpotifyWrappedInfo()
+    {
+        var start = SpotifyWrapped.CurrentPeriodStart(DateOnly.FromDateTime(DateTime.Now),
+            SpotifyWrappedDate is { } manual ? DateOnly.FromDateTime(manual) : null);
+        SpotifyWrappedInfo = SpotifyWrappedDate is null
+            ? $"Automatisch: Wrapped {start.Year} am {Formatting.Date(start)} (Mittwoch nach US-Thanksgiving)"
+            : $"Statistik zählt seit {Formatting.Date(start)}";
+    }
 
     private void Save(Action<AppSettings> change)
     {

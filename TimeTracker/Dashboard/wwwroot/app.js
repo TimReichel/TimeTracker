@@ -257,9 +257,9 @@ function renderSpotify(sp) {
   renderBars($("spotify-artists"), artists(sp.week.artists), "Diese Woche noch nichts gehört.");
 
   const all = sp.allTime;
-  $("spotify-since").textContent = all.firstDate ? `seit ${all.firstDate}` : "";
+  $("spotify-since").textContent = `seit Wrapped ${all.wrappedYear} · ${all.wrappedDate}`;
   const tiles = [
-    ["Hörzeit gesamt", durationShort(all.seconds)], ["Songs", nf.format(all.trackCount)],
+    ["Hörzeit", `${durationShort(all.seconds)} · ${nf.format(Math.floor(all.seconds / 60))} Min.`], ["Songs", nf.format(all.trackCount)],
     ["Künstler", nf.format(all.artistCount)], ["Ø pro Hör-Tag", durationShort(all.avgPerDay)],
   ];
   $("spotify-kpis").replaceChildren(...tiles.map(([label, value]) => {
@@ -267,8 +267,8 @@ function renderSpotify(sp) {
     d.append(el("span", "", label), el("strong", "", value));
     return d;
   }));
-  renderBars($("spotify-all-tracks"), tracks(all.tracks));
-  renderBars($("spotify-all-artists"), artists(all.artists));
+  renderBars($("spotify-all-tracks"), tracks(all.tracks), "Seit dem Wrapped-Release noch nichts gehört.");
+  renderBars($("spotify-all-artists"), artists(all.artists), "Seit dem Wrapped-Release noch nichts gehört.");
 }
 
 function renderStatus(s, nowPlaying) {

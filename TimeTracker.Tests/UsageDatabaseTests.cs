@@ -286,4 +286,20 @@ public sealed class UsageDatabaseTests : IDisposable
         Assert.Equal(2, stats.ArtistCount);
         Assert.Equal(1, stats.DayCount);
     }
+
+    [Fact]
+    public void GetSpotifyStatsForRange_OnlyCountsDaysInsideRange()
+    {
+        _database.AddSpotifySeconds(new DateOnly(2026, 12, 1), "Old", "Artist A", 500);
+        _database.AddSpotifySeconds(new DateOnly(2026, 12, 2), "New", "Artist B", 60);
+        _database.AddSpotifySeconds(new DateOnly(2026, 12, 5), "New", "Artist B", 40);
+
+        var stats = _database.GetSpotifyStatsForRange(new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 6));
+
+        Assert.Equal(100, stats.TotalSeconds);
+        Assert.Equal(1, stats.TrackCount);
+        Assert.Equal(1, stats.ArtistCount);
+        Assert.Equal(2, stats.DayCount);
+        Assert.Equal(new DateOnly(2026, 12, 2), stats.FirstDate);
+    }
 }

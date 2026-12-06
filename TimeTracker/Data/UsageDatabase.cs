@@ -188,17 +188,21 @@ public sealed class UsageDatabase
         """, r => new UsageEntry(r.GetString(0), r.GetInt64(1)), Range(from, to));
 
     /// <summary>Alltime-Kennzahlen des Spotify-Verlaufs in einer einzigen Abfrage.</summary>
-    public SpotifyAllTimeStats GetSpotifyAllTimeStats() => Query("""
+    public SpotifyAllTimeStats GetSpotifyAllTimeStats() => GetSpotifyStatsForRange(DateOnly.MinValue, DateOnly.MaxValue);
+
+    /// <summary>Spotify-Kennzahlen für einen Zeitraum in einer einzigen Abfrage.</summary>
+    public SpotifyAllTimeStats GetSpotifyStatsForRange(DateOnly from, DateOnly to) => Query("""
         SELECT COALESCE(SUM(seconds), 0),
                COUNT(DISTINCT track_name || char(31) || artist_name),
                COUNT(DISTINCT artist_name),
                COUNT(DISTINCT date),
                MIN(date), MAX(date)
-        FROM spotify_listen;
+        FROM spotify_listen
+        WHERE date BETWEEN $from AND $to;
         """, r => new SpotifyAllTimeStats(
             r.GetInt64(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3),
             r.IsDBNull(4) ? null : DateOnly.Parse(r.GetString(4)),
-            r.IsDBNull(5) ? null : DateOnly.Parse(r.GetString(5)))).Single();
+            r.IsDBNull(5) ? null : DateOnly.Parse(r.GetString(5))), Range(from, to)).Single();
 
     // ------------------------------------------------------------------ Zeitleiste
 

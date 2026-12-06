@@ -64,11 +64,11 @@
                 </Border>
             </Grid>
 
-            <!-- Alltime -->
+            <!-- Seit dem letzten Spotify Wrapped -->
             <StackPanel Visibility="{Binding HasData, Converter={StaticResource VisibleWhen}}">
                 <DockPanel Margin="0,8,0,10">
                     <TextBlock DockPanel.Dock="Right" Text="{Binding AllTimeSince}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
-                    <TextBlock Text="Alltime" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock Text="Seit Spotify Wrapped" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 </DockPanel>
                 <ItemsControl ItemsSource="{Binding AllTimeKpis}" ItemTemplate="{StaticResource KpiTemplate}"
                               ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" />
@@ -82,12 +82,16 @@
                         <StackPanel>
                             <TextBlock Text="Top-Songs" Style="{StaticResource CardTitle}" />
                             <ItemsControl ItemsSource="{Binding AllTimeTracks}" ItemTemplate="{StaticResource BarTemplate}" />
+                            <TextBlock Text="Seit dem Wrapped-Release noch keine Songs." Style="{StaticResource EmptyText}"
+                                       Visibility="{Binding AllTimeTracks, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="2" Style="{StaticResource Card}">
                         <StackPanel>
                             <TextBlock Text="Top-Künstler" Style="{StaticResource CardTitle}" />
                             <ItemsControl ItemsSource="{Binding AllTimeArtists}" ItemTemplate="{StaticResource BarTemplate}" />
+                            <TextBlock Text="Seit dem Wrapped-Release noch keine Künstler." Style="{StaticResource EmptyText}"
+                                       Visibility="{Binding AllTimeArtists, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                         </StackPanel>
                     </Border>
                 </Grid>

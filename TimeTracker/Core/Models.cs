@@ -19,7 +19,7 @@ public record DailyActivity(DateOnly Date, long Clicks, long Keystrokes, double 
 
 public record SpotifyTrackEntry(string TrackName, string ArtistName, long Seconds);
 
-/// <summary>Alltime-Kennzahlen für das Spotify-Tracking.
+/// <summary>Kennzahlen für das Spotify-Tracking (gesamt oder für einen Zeitraum).
 /// <paramref name="FirstDate"/>/<paramref name="LastDate"/> sind null, solange noch nichts erfasst wurde.</summary>
 public record SpotifyAllTimeStats(
     long TotalSeconds, int TrackCount, int ArtistCount, int DayCount, DateOnly? FirstDate, DateOnly? LastDate);

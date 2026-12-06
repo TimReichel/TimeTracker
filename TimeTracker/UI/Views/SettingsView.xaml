@@ -362,6 +362,17 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
+                    <DockPanel Style="{StaticResource Row}" Margin="0,16,0,0">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                            <DatePicker SelectedDate="{Binding SpotifyWrappedDate}" Width="160" VerticalAlignment="Center" />
+                            <ui:Button Content="Automatisch" Appearance="Transparent"
+                                       Command="{Binding ResetSpotifyWrappedDateCommand}" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Spotify-Wrapped-Stichtag" Style="{StaticResource Body}" />
+                            <TextBlock Text="{Binding SpotifyWrappedInfo}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
 
