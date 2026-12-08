@@ -1,0 +1,44 @@
+name: Release
+
+# Ein Tag wie "v2.2.0" pushen -> baut die eigenständige TimeTracker.exe (kein .NET beim Nutzer
+# nötig) und hängt sie als ZIP an ein GitHub-Release.
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: .NET SDK einrichten
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test
+        run: dotnet test TimeTracker.sln -c Release
+
+      - name: Publish (win-x64, self-contained, single file)
+        run: dotnet publish TimeTracker/TimeTracker.csproj -c Release -p:PublishProfile=win-x64
+
+      - name: ZIP packen
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          $out = "TimeTracker/bin/Release/net10.0-windows/win-x64/publish"
+          Copy-Item README.md, LICENSE $out
+          Compress-Archive -Path "$out/*" -DestinationPath "TimeTracker-$version-win-x64.zip"
+
+      - name: Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create "${{ github.ref_name }}" (Get-ChildItem TimeTracker-*-win-x64.zip).FullName `
+            --title "TimeTracker ${{ github.ref_name }}" --generate-notes

@@ -41,6 +41,18 @@ optionalem Spotify-Song-Tracking und mehr.
 - **Autostart** mit Windows (mit Warnung, falls aus einem Build-Ordner statt einer Veröffentlichung
   gestartet)
 
+## Installation (ohne selbst zu kompilieren)
+
+1. Unter [Releases](https://github.com/TimReichel/TimeTracker/releases/latest) die Datei
+   `TimeTracker-<Version>-win-x64.zip` herunterladen und entpacken – am besten in einen festen
+   Ordner (z. B. `%LOCALAPPDATA%\TimeTracker`), weil der Autostart auf genau diese Datei zeigt.
+2. `TimeTracker.exe` starten. Eine .NET-Installation ist nicht nötig.
+3. Die .exe ist nicht signiert: Windows SmartScreen meldet beim ersten Start „Der Computer wurde
+   durch Windows geschützt“ → **Weitere Informationen** → **Trotzdem ausführen**.
+
+Die App läuft danach im Infobereich der Taskleiste (Tray). Daten bleiben lokal unter
+`%APPDATA%\TimeTracker`.
+
 ## Build & Run
 
 Voraussetzung: .NET 10 SDK, Windows (WPF).
@@ -102,4 +114,4 @@ Wiedergabesteuerung, keine Playlists).
 
 ## Lizenz
 
-Privates Projekt, keine Lizenz vergeben.
+[MIT](LICENSE)
