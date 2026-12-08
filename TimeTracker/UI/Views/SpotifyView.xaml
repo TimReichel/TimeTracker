@@ -38,7 +38,7 @@
             <!-- Letzte 7 Tage -->
             <DockPanel Margin="0,8,0,10">
                 <TextBlock DockPanel.Dock="Right" Text="{Binding WeekSummary}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
-                <TextBlock Text="Letzte 7 Tage" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Text="Letzte 7 Tage" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource CcDisplayFont}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             </DockPanel>
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -68,7 +68,7 @@
             <StackPanel Visibility="{Binding HasData, Converter={StaticResource VisibleWhen}}">
                 <DockPanel Margin="0,8,0,10">
                     <TextBlock DockPanel.Dock="Right" Text="{Binding AllTimeSince}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
-                    <TextBlock Text="Seit Spotify Wrapped" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock Text="Seit Spotify Wrapped" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource CcDisplayFont}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 </DockPanel>
                 <ItemsControl ItemsSource="{Binding AllTimeKpis}" ItemTemplate="{StaticResource KpiTemplate}"
                               ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" />

@@ -1,21 +1,23 @@
-/* Rückblick: dieselben Tokens wie das Dashboard (app.css), aber erzählerisch - wenige, große
+/* Rückblick (Design "Command Center"): dieselben Tokens wie das Dashboard (app.css), aber erzählerisch - wenige, große
    Aussagen pro Karte statt dichter Diagramme. */
 
-.segmented { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); }
+.segmented { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface-2); }
 .segmented button {
-  font: inherit; font-size: 13px; color: var(--text-2); background: transparent; border: 0;
-  border-radius: 6px; padding: 5px 14px; cursor: pointer; min-height: 28px;
+  font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-2); background: transparent; border: 0;
+  border-radius: 999px; padding: 0 14px; cursor: pointer; height: 28px;
 }
-.segmented button.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
-.segmented button:focus-visible { outline: 2px solid var(--accent); }
-.button.icon { font-size: 18px; line-height: 1; padding: 4px 12px; }
+.segmented button:hover { color: var(--text); }
+.segmented button.active { background: var(--ink); color: var(--on-ink); }
+.segmented button:focus-visible { outline: 2px solid var(--brand); }
+.button.icon { font-size: 18px; line-height: 1; padding: 0; width: 36px; }
+#back-link { background: var(--ink); color: var(--on-ink); border-color: transparent; }
 .button:disabled { opacity: 0.4; cursor: default; }
 
 .hero { padding: 40px 0 32px; }
-.eyebrow { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.eyebrow { margin: 0; font: 500 12px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand-text); }
 .hero-number {
-  margin: 6px 0 4px; font-size: clamp(56px, 11vw, 112px); line-height: 1; font-weight: 700;
-  letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
+  margin: 10px 0 8px; font-size: clamp(64px, 11vw, 128px); line-height: 0.9; font-weight: 700;
+  letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
 }
 .hero-text { margin: 0; font-size: 17px; color: var(--text-2); max-width: 720px; }
 .hero-text strong { color: var(--text); }
@@ -24,11 +26,18 @@
 .story {
   position: relative; background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 24px 24px; min-width: 0; overflow: hidden;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
-.story::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--story-accent, var(--series-1)); }
-.story h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); margin: 0 0 8px; }
+.story::before {
+  content: ""; position: absolute; top: -60px; right: -60px; width: 180px; height: 180px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--story-accent, var(--series-1)) 35%, transparent), transparent);
+  pointer-events: none;
+}
+.story h2 { display: flex; align-items: center; gap: 8px; font: 500 11px/1.4 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); margin: 0 0 10px; }
+.story h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--story-accent, var(--series-1)); }
 .story .big {
-  margin: 0; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em;
+  margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 .story .muted { margin: 4px 0 0; }
@@ -48,20 +57,20 @@
 :root[data-theme="dark"] #story-input, :root[data-theme="retro"] #story-input { --story-accent: #9085e9; }
 
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
-.facts div { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; min-width: 0; }
-.facts span { display: block; font-size: 12px; color: var(--text-2); }
-.facts strong { display: block; font-size: 17px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.facts div { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.facts span { display: block; font: 500 10.5px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2); }
+.facts strong { display: block; margin-top: 2px; font-size: 18px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 520px) { .facts { grid-template-columns: minmax(0, 1fr); } }
 
-.stacked { display: flex; height: 18px; border-radius: 6px; overflow: hidden; margin: 18px 0 14px; background: var(--track); gap: 2px; }
+.stacked { display: flex; height: 18px; border-radius: 999px; overflow: hidden; margin: 18px 0 14px; background: var(--track); gap: 2px; }
 .stacked div { min-width: 3px; }
 .stacked div:hover { filter: brightness(1.12); }
 
 .hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; align-items: end; height: 110px; margin-top: 18px; }
-.hours div { background: var(--series-1); border-radius: 3px 3px 0 0; min-height: 2px; opacity: 0.55; }
-.hours div.peak { opacity: 1; }
+.hours div { background: var(--series-1); border-radius: 4px 4px 0 0; min-height: 2px; opacity: 0.55; }
+.hours div.peak { opacity: 1; box-shadow: 0 0 18px -2px rgba(124, 92, 255, 0.7); }
 .hours div.zero { background: var(--track); opacity: 1; }
-.hours-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.hours-axis { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--text-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
 
 .review-empty { padding: 24px 0; font-size: 15px; }
 

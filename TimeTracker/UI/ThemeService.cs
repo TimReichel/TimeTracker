@@ -9,8 +9,9 @@ using Wpf.Ui.Controls;
 namespace TimeTracker.UI;
 
 /// <summary>
-/// Hell/Dunkel für die WPF-Oberfläche (WPF-UI Fluent-Theme) plus die passenden Diagrammfarben -
-/// die Dark-Varianten sind eigene, für den dunklen Hintergrund validierte Stufen, keine Invertierung.
+/// Hell/Dunkel für die WPF-Oberfläche im Design "Command Center" (wie Hub und LinuxMGMT): WPF-UI als
+/// Grundlage, darüber eigene Flächen-, Marken- und Diagrammfarben (Ressourcen "Cc…", siehe Styles.xaml).
+/// Violett = Marke/aktive Zustände, Lime = die eine Hauptaktion bzw. "heute".
 /// </summary>
 public sealed class ThemeService
 {
@@ -19,7 +20,11 @@ public sealed class ThemeService
     public ThemeService(SettingsService settings)
     {
         _settings = settings;
-        ApplicationThemeManager.Changed += (_, _) => ThemeChanged?.Invoke();
+        ApplicationThemeManager.Changed += (theme, _) =>
+        {
+            ApplyPalette(theme == ApplicationTheme.Dark);
+            ThemeChanged?.Invoke();
+        };
     }
 
     public event Action? ThemeChanged;
@@ -34,7 +39,67 @@ public sealed class ThemeService
             AppTheme.Light => false,
             _ => IsSystemDark(),
         };
-        ApplicationThemeManager.Apply(dark ? ApplicationTheme.Dark : ApplicationTheme.Light, WindowBackdropType.Mica, true);
+        // Kein Mica: der Grund (Punktraster + violetter Lichtschein) kommt aus dem Fenster selbst.
+        ApplicationThemeManager.Apply(dark ? ApplicationTheme.Dark : ApplicationTheme.Light, WindowBackdropType.None, false);
+        ApplyPalette(dark);
+    }
+
+    // ------------------------------------------------------------------ Command-Center-Palette
+
+    public static readonly Color Brand = Color.FromRgb(0x7c, 0x5c, 0xff);
+    public static readonly Color Lime = Color.FromRgb(0xc6, 0xf4, 0x32);
+
+    /// <summary>Setzt Akzentfarbe (Violett statt Windows-Akzent) und die eigenen "Cc…"-Pinsel.</summary>
+    private static void ApplyPalette(bool dark)
+    {
+        ApplicationAccentColorManager.Apply(Brand, dark ? ApplicationTheme.Dark : ApplicationTheme.Light);
+
+        var resources = Application.Current?.Resources;
+        if (resources is null)
+            return;
+
+        void Set(string key, string hex) => resources[key] = Hex(hex);
+        void Glow(string hex)
+        {
+            var glow = new RadialGradientBrush((Color)ColorConverter.ConvertFromString(hex), Color.FromArgb(0, 0x7c, 0x5c, 0xff));
+            glow.Freeze();
+            resources["CcGlowFill"] = glow;
+        }
+        Set("CcBrandBrush", "#7c5cff");
+        Set("CcLimeBrush", "#c6f432");
+        Set("CcOnLimeBrush", "#08080b");
+        if (dark)
+        {
+            Set("CcPageBrush", "#08080b");
+            Set("CcDotBrush", "#0FFFFFFF");
+            Glow("#4D7C5CFF");
+            Set("CcCardBrush", "#BF15151B");
+            Set("CcCardStrokeBrush", "#12FFFFFF");
+            Set("CcCardStrokeStrongBrush", "#24FFFFFF");
+            Set("CcSubtleBrush", "#0DFFFFFF");
+            Set("CcSubtleHoverBrush", "#17FFFFFF");
+            Set("CcInkBrush", "#f6f6f9");
+            Set("CcOnInkBrush", "#08080b");
+            Set("CcBrandTextBrush", "#b3a2ff");
+            Set("CcBrandSoftBrush", "#267C5CFF");
+            Set("CcMutedBrush", "#9c9ca8");
+        }
+        else
+        {
+            Set("CcPageBrush", "#ededf2");
+            Set("CcDotBrush", "#0F09090C");
+            Glow("#1F7C5CFF");
+            Set("CcCardBrush", "#ffffff");
+            Set("CcCardStrokeBrush", "#1209090C");
+            Set("CcCardStrokeStrongBrush", "#1F09090C");
+            Set("CcSubtleBrush", "#0A09090C");
+            Set("CcSubtleHoverBrush", "#1209090C");
+            Set("CcInkBrush", "#08080b");
+            Set("CcOnInkBrush", "#ffffff");
+            Set("CcBrandTextBrush", "#6a47f0");
+            Set("CcBrandSoftBrush", "#f2efff");
+            Set("CcMutedBrush", "#6b6b78");
+        }
     }
 
     /// <summary>Folgt bei "System" automatisch dem Windows-Farbmodus, solange das Fenster offen ist.</summary>
@@ -54,7 +119,7 @@ public sealed class ThemeService
         }
 
         if (_settings.Current.Theme == AppTheme.System)
-            SystemThemeWatcher.Watch(window, WindowBackdropType.Mica, true);
+            SystemThemeWatcher.Watch(window, WindowBackdropType.None, false);
         else
             SystemThemeWatcher.UnWatch(window);
     }
@@ -67,8 +132,9 @@ public sealed class ThemeService
 
     // ------------------------------------------------------------------ Diagrammfarben
 
-    private static readonly string[] SequentialLight = ["#b7d3f6", "#86b6ef", "#5598e7", "#2a78d6", "#1c5cab"];
-    private static readonly string[] SequentialDark = ["#104281", "#1c5cab", "#2a78d6", "#5598e7", "#9ec5f4"];
+    // Violette Rampe (brand-100 … brand-700 bzw. dunkel brand-900 … brand-200).
+    private static readonly string[] SequentialLight = ["#e6e0ff", "#cfc4ff", "#9a82ff", "#7c5cff", "#5836d1"];
+    private static readonly string[] SequentialDark = ["#372183", "#5836d1", "#7c5cff", "#9a82ff", "#cfc4ff"];
 
     public Brush CategoryBrush(CategoryUsage category) => Hex(IsDark ? category.ColorDark : category.ColorLight);
 
@@ -78,17 +144,17 @@ public sealed class ThemeService
         return Hex(IsDark ? swatch.Dark : swatch.Light);
     }
 
-    /// <summary>Farbe für einfarbige Reihen (Anwendungen, Songs): Kategorie-Slot 1.</summary>
-    public Brush PrimaryBrush => Hex(IsDark ? "#3987e5" : "#2a78d6");
+    /// <summary>Farbe für einfarbige Reihen (Anwendungen, Songs): Marke Violett.</summary>
+    public Brush PrimaryBrush => Hex("#7c5cff");
 
-    /// <summary>Zweite Reihe (Künstler, Klicks): Kategorie-Slot 3.</summary>
-    public Brush SecondaryBrush => Hex(IsDark ? "#199e70" : "#1baf7a");
+    /// <summary>Zweite Reihe (Künstler, Klicks): neutrales Grau wie in LinuxMGMT - Datenreihe, kein Zustand.</summary>
+    public Brush SecondaryBrush => Hex("#9c9ca8");
 
     public Brush IdleBrush => Hex(IsDark ? CategoryPalette.Idle.Dark : CategoryPalette.Idle.Light);
 
     /// <summary>Stufe 1-5 der sequenziellen Blau-Rampe; 0 = keine Daten (neutraler Hintergrund).</summary>
     public Brush SequentialBrush(int step) => step <= 0
-        ? (Brush)Application.Current.FindResource("ControlFillColorSecondaryBrush")
+        ? (Brush)Application.Current.FindResource("CcSubtleHoverBrush")
         : Hex((IsDark ? SequentialDark : SequentialLight)[Math.Clamp(step, 1, 5) - 1]);
 
     private static readonly Dictionary<string, SolidColorBrush> BrushCache = new();

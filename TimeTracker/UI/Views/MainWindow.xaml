@@ -6,7 +6,8 @@
                  xmlns:views="clr-namespace:TimeTracker.UI.Views"
                  Title="TimeTracker" Width="1200" Height="840" MinWidth="960" MinHeight="600"
                  WindowStartupLocation="CenterScreen"
-                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowCornerPreference="Round"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="None" WindowCornerPreference="Round"
+                 Background="{DynamicResource CcPageBrush}"
                  d:DataContext="{d:DesignInstance vm:MainViewModel}"
                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d">
@@ -21,27 +22,25 @@
         <DataTemplate DataType="{x:Type vm:SpotifyViewModel}"><views:SpotifyView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
 
-        <!-- Navigationseintrag im Stil der Windows-11-Einstellungen: Pille + Akzentstrich -->
+        <!-- Navigation als Pillen wie im Hub/LinuxMGMT: aktiv = gefüllte "Tinte" (dunkel: hell) -->
         <Style x:Key="NavItem" TargetType="ListBoxItem">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Grid>
-                            <Border x:Name="Bd" CornerRadius="5" Background="Transparent" Padding="12,9">
-                                <ContentPresenter />
-                            </Border>
-                            <Border x:Name="Indicator" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left"
-                                    Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
-                        </Grid>
+                        <Border x:Name="Bd" CornerRadius="18" Background="Transparent" Padding="14,8">
+                            <ContentPresenter />
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CcSubtleHoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-                                <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CcInkBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource CcOnInkBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -51,9 +50,10 @@
 
         <DataTemplate x:Key="NavTemplate" DataType="{x:Type vm:PageViewModel}">
             <StackPanel Orientation="Horizontal">
-                <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="18" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                <TextBlock Text="{Binding Title}" Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="17"
+                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                <TextBlock Text="{Binding Title}" Margin="11,0,0,0" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
             </StackPanel>
         </DataTemplate>
 
@@ -78,11 +78,32 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Title="TimeTracker">
-            <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/TimeTracker;component/Assets/tray.ico" />
-            </ui:TitleBar.Icon>
-        </ui:TitleBar>
+        <!-- Grund: Punktraster (22 px) + violetter Lichtschein oben, hinter allem -->
+        <Rectangle Grid.RowSpan="2" IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <DrawingBrush TileMode="Tile" Viewport="0,0,22,22" ViewportUnits="Absolute" Viewbox="0,0,22,22" ViewboxUnits="Absolute">
+                    <DrawingBrush.Drawing>
+                        <DrawingGroup>
+                            <GeometryDrawing Brush="Transparent">
+                                <GeometryDrawing.Geometry>
+                                    <RectangleGeometry Rect="0,0,22,22" />
+                                </GeometryDrawing.Geometry>
+                            </GeometryDrawing>
+                            <GeometryDrawing Brush="{DynamicResource CcDotBrush}">
+                                <GeometryDrawing.Geometry>
+                                    <EllipseGeometry Center="11,11" RadiusX="1" RadiusY="1" />
+                                </GeometryDrawing.Geometry>
+                            </GeometryDrawing>
+                        </DrawingGroup>
+                    </DrawingBrush.Drawing>
+                </DrawingBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Ellipse Grid.RowSpan="2" Width="1200" Height="640" Margin="0,-320,0,0" VerticalAlignment="Top" HorizontalAlignment="Center"
+                 IsHitTestVisible="False" Fill="{DynamicResource CcGlowFill}" />
+
+        <!-- Titelleiste nur für Fensterknöpfe/Ziehen - Name und Zeichen stehen im Markenblock darunter -->
+        <ui:TitleBar Title="" />
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
@@ -91,13 +112,27 @@
             </Grid.ColumnDefinitions>
 
             <!-- Navigation -->
-            <DockPanel Margin="8,4,8,12">
+            <DockPanel Margin="12,4,10,12">
+                <!-- Markenzeichen wie im Hub: violettes Quadrat mit Lichtschein -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,18">
+                    <Border Width="34" Height="34" CornerRadius="11" Background="{DynamicResource CcBrandBrush}">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#7c5cff" BlurRadius="24" ShadowDepth="0" Opacity="0.8" />
+                        </Border.Effect>
+                        <ui:SymbolIcon Symbol="Timer24" FontSize="19" Foreground="White" />
+                    </Border>
+                    <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="TimeTracker" FontFamily="{StaticResource CcDisplayFont}" FontSize="16" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBlock Text="ZEITERFASSUNG" Style="{StaticResource Eyebrow}" Margin="0,1,0,0" />
+                    </StackPanel>
+                </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom">
                     <ListBox Style="{StaticResource NavList}" ItemsSource="{Binding SettingsPages}" SelectedItem="{Binding SelectedSettingsPage}" />
 
-                    <Border Margin="4,12,4,0" Padding="12,10" CornerRadius="6"
-                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Border Margin="0,12,0,0" Padding="14,12" CornerRadius="20"
+                            Background="{DynamicResource CcCardBrush}"
+                            BorderBrush="{DynamicResource CcCardStrokeBrush}" BorderThickness="1">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
@@ -132,6 +167,8 @@
                                 </ui:Button>
                                 <ui:Button Content="Dashboard" Icon="{ui:SymbolIcon Globe20}" Command="{Binding OpenDashboardCommand}"
                                            HorizontalAlignment="Stretch" Padding="6,5" FontSize="12"
+                                           Background="{DynamicResource CcLimeBrush}" Foreground="{DynamicResource CcOnLimeBrush}"
+                                           MouseOverBackground="#d7f86b" PressedBackground="#a8d41c" PressedForeground="#08080b"
                                            ToolTip="Browser-Dashboard öffnen" />
                             </UniformGrid>
                         </StackPanel>
@@ -142,9 +179,7 @@
             </DockPanel>
 
             <!-- Seiteninhalt -->
-            <Border Grid.Column="1" CornerRadius="8,0,0,0" BorderThickness="1,1,0,0"
-                    Background="{DynamicResource LayerFillColorDefaultBrush}"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <Border Grid.Column="1" Background="Transparent">
                 <ContentControl Content="{Binding CurrentPage}" Focusable="False" />
             </Border>
         </Grid>

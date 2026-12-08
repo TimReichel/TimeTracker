@@ -34,7 +34,7 @@
                     </Grid.ColumnDefinitions>
                     <Grid Width="220" Height="220" VerticalAlignment="Top" Margin="0,0,32,0">
                         <controls:DonutChart ItemsSource="{Binding Slices}" Thickness="28"
-                                             TrackBrush="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                             TrackBrush="{DynamicResource CcSubtleHoverBrush}" />
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                             <TextBlock Text="{Binding Total}" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center"
                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />

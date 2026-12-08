@@ -8,7 +8,8 @@ using Wpf.Ui.Controls;
 
 namespace TimeTracker.UI.ViewModels;
 
-public sealed record KpiTile(string Label, string Value, string? Detail = null, bool? DetailPositive = null);
+/// <param name="Hero">Violette Hauptfläche (Design "Command Center") - höchstens eine je Seite.</param>
+public sealed record KpiTile(string Label, string Value, string? Detail = null, bool? DetailPositive = null, bool Hero = false);
 
 public sealed record LimitRowItem(string Category, string Text, double Fraction, bool Exceeded, System.Windows.Media.Brush Brush);
 
@@ -84,11 +85,11 @@ public sealed partial class OverviewViewModel : PageViewModel
             var avg = previous.Average(d => d.ActiveSeconds);
             var delta = avg > 0 ? (todayTotals.ActiveSeconds - avg) / avg : 0;
             kpis.Add(new KpiTile("Aktiv heute", Formatting.DurationShort(todayTotals.ActiveSeconds),
-                $"{(delta >= 0 ? "+" : "−")}{Formatting.Percent(Math.Abs(delta))} ggü. Ø {Formatting.DurationShort((long)avg)}", delta >= 0));
+                $"{(delta >= 0 ? "+" : "−")}{Formatting.Percent(Math.Abs(delta))} ggü. Ø {Formatting.DurationShort((long)avg)}", delta >= 0, Hero: true));
         }
         else
         {
-            kpis.Add(new KpiTile("Aktiv heute", Formatting.DurationShort(todayTotals.ActiveSeconds)));
+            kpis.Add(new KpiTile("Aktiv heute", Formatting.DurationShort(todayTotals.ActiveSeconds), Hero: true));
         }
 
         var trackedToday = todayTotals.ActiveSeconds + todayTotals.IdleSeconds;

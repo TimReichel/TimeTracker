@@ -7,17 +7,54 @@
 
     <local:VisibleWhenConverter x:Key="VisibleWhen" />
     <local:BoolToOpacityConverter x:Key="BoolToOpacity" />
+    <local:UpperCaseConverter x:Key="Upper" />
+
+    <!-- ============================================================ Design "Command Center"
+         Wie Hub und LinuxMGMT: dunkler Grund mit Punktraster und violettem Lichtschein, Karten als Glas
+         mit heller Kante, Pillenformen, große tabellarische Zahlen. Die Pinsel hier sind nur Startwerte
+         (dunkel); ThemeService.ApplyPalette ersetzt sie passend zu Hell/Dunkel. -->
+
+    <SolidColorBrush x:Key="CcBrandBrush" Color="#7c5cff" />
+    <SolidColorBrush x:Key="CcLimeBrush" Color="#c6f432" />
+    <SolidColorBrush x:Key="CcOnLimeBrush" Color="#08080b" />
+    <SolidColorBrush x:Key="CcPageBrush" Color="#08080b" />
+    <SolidColorBrush x:Key="CcDotBrush" Color="#0FFFFFFF" />
+    <RadialGradientBrush x:Key="CcGlowFill">
+        <GradientStop Color="#4D7C5CFF" Offset="0" />
+        <GradientStop Color="#007C5CFF" Offset="1" />
+    </RadialGradientBrush>
+    <SolidColorBrush x:Key="CcCardBrush" Color="#BF15151B" />
+    <SolidColorBrush x:Key="CcCardStrokeBrush" Color="#12FFFFFF" />
+    <SolidColorBrush x:Key="CcCardStrokeStrongBrush" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="CcSubtleBrush" Color="#0DFFFFFF" />
+    <SolidColorBrush x:Key="CcSubtleHoverBrush" Color="#17FFFFFF" />
+    <SolidColorBrush x:Key="CcInkBrush" Color="#f6f6f9" />
+    <SolidColorBrush x:Key="CcOnInkBrush" Color="#08080b" />
+    <SolidColorBrush x:Key="CcBrandTextBrush" Color="#b3a2ff" />
+    <SolidColorBrush x:Key="CcBrandSoftBrush" Color="#267C5CFF" />
+    <SolidColorBrush x:Key="CcMutedBrush" Color="#9c9ca8" />
+
+    <FontFamily x:Key="CcDisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="CcMonoFont">Cascadia Mono, Consolas</FontFamily>
+
+    <!-- Pillen-Buttons -->
+    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
 
     <!-- ============================================================ Typografie -->
 
     <Style x:Key="PageTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="28" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource CcDisplayFont}" />
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Margin" Value="0,0,0,2" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
 
     <Style x:Key="CardTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="Margin" Value="0,0,0,12" />
@@ -29,6 +66,13 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <!-- Kleine Mono-Überschrift in Versalien (Kennzahl-Beschriftungen, Abschnittsmarken) -->
+    <Style x:Key="Eyebrow" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource CcMonoFont}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
+
     <Style x:Key="Body" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -38,27 +82,43 @@
     <!-- ============================================================ Karten -->
 
     <Style x:Key="Card" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CcCardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CcCardStrokeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="20,16" />
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="Padding" Value="20" />
         <Setter Property="Margin" Value="0,0,0,12" />
         <!-- Balkenlisten innerhalb einer Karte teilen sich Icon- und Wertspalte, damit alle Balken bündig starten -->
         <Setter Property="Grid.IsSharedSizeScope" Value="True" />
     </Style>
 
     <!-- Kennzahl-Kachel -->
+    <!-- KpiTile.Hero = violette Hauptfläche (wie "Zu tun" in LinuxMGMT), höchstens eine je Seite -->
     <DataTemplate x:Key="KpiTemplate" DataType="{x:Type vm:KpiTile}">
-        <Border Style="{StaticResource Card}" Margin="0,0,12,12" MinWidth="170">
+        <Border x:Name="Tile" Style="{StaticResource Card}" Margin="0,0,12,12" MinWidth="170" Padding="20,18">
             <StackPanel>
-                <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}" />
-                <TextBlock Text="{Binding Value}" FontSize="26" FontWeight="SemiBold" Margin="0,4,0,0"
+                <TextBlock x:Name="Label" Text="{Binding Label, Converter={StaticResource Upper}}" Style="{StaticResource Eyebrow}" />
+                <TextBlock x:Name="Value" Text="{Binding Value}" FontFamily="{StaticResource CcDisplayFont}" FontSize="32" FontWeight="Bold"
+                           Margin="0,12,0,0" Typography.NumeralAlignment="Tabular"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                <TextBlock x:Name="Detail" Text="{Binding Detail}" Style="{StaticResource Caption}" Margin="0,4,0,0"
                            Visibility="{Binding Detail, Converter={StaticResource VisibleWhen}}" />
             </StackPanel>
         </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Hero}" Value="True">
+                <Setter TargetName="Tile" Property="Background" Value="{DynamicResource CcBrandBrush}" />
+                <Setter TargetName="Tile" Property="BorderThickness" Value="0" />
+                <Setter TargetName="Tile" Property="Effect">
+                    <Setter.Value>
+                        <DropShadowEffect Color="#7c5cff" BlurRadius="40" ShadowDepth="10" Direction="270" Opacity="0.45" />
+                    </Setter.Value>
+                </Setter>
+                <Setter TargetName="Label" Property="Foreground" Value="#e6e0ff" />
+                <Setter TargetName="Value" Property="Foreground" Value="White" />
+                <Setter TargetName="Detail" Property="Foreground" Value="#e6e0ff" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <ItemsPanelTemplate x:Key="KpiPanel">
@@ -78,22 +138,24 @@
             <Image Source="{Binding Icon}" Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center"
                    Visibility="{Binding Icon, Converter={StaticResource VisibleWhen}}" />
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                <TextBlock Text="{Binding Label}" FontSize="13" TextTrimming="CharacterEllipsis"
+                <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="Medium" TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" ToolTip="{Binding Label}" />
                 <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Visibility="{Binding Detail, Converter={StaticResource VisibleWhen}}" />
             </StackPanel>
-            <Grid Grid.Column="2" Height="8" VerticalAlignment="Center">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="{Binding Fill}" />
-                    <ColumnDefinition Width="{Binding Rest}" />
-                </Grid.ColumnDefinitions>
-                <Border Background="{Binding Brush}" CornerRadius="0,4,4,0" />
-            </Grid>
+            <Border Grid.Column="2" Height="8" VerticalAlignment="Center" CornerRadius="4" Background="{DynamicResource CcSubtleHoverBrush}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{Binding Fill}" />
+                        <ColumnDefinition Width="{Binding Rest}" />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{Binding Brush}" CornerRadius="4" MinWidth="4" />
+                </Grid>
+            </Border>
             <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="{Binding ValueText}" FontSize="13" MinWidth="104" TextAlignment="Right"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" Typography.NumeralAlignment="Tabular" />
+                <TextBlock Text="{Binding ValueText}" FontFamily="{StaticResource CcMonoFont}" FontSize="12" MinWidth="120" TextAlignment="Right"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" Typography.NumeralAlignment="Tabular" />
                 <TextBlock Text="{Binding ShareText}" FontSize="12" MinWidth="44" TextAlignment="Right"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Visibility="{Binding ShareText, Converter={StaticResource VisibleWhen}}" />
@@ -111,7 +173,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Brush}" VerticalAlignment="Top" Margin="0,4,0,0" />
+            <Border Width="8" Height="8" CornerRadius="4" Background="{Binding Brush}" VerticalAlignment="Top" Margin="0,5,0,0" />
             <StackPanel Grid.Column="1" Margin="8,0">
                 <TextBlock Text="{Binding Label}" FontSize="13" TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -138,9 +200,9 @@
                     <RowDefinition Height="{Binding PrimaryHeight}" />
                 </Grid.RowDefinitions>
                 <Border Grid.Row="1" Background="{Binding DataContext.SecondarySeriesBrush, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                        CornerRadius="4,4,0,0" />
+                        CornerRadius="6,6,0,0" />
                 <Border Grid.Row="2" Background="{Binding DataContext.PrimarySeriesBrush, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                        CornerRadius="4,4,0,0">
+                        CornerRadius="6,6,0,0">
                     <Border.Style>
                         <Style TargetType="Border">
                             <Style.Triggers>
@@ -153,14 +215,26 @@
                     </Border.Style>
                 </Border>
             </Grid>
-            <TextBlock Grid.Row="1" Text="{Binding Label}" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="12">
+            <TextBlock Grid.Row="1" Text="{Binding Label}" HorizontalAlignment="Center" Margin="0,8,0,0" FontSize="11"
+                       FontFamily="{StaticResource CcMonoFont}">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
                                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                                <Setter Property="TextDecorations">
+                                    <Setter.Value>
+                                        <TextDecorationCollection>
+                                            <TextDecoration Location="Underline" PenOffset="3">
+                                                <TextDecoration.Pen>
+                                                    <Pen Brush="#c6f432" Thickness="2.5" />
+                                                </TextDecoration.Pen>
+                                            </TextDecoration>
+                                        </TextDecorationCollection>
+                                    </Setter.Value>
+                                </Setter>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -175,9 +249,9 @@
 
     <!-- Kleine Legenden-Markierung -->
     <Style x:Key="LegendSwatch" TargetType="Border">
-        <Setter Property="Width" Value="10" />
-        <Setter Property="Height" Value="10" />
-        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Margin" Value="0,0,6,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -185,9 +259,9 @@
     <!-- ============================================================ Segment-Umschalter -->
 
     <Style x:Key="SegmentedList" TargetType="ListBox">
-        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CcSubtleBrush}" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="2" />
+        <Setter Property="Padding" Value="4" />
         <Setter Property="ItemsPanel">
             <Setter.Value>
                 <ItemsPanelTemplate>
@@ -198,7 +272,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox">
-                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="18" Padding="{TemplateBinding Padding}">
                         <ItemsPresenter />
                     </Border>
                 </ControlTemplate>
@@ -211,16 +285,17 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Bd" CornerRadius="4" Padding="14,5" Background="Transparent">
-                                    <ContentPresenter TextElement.Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextElement.FontSize="13" />
+                                <Border x:Name="Bd" CornerRadius="14" Padding="14,5" Background="Transparent"
+                                        TextElement.Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextElement.FontWeight="SemiBold">
+                                    <ContentPresenter TextElement.FontSize="12.5" />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                        <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-                                        <Setter TargetName="Bd" Property="TextElement.FontWeight" Value="SemiBold" />
+                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CcInkBrush}" />
+                                        <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource CcOnInkBrush}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>

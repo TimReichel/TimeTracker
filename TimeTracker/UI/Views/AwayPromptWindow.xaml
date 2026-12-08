@@ -4,7 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Willkommen zurück" Width="420" SizeToContent="Height" ResizeMode="NoResize"
                  ShowInTaskbar="False" Topmost="True" ShowActivated="False"
-                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowCornerPreference="Round">
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="None" Background="{DynamicResource CcPageBrush}" WindowCornerPreference="Round">
     <StackPanel>
         <ui:TitleBar Title="TimeTracker" ShowMinimize="False" ShowMaximize="False" />
         <StackPanel Margin="20,4,20,20">

@@ -73,15 +73,15 @@ public sealed class TimelineChart : FrameworkElement
             return;
 
         var hours = VisibleHours();
-        var track = Brush("ControlFillColorSecondaryBrush", Brushes.LightGray);
+        var track = Brush("CcSubtleHoverBrush", Brushes.LightGray);
         var grid = Brush("DividerStrokeColorDefaultBrush", Brushes.Gray);
         var text = Brush("TextFillColorSecondaryBrush", Brushes.Gray);
 
         dc.DrawRectangle(Background, null, new Rect(0, 0, width, TrackHeight + AxisHeight)); // Treffer-Fläche
-        dc.DrawRoundedRectangle(track, null, new Rect(0, 0, width, TrackHeight), 6, 6);
+        dc.DrawRoundedRectangle(track, null, new Rect(0, 0, width, TrackHeight), 12, 12);
 
         // Blöcke, auf die Spur zugeschnitten
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, width, TrackHeight), 6, 6));
+        dc.PushClip(new RectangleGeometry(new Rect(0, 0, width, TrackHeight), 12, 12));
         foreach (var segment in Segments ?? [])
         {
             var x1 = Math.Max(0, X(segment.StartMinutes, hours));

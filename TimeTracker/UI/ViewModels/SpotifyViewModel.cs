@@ -66,7 +66,7 @@ public sealed partial class SpotifyViewModel : PageViewModel
         HasData = IsConnected || all.TotalSeconds > 0;
         AllTimeKpis =
         [
-            new("Hörzeit", Formatting.DurationShort(all.TotalSeconds), $"{Formatting.Number(all.TotalSeconds / 60)} Minuten"),
+            new("Hörzeit", Formatting.DurationShort(all.TotalSeconds), $"{Formatting.Number(all.TotalSeconds / 60)} Minuten", Hero: true),
             new("Songs", Formatting.Number(all.TrackCount)),
             new("Künstler", Formatting.Number(all.ArtistCount)),
             new("Ø pro Hör-Tag", all.DayCount > 0 ? Formatting.DurationShort(all.TotalSeconds / all.DayCount) : "–", $"an {all.DayCount} Tagen"),
