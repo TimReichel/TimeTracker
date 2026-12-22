@@ -12,7 +12,7 @@ namespace TimeTracker.Data;
 public sealed class UsageDatabase
 {
     /// <summary>Schema-Version in PRAGMA user_version - für künftige Migrationen.</summary>
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = 3;
 
     private readonly string _connectionString;
 
@@ -66,6 +66,30 @@ public sealed class UsageDatabase
                 window_title TEXT
             );
             CREATE INDEX IF NOT EXISTS ix_sessions_date ON sessions (date, start);
+            -- Seit Schema 3: Spotify-Metadaten fürs Musik-Profil (Hör-Alter, Genres). Schlüssel wie in
+            -- spotify_listen, damit die Auswertungen einfach joinen. source: playback = aus dem
+            -- "gerade läuft"-Abruf (verlässlich), search = nachträglich per Suche gefunden (ungefähr),
+            -- notfound = Suche ohne passenden Treffer (nicht erneut versuchen).
+            CREATE TABLE IF NOT EXISTS spotify_track_meta (
+                track_name TEXT NOT NULL,
+                artist_name TEXT NOT NULL,
+                track_id TEXT,
+                release_year INTEGER,
+                artist_id TEXT,
+                source TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (track_name, artist_name)
+            );
+            CREATE TABLE IF NOT EXISTS spotify_artist_meta (
+                artist_id TEXT NOT NULL PRIMARY KEY,
+                artist_name TEXT NOT NULL,
+                fetched_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS spotify_artist_genre (
+                artist_id TEXT NOT NULL,
+                genre TEXT NOT NULL,
+                PRIMARY KEY (artist_id, genre)
+            );
             """);
         Execute($"PRAGMA user_version = {SchemaVersion};");
     }
@@ -203,6 +227,88 @@ public sealed class UsageDatabase
             r.GetInt64(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3),
             r.IsDBNull(4) ? null : DateOnly.Parse(r.GetString(4)),
             r.IsDBNull(5) ? null : DateOnly.Parse(r.GetString(5))), Range(from, to)).Single();
+
+    // ------------------------------------------------------------------ Spotify-Metadaten (Musik-Profil)
+
+    private static string Now() => DateTime.Now.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Speichert Metadaten zu einem Song. Daten aus dem Abspielen (source "playback") gewinnen immer;
+    /// ein Suchergebnis überschreibt nie einen Playback-Eintrag.
+    /// </summary>
+    public void SaveSpotifyTrackMeta(string trackName, string artistName, string? trackId, int? releaseYear, string? artistId, string source) => Execute("""
+        INSERT INTO spotify_track_meta (track_name, artist_name, track_id, release_year, artist_id, source, updated_at)
+        VALUES ($track, $artist, $id, $year, $artistId, $source, $now)
+        ON CONFLICT (track_name, artist_name) DO UPDATE SET
+            track_id = excluded.track_id, release_year = excluded.release_year, artist_id = excluded.artist_id,
+            source = excluded.source, updated_at = excluded.updated_at
+        WHERE excluded.source = 'playback' OR spotify_track_meta.source <> 'playback';
+        """, ("$track", trackName), ("$artist", artistName), ("$id", (object?)trackId ?? DBNull.Value),
+        ("$year", (object?)releaseYear ?? DBNull.Value), ("$artistId", (object?)artistId ?? DBNull.Value),
+        ("$source", source), ("$now", Now()));
+
+    /// <summary>Gehörte Songs ohne Metadaten, meistgehörte zuerst (für das Nachtragen per Suche).</summary>
+    public List<(string Track, string Artist)> GetSpotifyTracksMissingMeta(int limit) => Query("""
+        SELECT l.track_name, l.artist_name FROM spotify_listen l
+        LEFT JOIN spotify_track_meta m ON m.track_name = l.track_name AND m.artist_name = l.artist_name
+        WHERE m.track_name IS NULL
+        GROUP BY l.track_name, l.artist_name ORDER BY SUM(l.seconds) DESC LIMIT $limit;
+        """, r => (r.GetString(0), r.GetString(1)), ("$limit", limit));
+
+    /// <summary>Künstler-IDs, deren Genres noch nicht abgefragt wurden.</summary>
+    public List<(string Id, string Name)> GetSpotifyArtistsMissingMeta(int limit) => Query("""
+        SELECT m.artist_id, MIN(m.artist_name) FROM spotify_track_meta m
+        LEFT JOIN spotify_artist_meta a ON a.artist_id = m.artist_id
+        WHERE m.artist_id IS NOT NULL AND a.artist_id IS NULL
+        GROUP BY m.artist_id LIMIT $limit;
+        """, r => (r.GetString(0), r.GetString(1)), ("$limit", limit));
+
+    /// <summary>Speichert die Genres eines Künstlers (auch eine leere Liste - dann wird nicht erneut gefragt).</summary>
+    public void SaveSpotifyArtistMeta(string artistId, string artistName, IEnumerable<string> genres)
+    {
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+        RunNonQuery(connection, transaction, """
+            INSERT INTO spotify_artist_meta (artist_id, artist_name, fetched_at) VALUES ($id, $name, $now)
+            ON CONFLICT (artist_id) DO UPDATE SET artist_name = excluded.artist_name, fetched_at = excluded.fetched_at;
+            DELETE FROM spotify_artist_genre WHERE artist_id = $id;
+            """, ("$id", artistId), ("$name", artistName), ("$now", Now()));
+        foreach (var genre in genres.Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
+            RunNonQuery(connection, transaction, "INSERT OR IGNORE INTO spotify_artist_genre (artist_id, genre) VALUES ($id, $genre);",
+                ("$id", artistId), ("$genre", genre));
+        transaction.Commit();
+    }
+
+    /// <summary>Hörzeit je Erscheinungsjahr im Zeitraum (nur Songs mit bekanntem Jahr).</summary>
+    public List<(int Year, long Seconds)> GetSpotifyReleaseYears(DateOnly from, DateOnly to) => Query("""
+        SELECT m.release_year, SUM(l.seconds) FROM spotify_listen l
+        JOIN spotify_track_meta m ON m.track_name = l.track_name AND m.artist_name = l.artist_name
+        WHERE l.date BETWEEN $from AND $to AND m.release_year IS NOT NULL
+        GROUP BY m.release_year;
+        """, r => (r.GetInt32(0), r.GetInt64(1)), Range(from, to));
+
+    /// <summary>Hörzeit je Genre (über den Hauptkünstler); ein Song zählt für jedes Genre seines Künstlers.</summary>
+    public List<UsageEntry> GetSpotifyGenres(DateOnly from, DateOnly to) => Query("""
+        SELECT g.genre, SUM(l.seconds) AS total FROM spotify_listen l
+        JOIN spotify_track_meta m ON m.track_name = l.track_name AND m.artist_name = l.artist_name
+        JOIN spotify_artist_genre g ON g.artist_id = m.artist_id
+        WHERE l.date BETWEEN $from AND $to
+        GROUP BY g.genre ORDER BY total DESC;
+        """, r => new UsageEntry(r.GetString(0), r.GetInt64(1)), Range(from, to));
+
+    /// <summary>Hörzeit im Zeitraum, deren Künstler mindestens ein Genre hat (Grundlage der Genre-Anteile).</summary>
+    public long GetSpotifyGenreCoveredSeconds(DateOnly from, DateOnly to) => Scalar("""
+        SELECT COALESCE(SUM(l.seconds), 0) FROM spotify_listen l
+        JOIN spotify_track_meta m ON m.track_name = l.track_name AND m.artist_name = l.artist_name
+        WHERE l.date BETWEEN $from AND $to
+          AND EXISTS (SELECT 1 FROM spotify_artist_genre g WHERE g.artist_id = m.artist_id);
+        """, Range(from, to));
+
+    /// <summary>Fortschritt der Metadaten: Songs mit Eintrag (auch "nicht gefunden") / alle gehörten Songs.</summary>
+    public (int Resolved, int Total) GetSpotifyMetaProgress() => Query("""
+        SELECT COUNT(*), COUNT(m.track_name) FROM (SELECT DISTINCT track_name, artist_name FROM spotify_listen) l
+        LEFT JOIN spotify_track_meta m ON m.track_name = l.track_name AND m.artist_name = l.artist_name;
+        """, r => (r.GetInt32(1), r.GetInt32(0))).Single();
 
     // ------------------------------------------------------------------ Zeitleiste
 

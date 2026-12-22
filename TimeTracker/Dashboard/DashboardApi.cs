@@ -186,6 +186,7 @@ public sealed class DashboardApi
                 seconds = summary.Seconds,
                 tracks = Tracks(_stats.GetTopTracks(weekStart, today, 10)),
                 artists = _stats.GetTopArtists(weekStart, today, 10).Select(a => new { name = a.Name, seconds = a.Seconds }),
+                profile = Profile(_stats.GetMusicProfile(weekStart, today), 10),
             },
             allTime = new
             {
@@ -199,9 +200,54 @@ public sealed class DashboardApi
                 wrappedDate = Formatting.Date(wrappedStart),
                 tracks = Tracks(_stats.GetTopTracks(wrappedStart, today, 10)),
                 artists = _stats.GetTopArtists(wrappedStart, today, 10).Select(a => new { name = a.Name, seconds = a.Seconds }),
+                profile = Profile(_stats.GetMusicProfile(wrappedStart, today), 10),
+                overallAge = _stats.GetMusicProfile(DateOnly.MinValue, today).ListeningAge,
             },
+            meta = MetaProgress(),
+            reminiscenceAge = MusicProfileCalculator.ReminiscenceAge,
         };
     }
+
+    /// <summary>Wochen-Snapshot (Montag-Sonntag); offset 0 = diese Woche, -1 = letzte usw.</summary>
+    public object BuildSpotifyWeek(string? offsetText)
+    {
+        var offset = int.TryParse(offsetText, out var o) ? Math.Clamp(o, -520, 0) : 0;
+        var (from, to) = _stats.SpotifyWeek(offset);
+        var stats = _stats.GetSpotifyStats(from, to);
+        return new
+        {
+            offset,
+            week = System.Globalization.ISOWeek.GetWeekOfYear(from.ToDateTime(TimeOnly.MinValue)),
+            from = Formatting.Date(from),
+            to = Formatting.Date(from.AddDays(6)),
+            running = offset == 0,
+            seconds = stats.TotalSeconds,
+            trackCount = stats.TrackCount,
+            artistCount = stats.ArtistCount,
+            tracks = Tracks(_stats.GetTopTracks(from, to, 5)),
+            artists = _stats.GetTopArtists(from, to, 5).Select(a => new { name = a.Name, seconds = a.Seconds }),
+            profile = Profile(_stats.GetMusicProfile(from, to), 5),
+        };
+    }
+
+    private object MetaProgress()
+    {
+        var (resolved, total) = _stats.GetSpotifyMetaProgress();
+        return new { resolved, total };
+    }
+
+    private static object Profile(MusicProfile p, int genreCount) => new
+    {
+        listeningAge = p.ListeningAge,
+        medianYear = p.MedianReleaseYear,
+        averageYear = p.AverageReleaseYear,
+        datedShare = p.DatedShare,
+        provisional = p.DatedShare < MusicProfileCalculator.ProvisionalShare,
+        genreSeconds = p.GenreSeconds,
+        genres = p.Genres.Take(genreCount).Select(g => new { name = Formatting.GenreName(g.Name), seconds = g.Seconds }),
+        decades = p.Decades.Select(d => new { name = d.Label, seconds = d.Seconds }),
+        datedSeconds = p.DatedSeconds,
+    };
 
     /// <summary>Heutige Zeitleiste: Blöcke in Minuten ab Mitternacht, Farbe wie die Kategorie.</summary>
     private object Timeline(DateOnly today, List<CategoryUsage> categoriesToday)

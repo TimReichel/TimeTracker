@@ -150,6 +150,9 @@ public sealed class ThemeService
     /// <summary>Zweite Reihe (Künstler, Klicks): neutrales Grau wie in LinuxMGMT - Datenreihe, kein Zustand.</summary>
     public Brush SecondaryBrush => Hex("#9c9ca8");
 
+    /// <summary>Dritte Reihe (Genres): Türkis - hebt sich von Violett und Grau ab.</summary>
+    public Brush TertiaryBrush => Hex(IsDark ? "#2dd4bf" : "#0d9488");
+
     public Brush IdleBrush => Hex(IsDark ? CategoryPalette.Idle.Dark : CategoryPalette.Idle.Light);
 
     /// <summary>Stufe 1-5 der sequenziellen Blau-Rampe; 0 = keine Daten (neutraler Hintergrund).</summary>

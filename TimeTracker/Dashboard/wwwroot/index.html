@@ -129,17 +129,39 @@
         <h2 class="section-title">Musik</h2>
         <span class="muted" id="spotify-week-summary"></span>
       </div>
-      <div class="grid two">
+      <div class="grid three">
         <article class="card"><h2>Songs – 7 Tage</h2><div class="bars" id="spotify-tracks"></div></article>
         <article class="card"><h2>Künstler – 7 Tage</h2><div class="bars" id="spotify-artists"></div></article>
+        <article class="card"><h2>Genres – 7 Tage</h2><div class="bars" id="spotify-genres"></div></article>
       </div>
       <article class="card">
+        <div class="card-head">
+          <h2>Wochen-Snapshot</h2>
+          <div class="week-nav">
+            <button type="button" class="button" id="snap-prev" aria-label="Vorherige Woche">◀</button>
+            <span class="muted small" id="snap-label"></span>
+            <button type="button" class="button" id="snap-next" aria-label="Nächste Woche">▶</button>
+          </div>
+        </div>
+        <div class="mini-kpis wide" id="snap-kpis"></div>
+        <div class="grid three flat">
+          <div><h3>Top-Songs</h3><div class="bars" id="snap-tracks"></div></div>
+          <div><h3>Top-Künstler</h3><div class="bars" id="snap-artists"></div></div>
+          <div><h3>Top-Genres</h3><div class="bars" id="snap-genres"></div></div>
+        </div>
+      </article>
+      <article class="card">
         <div class="card-head"><h2>Seit Spotify Wrapped</h2><span class="muted small" id="spotify-since"></span></div>
-        <div class="mini-kpis wide" id="spotify-kpis"></div>
+        <div class="mini-kpis five" id="spotify-kpis"></div>
         <div class="grid two flat">
           <div><h3>Top-Songs</h3><div class="bars" id="spotify-all-tracks"></div></div>
           <div><h3>Top-Künstler</h3><div class="bars" id="spotify-all-artists"></div></div>
         </div>
+        <div class="grid two flat spaced">
+          <div><h3>Top-Genres</h3><div class="bars" id="spotify-all-genres"></div></div>
+          <div><h3>Jahrzehnte</h3><div class="bars" id="spotify-all-decades"></div></div>
+        </div>
+        <p class="muted small" id="spotify-meta"></p>
       </article>
     </section>
 

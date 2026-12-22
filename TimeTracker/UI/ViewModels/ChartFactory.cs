@@ -37,7 +37,8 @@ public sealed class ChartFactory
         }).ToList();
     }
 
-    public List<BarItem> Bars(IEnumerable<(string Label, string? Detail, long Seconds)> rows, Brush brush, bool withIcons = false)
+    /// <param name="shareOf">Wenn gesetzt: Anteil je Zeile an dieser Gesamtzeit anzeigen (z. B. Genres an der Hörzeit).</param>
+    public List<BarItem> Bars(IEnumerable<(string Label, string? Detail, long Seconds)> rows, Brush brush, bool withIcons = false, long? shareOf = null)
     {
         var list = rows.ToList();
         var max = Math.Max(1, list.Count > 0 ? list.Max(r => r.Seconds) : 1);
@@ -49,6 +50,7 @@ public sealed class ChartFactory
             Fraction = r.Seconds / (double)max,
             Brush = brush,
             Icon = withIcons ? ProcessIconCache.GetIcon(r.Label) : null,
+            ShareText = shareOf > 0 ? Formatting.Percent(Math.Min(1, r.Seconds / (double)shareOf.Value)) : null,
             Seconds = r.Seconds,
         }).ToList();
     }

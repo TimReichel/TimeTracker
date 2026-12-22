@@ -103,6 +103,7 @@ public partial class App : Application
         services.AddSingleton<ReviewService>();
         services.AddSingleton<FocusTimerService>();
         services.AddSingleton<SpotifyAuthService>();
+        services.AddSingleton<SpotifyMetadataService>(sp => new SpotifyMetadataService(sp.GetRequiredService<UsageDatabase>()));
         services.AddSingleton<SpotifyTrackingService>();
         services.AddSingleton<BackupService>();
         services.AddSingleton<WeeklyReportService>();

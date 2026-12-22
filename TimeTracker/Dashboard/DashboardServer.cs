@@ -145,6 +145,7 @@ public sealed class DashboardServer : IDisposable
         {
             "/api/dashboard" => _api.BuildSnapshot(),
             "/api/now-playing" => _api.BuildNowPlaying(),
+            "/api/spotify-week" => _api.BuildSpotifyWeek(request.QueryString["offset"]),
             "/api/range" => _api.BuildRange(request.QueryString["from"], request.QueryString["to"]),
             "/api/review" => _api.BuildReview(request.QueryString["period"], request.QueryString["offset"]),
             _ => null,

@@ -32,6 +32,26 @@ public static class Formatting
 
     public static string Number(long value) => value.ToString("N0", German);
 
+    /// <summary>Spotify-Genres kommen klein geschrieben ("alternative rock", "k-pop") - für die Anzeige Wortanfänge groß.</summary>
+    public static string GenreName(string genre) =>
+        string.Concat(SplitKeep(genre).Select(part =>
+            part.Length > 0 && char.IsLetter(part[0]) ? char.ToUpper(part[0], German) + part[1..] : part));
+
+    private static IEnumerable<string> SplitKeep(string text)
+    {
+        var start = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] is ' ' or '-')
+            {
+                yield return text[start..i];
+                yield return text[i].ToString();
+                start = i + 1;
+            }
+        }
+        yield return text[start..];
+    }
+
     public static string Percent(double fraction) => (fraction * 100).ToString("N0", German) + " %";
 
     public static string Date(DateOnly date) => date.ToString("dd.MM.yyyy", German);

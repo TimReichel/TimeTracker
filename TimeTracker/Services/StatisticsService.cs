@@ -301,6 +301,27 @@ public sealed class StatisticsService
     public DateOnly SpotifyWrappedStart => SpotifyWrapped.CurrentPeriodStart(Today,
         DateOnly.TryParse(_settings.Current.SpotifyWrappedDate, System.Globalization.CultureInfo.InvariantCulture, out var manual) ? manual : null);
 
+    /// <summary>Musik-Profil (Hör-Alter, Jahrzehnte, Genres) für einen Zeitraum; Bezugsjahr = Jahr des Zeitraum-Endes.</summary>
+    public MusicProfile GetMusicProfile(DateOnly from, DateOnly to) => MusicProfileCalculator.Build(
+        _database.GetSpotifyStatsForRange(from, to).TotalSeconds,
+        _database.GetSpotifyReleaseYears(from, to),
+        _database.GetSpotifyGenreCoveredSeconds(from, to),
+        _database.GetSpotifyGenres(from, to),
+        to.Year);
+
+    public SpotifyAllTimeStats GetSpotifyStats(DateOnly from, DateOnly to) => _database.GetSpotifyStatsForRange(from, to);
+
+    public (int Resolved, int Total) GetSpotifyMetaProgress() => _database.GetSpotifyMetaProgress();
+
+    /// <summary>Montag der Woche mit <paramref name="offset"/> Wochen Abstand zur aktuellen (0 = diese Woche).</summary>
+    public (DateOnly From, DateOnly To) SpotifyWeek(int offset)
+    {
+        var today = Today;
+        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7)).AddDays(7 * Math.Min(offset, 0));
+        var sunday = monday.AddDays(6);
+        return (monday, sunday > today ? today : sunday);
+    }
+
     /// <summary>Spotify-Kennzahlen seit dem letzten Wrapped-Release bis heute.</summary>
     public SpotifyAllTimeStats GetSpotifySinceWrapped() => _database.GetSpotifyStatsForRange(SpotifyWrappedStart, Today);
 

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Threading;
+using TimeTracker.Core;
 using TimeTracker.Data;
 
 namespace TimeTracker.Services.Spotify;
@@ -25,6 +26,7 @@ public sealed class SpotifyTrackingService
 
     private readonly SpotifyAuthService _auth;
     private readonly UsageDatabase _database;
+    private readonly SpotifyMetadataService _metadata;
     private readonly HttpClient _http = new();
     private readonly DispatcherTimer _timer;
 
@@ -46,10 +48,11 @@ public sealed class SpotifyTrackingService
     /// <summary>Wird nach jedem Poll ausgelöst (auch wenn sich nichts geändert hat) - z. B. um den Tray-Tooltip zu aktualisieren.</summary>
     public event Action? NowPlayingChanged;
 
-    public SpotifyTrackingService(SpotifyAuthService auth, UsageDatabase database)
+    public SpotifyTrackingService(SpotifyAuthService auth, UsageDatabase database, SpotifyMetadataService metadata)
     {
         _auth = auth;
         _database = database;
+        _metadata = metadata;
         _timer = new DispatcherTimer { Interval = PollInterval };
         _timer.Tick += async (_, _) => await PollAsync();
     }
@@ -63,9 +66,10 @@ public sealed class SpotifyTrackingService
             return;
 
         _isPolling = true;
+        string? accessToken = null;
         try
         {
-            var accessToken = await _auth.GetAccessTokenAsync();
+            accessToken = await _auth.GetAccessTokenAsync();
             if (accessToken is null)
                 return;
 
@@ -117,7 +121,13 @@ public sealed class SpotifyTrackingService
                 // Schwelle gerade überschritten: die bisher aufgelaufene Zeit auf einmal
                 // nachtragen, danach normal pollweise weiterschreiben.
                 var buffered = _accumulatedSeconds;
-                await Task.Run(() => _database.AddSpotifySeconds(today, item.Name, artistName, buffered));
+                await Task.Run(() =>
+                {
+                    _database.AddSpotifySeconds(today, item.Name, artistName, buffered);
+                    // Metadaten fürs Musik-Profil einmal pro Song mitnehmen - stecken schon in dieser Antwort.
+                    _database.SaveSpotifyTrackMeta(item.Name, artistName, item.Id,
+                        MusicProfileCalculator.ParseReleaseYear(item.Album?.ReleaseDate), item.Artists?.FirstOrDefault()?.Id, "playback");
+                });
                 _hasLoggedCurrentKey = true;
                 _accumulatedSeconds = 0;
             }
@@ -136,6 +146,12 @@ public sealed class SpotifyTrackingService
         {
             _isPolling = false;
             NowPlayingChanged?.Invoke();
+
+            // Genres/Erscheinungsjahre im Hintergrund ergänzen (höchstens eine Anfrage pro Poll) - im
+            // finally, weil der Poll oft früh per return endet (pausiert, Skip-Schwelle); nicht abwarten,
+            // damit "läuft gerade" nie davon ausgebremst wird.
+            if (accessToken is not null)
+                _ = _metadata.RunOnceAsync(accessToken);
         }
     }
 
@@ -145,21 +161,6 @@ public sealed class SpotifyTrackingService
         public bool IsPlaying { get; set; }
 
         [JsonPropertyName("item")]
-        public TrackItem? Item { get; set; }
-    }
-
-    private sealed class TrackItem
-    {
-        [JsonPropertyName("name")]
-        public string Name { get; set; } = "";
-
-        [JsonPropertyName("artists")]
-        public List<ArtistItem>? Artists { get; set; }
-    }
-
-    private sealed class ArtistItem
-    {
-        [JsonPropertyName("name")]
-        public string Name { get; set; } = "";
+        public SpotifyTrack? Item { get; set; }
     }
 }

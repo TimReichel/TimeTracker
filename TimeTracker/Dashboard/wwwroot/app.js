@@ -245,31 +245,91 @@ function renderProjects(p) {
   if (unassigned) container.append(el("p", "muted small", `Ohne Projekt: ${durationShort(unassigned.seconds)}`));
 }
 
+const spotifyTracks = (list) => list.map((t) => ({ label: t.name, sub: t.artist, seconds: t.seconds, color: "var(--series-1)" }));
+const spotifyArtists = (list) => list.map((a) => ({ label: a.name, seconds: a.seconds, color: "var(--series-3)" }));
+const spotifyGenres = (list) => list.map((g) => ({ label: g.name, seconds: g.seconds, color: "var(--series-genre)" }));
+const AGE_HINT = (refAge) => `Hör-Alter: eigene Schätzung, nicht Spotifys Formel.\nRechnung: Bezugsjahr − Median-Erscheinungsjahr (nach Hörzeit gewichtet) + ${refAge}.\nIdee: Die Musik, die man mit ~${refAge} hört, prägt einen am stärksten.`;
+
+function kpiTiles(container, tiles) {
+  container.replaceChildren(...tiles.map((t) => {
+    const d = el("div", t.cls ?? "");
+    d.append(el("span", "", t.label), el("strong", "", t.value));
+    if (t.detail) d.append(el("em", "", t.detail));
+    return t.tooltip ? withTooltip(d, t.tooltip) : d;
+  }));
+}
+
+function ageTile(profile, refAge, overallAge) {
+  const age = profile.listeningAge;
+  const parts = [];
+  if (profile.medianYear) parts.push(`Median ${profile.medianYear}`);
+  if (overallAge && overallAge !== age) parts.push(`insgesamt ${overallAge}`);
+  if (profile.datedSeconds > 0) parts.push(`${profile.datedShare > 0 && profile.datedShare < 0.01 ? "< 1 %" : percent(profile.datedShare)} datiert`);
+  return {
+    label: profile.provisional && age ? "Hör-Alter (vorläufig)" : "Hör-Alter", value: age ? `${age} Jahre` : "–", cls: "age",
+    detail: age ? parts.join(" · ") : "noch keine Erscheinungsjahre",
+    tooltip: AGE_HINT(refAge),
+  };
+}
+
 function renderSpotify(sp) {
   const hasData = sp.allTime.seconds > 0;
   $("spotify-section").hidden = !sp.connected && !hasData;
   if ($("spotify-section").hidden) return;
 
-  $("spotify-week-summary").textContent = sp.week.trackCount > 0 ? `${nf.format(sp.week.trackCount)} Songs · ${durationShort(sp.week.seconds)} in 7 Tagen` : "";
-  const tracks = (list) => list.map((t) => ({ label: t.name, sub: t.artist, seconds: t.seconds, color: "var(--series-1)" }));
-  const artists = (list) => list.map((a) => ({ label: a.name, seconds: a.seconds, color: "var(--series-3)" }));
-  renderBars($("spotify-tracks"), tracks(sp.week.tracks), "Diese Woche noch nichts gehört.");
-  renderBars($("spotify-artists"), artists(sp.week.artists), "Diese Woche noch nichts gehört.");
+  const age = sp.week.profile.listeningAge;
+  $("spotify-week-summary").textContent = sp.week.trackCount > 0
+    ? `${nf.format(sp.week.trackCount)} Songs · ${durationShort(sp.week.seconds)} in 7 Tagen${age ? ` · Hör-Alter ${age}` : ""}` : "";
+  renderBars($("spotify-tracks"), spotifyTracks(sp.week.tracks), "Diese Woche noch nichts gehört.");
+  renderBars($("spotify-artists"), spotifyArtists(sp.week.artists), "Diese Woche noch nichts gehört.");
+  renderBars($("spotify-genres"), spotifyGenres(sp.week.profile.genres), "Noch keine Genre-Daten.");
 
   const all = sp.allTime;
   $("spotify-since").textContent = `seit Wrapped ${all.wrappedYear} · ${all.wrappedDate}`;
-  const tiles = [
-    ["Hörzeit", `${durationShort(all.seconds)} · ${nf.format(Math.floor(all.seconds / 60))} Min.`], ["Songs", nf.format(all.trackCount)],
-    ["Künstler", nf.format(all.artistCount)], ["Ø pro Hör-Tag", durationShort(all.avgPerDay)],
-  ];
-  $("spotify-kpis").replaceChildren(...tiles.map(([label, value]) => {
-    const d = el("div");
-    d.append(el("span", "", label), el("strong", "", value));
-    return d;
-  }));
-  renderBars($("spotify-all-tracks"), tracks(all.tracks), "Seit dem Wrapped-Release noch nichts gehört.");
-  renderBars($("spotify-all-artists"), artists(all.artists), "Seit dem Wrapped-Release noch nichts gehört.");
+  kpiTiles($("spotify-kpis"), [
+    { label: "Hörzeit", value: durationShort(all.seconds), detail: `${nf.format(Math.floor(all.seconds / 60))} Minuten` },
+    { label: "Songs", value: nf.format(all.trackCount) },
+    { label: "Künstler", value: nf.format(all.artistCount) },
+    { label: "Ø pro Hör-Tag", value: durationShort(all.avgPerDay), detail: `${nf.format(all.dayCount)} Hör-Tage` },
+    ageTile(all.profile, sp.reminiscenceAge, all.overallAge),
+  ]);
+  renderBars($("spotify-all-tracks"), spotifyTracks(all.tracks), "Seit dem Wrapped-Release noch nichts gehört.");
+  renderBars($("spotify-all-artists"), spotifyArtists(all.artists), "Seit dem Wrapped-Release noch nichts gehört.");
+  renderBars($("spotify-all-genres"), spotifyGenres(all.profile.genres), "Noch keine Genre-Daten.");
+  renderBars($("spotify-all-decades"), all.profile.decades.map((d) => ({ label: d.name, seconds: d.seconds, color: "var(--series-1)" })), "Noch keine Erscheinungsjahre.");
+
+  const m = sp.meta;
+  $("spotify-meta").textContent = m.total > 0 && m.resolved < m.total
+    ? `Erscheinungsjahr & Genres: ${nf.format(m.resolved)} von ${nf.format(m.total)} Songs geprüft – der Rest wird im Hintergrund nachgetragen (etwa 4 pro Minute).`
+    : "";
+  if (snapOffset === 0) loadSnapshot(); // laufende Woche mit aktualisieren
 }
+
+let snapOffset = 0;
+let snapRequest = 0;
+async function loadSnapshot() {
+  const id = ++snapRequest;
+  try {
+    const w = await api(`/api/spotify-week?offset=${snapOffset}`);
+    if (id !== snapRequest) return; // inzwischen weitergeblättert
+    $("snap-label").textContent = `KW ${w.week} · ${w.from} – ${w.to}${w.running ? " (läuft)" : ""}`;
+    $("snap-next").disabled = w.offset >= 0;
+    kpiTiles($("snap-kpis"), [
+      { label: "Hörzeit", value: durationShort(w.seconds), detail: `${nf.format(Math.floor(w.seconds / 60))} Minuten` },
+      { label: "Songs", value: nf.format(w.trackCount) },
+      { label: "Künstler", value: nf.format(w.artistCount) },
+      ageTile(w.profile, snapshot?.spotify?.reminiscenceAge ?? 16),
+    ]);
+    const none = "In dieser Woche nichts gehört.";
+    renderBars($("snap-tracks"), spotifyTracks(w.tracks), none);
+    renderBars($("snap-artists"), spotifyArtists(w.artists), none);
+    renderBars($("snap-genres"), spotifyGenres(w.profile.genres), w.seconds > 0 ? "Noch keine Genre-Daten." : none);
+  } catch (e) {
+    if (id === snapRequest) $("snap-label").textContent = `Fehler: ${e.message}`;
+  }
+}
+$("snap-prev").addEventListener("click", () => { snapOffset = Math.max(snapOffset - 1, -520); loadSnapshot(); });
+$("snap-next").addEventListener("click", () => { snapOffset = Math.min(snapOffset + 1, 0); loadSnapshot(); });
 
 function renderStatus(s, nowPlaying) {
   const pill = $("status-pill");

@@ -106,11 +106,34 @@ public sealed class WeeklyReportService
         AppendBars(html, "Kategorien", categories.Select(c => (c.Name, c.Seconds, c.ColorLight)));
         AppendBars(html, "Top-Anwendungen", apps.Select(a => (a.Name, a.Seconds, "#2a78d6")));
         if (tracks.Count > 0)
-            AppendBars(html, "Meistgehörte Songs", tracks.Select(t => ($"{t.TrackName} – {t.ArtistName}", t.Seconds, "#1baf7a")));
+            AppendMusic(html, from, to, tracks);
 
         html.Append("</body></html>");
         File.WriteAllText(path, html.ToString());
         return path;
+    }
+
+    /// <summary>Musik-Teil: Hörzeit, Hör-Alter, Top-Songs, -Künstler und -Genres.</summary>
+    private void AppendMusic(StringBuilder html, DateOnly from, DateOnly to, List<SpotifyTrackEntry> tracks)
+    {
+        var stats = _statistics.GetSpotifyStats(from, to);
+        var profile = _statistics.GetMusicProfile(from, to);
+        var age = profile.ListeningAge is { } a ? $"{a} Jahre" : "–";
+        var ageHint = profile.MedianReleaseYear is { } y ? $"Hör-Alter (Median {y})" : "Hör-Alter";
+        if (profile.ListeningAge is not null && profile.DatedShare < MusicProfileCalculator.ProvisionalShare)
+            ageHint += $" – vorläufig, {MusicProfileCalculator.ShareText(profile.DatedShare)} datiert";
+
+        html.Append($"""
+            <h2>Musik</h2>
+            <div class="kpis">
+              <div class="kpi"><b>{Formatting.DurationShort(stats.TotalSeconds)}</b><span>Hörzeit · {Formatting.Number(stats.TrackCount)} Songs</span></div>
+              <div class="kpi"><b>{Formatting.Number(stats.ArtistCount)}</b><span>Künstler</span></div>
+              <div class="kpi"><b>{age}</b><span>{WebUtility.HtmlEncode(ageHint)}</span></div>
+            </div>
+            """);
+        AppendBars(html, "Meistgehörte Songs", tracks.Select(t => ($"{t.TrackName} – {t.ArtistName}", t.Seconds, "#7c5cff")));
+        AppendBars(html, "Top-Künstler", _statistics.GetTopArtists(from, to, 5).Select(x => (x.Name, x.Seconds, "#9c9ca8")));
+        AppendBars(html, "Top-Genres", profile.Genres.Take(5).Select(g => (Formatting.GenreName(g.Name), g.Seconds, "#0d9488")));
     }
 
     /// <summary>CSS braucht einen Dezimalpunkt - nicht das deutsche Komma der aktuellen Kultur.</summary>
