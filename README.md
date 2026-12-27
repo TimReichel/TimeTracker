@@ -1,117 +1,123 @@
 # TimeTracker
 
-Eine WPF-Tray-App für Windows, die im Hintergrund läuft und trackt, wie du deine Zeit am PC
-verbringst — pro Anwendung, pro Kategorie, mit einem eigenen Browser-Dashboard, Fokus-Timer,
-optionalem Spotify-Song-Tracking und mehr.
+A WPF tray app for Windows that runs in the background and tracks how you spend your time at the
+PC — per application, per category, with its own browser dashboard, focus timer, optional Spotify
+song tracking and more.
 
 ## Features
 
-- **Zeiterfassung** pro aktivem Fenster/Prozess (inkl. Fenstertitel-Aufschlüsselung, z. B. Browser-Tabs)
-- **Kategorien**: eingebaute Zuordnung (Entwicklung, Browser, Kommunikation, Büro, System,
-  Unterhaltung, Sonstiges) + eigene Overrides + Fenstertitel-Regeln, die Vorrang haben
-- **Tageslimits** je Kategorie mit Tray-Benachrichtigung bei Überschreitung
-- **Tagesziele** (Mindestzeit je Kategorie, z. B. „mind. 1 Std. Lernen“) mit Benachrichtigung
-  und eigener Serie
-- **Zeitleiste**: der Tag als Gantt-Spur (wann lief was, wo waren Pausen), in der App und im
-  Dashboard; wird seit Version 2.1 aufgezeichnet
-- **Abwesenheit nachtragen**: nach längerer Inaktivität (Standard 15 Min.) fragt ein kleines
-  Fenster, was in der Zeit war (Meeting, Telefonat, Offline-Arbeit, Lernen) – inaktive Blöcke
-  lassen sich auch später in der Zeitleiste zuordnen
-- **Meeting-Erkennung**: benutzt Teams/Zoom/Webex & Co. gerade das Mikrofon (Windows-
-  Datenschutzprotokoll, dieselbe Quelle wie das Mikrofon-Symbol), zählt die Zeit als Meeting –
-  auch im Hintergrund oder beim reinen Zuhören. Discord ist bewusst nicht voreingestellt
-  (Voice-Chat beim Spielen), lässt sich aber eintragen
-- **Projekte**: Regeln auf Fenstertitel/Anwendungsname (z. B. Repo-Name im VS-Code-Titel),
-  Auswertung je Projekt und Stunden-Export als CSV je Tag (Dezimalstunden)
-- **Ablenkungs-Hinweis** im Fokus-Timer: einmal pro Anwendung und Session, wenn eine App aus
-  einer ablenkenden Kategorie (Standard: Unterhaltung) nach vorne kommt
-- **Rückblick** („Wrapped“) je Monat oder Jahr im Browser: Top-App, stärkster Tag,
-  produktivste Stunde, längste Serie, Soundtrack, Tastenanschläge, Projekte
-- **Idle-Erkennung** (konfigurierbarer Schwellwert), Inaktivzeit wird separat erfasst
-- **Fokus-Timer** (Pomodoro-artig), auch per globalem Hotkey (Strg+Alt+F)
-- **Aktivitätsnachweis**: Mausklicks, Tastenanschläge (nur Anzahl, kein Keylogging), grob
-  geschätzte Mausdistanz
-- **Spotify-Song-Tracking** (optional, siehe unten): welche Songs/Künstler wie lange gehört wurden,
-  unabhängig davon ob Spotify gerade das aktive Fenster ist
-- **Browser-Dashboard** (`localhost:51234`, tokengeschützt): Retro-Synthwave-Optik mit
-  umschaltbarem klassischem Theme, Kategorien-Donut, 13-Wochen-Heatmap, freier Zeitraum,
-  Achievements, Wochenvergleich, Export als PDF (Browser-Druckdialog)
-- **Automatische Backups** (wöchentlich, plus optional zusätzlich nach OneDrive, falls vorhanden)
-- **Wochenberichte** als eigenständige HTML-Datei, automatisch oder manuell über das Tray-Menü
-- **Autostart** mit Windows (mit Warnung, falls aus einem Build-Ordner statt einer Veröffentlichung
-  gestartet)
+- **Time tracking** per active window/process (including a window-title breakdown, e.g. browser tabs)
+- **Categories**: built-in mapping (Development, Browser, Communication, Office, System,
+  Entertainment, Other) + your own overrides + window-title rules that take precedence
+- **Daily limits** per category with a tray notification when exceeded
+- **Daily goals** (minimum time per category, e.g. "at least 1 h Learning") with a notification
+  and their own streak
+- **Timeline**: the day as a Gantt lane (what ran when, where the breaks were), in the app and in
+  the dashboard; recorded since version 2.1
+- **Log time away**: after a longer idle period (default 15 min) a small window asks what you
+  were doing (meeting, phone call, offline work, learning) – idle blocks can also be assigned
+  later in the timeline
+- **Meeting detection**: if Teams/Zoom/Webex & co. are using the microphone (Windows privacy
+  log, the same source as the microphone icon), the time counts as a meeting – even in the
+  background or when only listening. Discord is deliberately not preset (voice chat while
+  gaming), but can be added
+- **Projects**: rules on window title/application name (e.g. the repo name in the VS Code title),
+  per-project analysis and an hours export as CSV per day (decimal hours)
+- **Distraction hint** in the focus timer: once per application and session, when an app from a
+  distracting category (default: Entertainment) comes to the front
+- **Review** ("Wrapped") per month or year in the browser: top app, strongest day, most
+  productive hour, longest streak, soundtrack, keystrokes, projects
+- **Idle detection** (configurable threshold), idle time is recorded separately
+- **Focus timer** (Pomodoro-style), also via a global hotkey (Ctrl+Alt+F)
+- **Activity proof**: mouse clicks, keystrokes (count only, no keylogging), roughly estimated
+  mouse distance
+- **Spotify song tracking** (optional, see below): which songs/artists were listened to for how
+  long, regardless of whether Spotify is the active window; listening age, top genres, decades
+  and a weekly snapshot
+- **Browser dashboard** (`localhost:51234`, token-protected): retro synthwave look with a
+  switchable classic theme, category donut, 13-week heatmap, custom date range, achievements,
+  week comparison, export as PDF (browser print dialog)
+- **Automatic backups** (weekly, plus optionally to OneDrive if present)
+- **Weekly reports** as a standalone HTML file, automatically or manually via the tray menu
+- **Autostart** with Windows (with a warning if started from a build folder instead of a
+  published version)
 
-## Installation (ohne selbst zu kompilieren)
+## Installation (without compiling yourself)
 
-1. Unter [Releases](https://github.com/TimReichel/TimeTracker/releases/latest) die Datei
-   `TimeTracker-<Version>-win-x64.zip` herunterladen und entpacken – am besten in einen festen
-   Ordner (z. B. `%LOCALAPPDATA%\TimeTracker`), weil der Autostart auf genau diese Datei zeigt.
-2. `TimeTracker.exe` starten. Eine .NET-Installation ist nicht nötig.
-3. Die .exe ist nicht signiert: Windows SmartScreen meldet beim ersten Start „Der Computer wurde
-   durch Windows geschützt“ → **Weitere Informationen** → **Trotzdem ausführen**.
+1. Download `TimeTracker-<version>-win-x64.zip` from
+   [Releases](https://github.com/TimReichel/TimeTracker/releases/latest) and extract it –
+   ideally into a fixed folder (e.g. `%LOCALAPPDATA%\TimeTracker`), because autostart points to
+   exactly this file.
+2. Start `TimeTracker.exe`. No .NET installation is required.
+3. The .exe is not signed: on first start Windows SmartScreen shows "Windows protected your PC"
+   → **More info** → **Run anyway**.
 
-Die App läuft danach im Infobereich der Taskleiste (Tray). Daten bleiben lokal unter
+The app then runs in the notification area of the taskbar (tray). Data stays local under
 `%APPDATA%\TimeTracker`.
 
 ## Build & Run
 
-Voraussetzung: .NET 10 SDK, Windows (WPF).
+Requirements: .NET 10 SDK, Windows (WPF).
 
 ```powershell
 dotnet build TimeTracker.sln
 dotnet test TimeTracker.sln
 ```
 
-Die App direkt starten:
+Start the app directly:
 
 ```powershell
 dotnet run --project TimeTracker
 ```
 
-Für eine eigenständige, veröffentlichte Version (empfohlen für Autostart, da unabhängig vom
-Build-Ordner):
+For a standalone, published version (recommended for autostart, as it is independent of the
+build folder):
 
 ```powershell
 dotnet publish TimeTracker -c Release -p:PublishProfile=win-x64
 ```
 
-Ergebnis landet in `TimeTracker\bin\Release\net10.0-windows\win-x64\publish\TimeTracker.exe`.
+The result ends up in `TimeTracker\bin\Release\net10.0-windows\win-x64\publish\TimeTracker.exe`.
 
-## Projektstruktur
+## Project structure
 
 ```
-TimeTracker/            App (WPF, Tray-Icon, kein Hauptfenster beim Start)
-  Services/              Tracking, Datenbank, Dashboard-Server, Spotify, Backups, ...
-TimeTracker.Tests/       xUnit-Tests
+TimeTracker/            App (WPF, tray icon, no main window at startup)
+  Core/                  Models, category mapping, aggregation, formatting
+  Data/                  SQLite database
+  Services/              Tracking, settings, Spotify, backups, reports, ...
+  Dashboard/             Local web dashboard (HttpListener + wwwroot)
+  UI/                    Main window, pages and view models
+TimeTracker.Tests/       xUnit tests
 ```
 
-Keine sichtbaren Fenster beim Start — alles läuft über das Tray-Icon (Rechtsklick für das Menü,
-Linksklick öffnet den Report).
+No visible windows at startup — everything runs through the tray icon (right-click for the menu,
+left-click opens the report).
 
-## Spotify-Song-Tracking einrichten (optional)
+## Setting up Spotify song tracking (optional)
 
-1. Kostenlos eine App auf [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard)
-   anlegen. Als Redirect-URI **exakt** eintragen:
+1. Create a free app at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard).
+   Enter **exactly** this redirect URI:
    ```
    http://127.0.0.1:51235/spotify-callback
    ```
-2. Die resultierende Client-ID in TimeTracker unter **Einstellungen → Spotify-Song-Tracking** eintragen.
-3. Tray-Menü → **Spotify verbinden …** — einmaliger Login im Browser, danach läuft's automatisch.
+2. Enter the resulting client ID in TimeTracker under **Settings → Spotify**.
+3. Click **Connect** — a one-time login in the browser, after that it runs automatically.
 
-Login läuft über OAuth 2.0 Authorization Code + PKCE — es wird kein Client-Secret benötigt oder
-gespeichert. Angefragter Zugriff ist auf "aktuell abgespielter Song lesen" beschränkt (keine
-Wiedergabesteuerung, keine Playlists).
+Login uses OAuth 2.0 Authorization Code + PKCE — no client secret is needed or stored. The
+requested access is limited to "read the currently playing song" (no playback control, no
+playlists).
 
-## Datenschutz-Hinweise
+## Privacy notes
 
-- Alle Daten bleiben lokal (`%APPDATA%\TimeTracker\`), es gibt keine Cloud-Anbindung außer dem
-  optionalen OneDrive-Backup (kopiert nur in einen bereits vorhandenen, lokal synchronisierten
-  OneDrive-Ordner) und dem optionalen Spotify-API-Zugriff.
-- Der Aktivitätsnachweis (Mausklicks/Tastenanschläge) protokolliert **nur Zähler**, niemals welche
-  Taste gedrückt oder wohin geklickt wurde — kein Keylogging.
-- Das Browser-Dashboard läuft nur auf `localhost` und verlangt ein pro Programmstart zufällig
-  generiertes Token in der URL.
+- All data stays local (`%APPDATA%\TimeTracker\`); there is no cloud connection except the
+  optional OneDrive backup (only copies into an existing, locally synced OneDrive folder) and the
+  optional Spotify API access.
+- Activity proof (mouse clicks/keystrokes) records **counters only**, never which key was pressed
+  or where you clicked — no keylogging.
+- The browser dashboard only runs on `localhost` and requires a token in the URL that is randomly
+  generated on every program start.
 
-## Lizenz
+## License
 
 [MIT](LICENSE)

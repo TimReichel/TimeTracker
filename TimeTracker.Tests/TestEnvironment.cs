@@ -6,8 +6,8 @@ using TimeTracker.Services;
 namespace TimeTracker.Tests;
 
 /// <summary>
-/// Frisches, isoliertes Datenverzeichnis pro Test (Datenbank, Einstellungen, Berichte) - Tests
-/// fassen nie die echten Daten unter %APPDATA%\TimeTracker an.
+/// Fresh, isolated data directory per test (database, settings, reports) - tests
+/// never touch the real data under %APPDATA%\TimeTracker.
 /// </summary>
 public sealed class TestEnvironment : IDisposable
 {
@@ -29,13 +29,13 @@ public sealed class TestEnvironment : IDisposable
 
     public void Dispose()
     {
-        // Microsoft.Data.Sqlite poolt Connections - erst freigeben, sonst ist die Datei noch gesperrt.
+        // Microsoft.Data.Sqlite pools connections - release them first, otherwise the file is still locked.
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        try { Directory.Delete(Paths.Root, recursive: true); } catch (IOException) { /* Temp-Ordner, nur Kosmetik */ }
+        try { Directory.Delete(Paths.Root, recursive: true); } catch (IOException) { /* temp folder, cosmetic only */ }
     }
 }
 
-/// <summary>Uhr mit festem Datum (12:00 Ortszeit), damit datumsabhängige Auswertungen reproduzierbar sind.</summary>
+/// <summary>Clock with a fixed date (12:00 local time) so date-dependent analyses are reproducible.</summary>
 public sealed class FixedTimeProvider(DateOnly today) : TimeProvider
 {
     public DateOnly Today { get; set; } = today;

@@ -1,11 +1,11 @@
 namespace TimeTracker.Core;
 
 /// <summary>
-/// Feste Farbzuordnung je Kategorie - gemeinsam für WPF-Oberfläche und Browser-Dashboard, damit
-/// "Entwicklung" überall dieselbe Farbe hat. Werte aus der validierten Dataviz-Referenzpalette
-/// (Farbfehlsichtigkeits-Check bestanden, hell und dunkel). Farbe folgt der Kategorie, nie dem Rang:
-/// eigene Kategorien bekommen die freien Slots 7/8 in alphabetischer Reihenfolge, alles darüber
-/// hinaus und "Sonstiges" neutrales Grau, "Inaktiv" ein helleres Grau.
+/// Fixed colour per category - shared by the WPF UI and the browser dashboard so that
+/// "Development" has the same colour everywhere. Values from the validated dataviz reference palette
+/// (colour-vision-deficiency check passed, light and dark). Colour follows the category, never the rank:
+/// custom categories get the free slots 7/8 in alphabetical order, anything beyond that
+/// and "Other" neutral grey, "Idle" a lighter grey.
 /// </summary>
 public static class CategoryPalette
 {
@@ -13,14 +13,14 @@ public static class CategoryPalette
 
     private static readonly Swatch[] Slots =
     [
-        new("#2a78d6", "#3987e5"), // 1 blau
+        new("#2a78d6", "#3987e5"), // 1 blue
         new("#eb6834", "#d95926"), // 2 orange
         new("#1baf7a", "#199e70"), // 3 aqua
-        new("#eda100", "#c98500"), // 4 gelb
+        new("#eda100", "#c98500"), // 4 yellow
         new("#e87ba4", "#d55181"), // 5 magenta
-        new("#008300", "#008300"), // 6 grün
-        new("#4a3aa7", "#9085e9"), // 7 violett
-        new("#e34948", "#e66767"), // 8 rot
+        new("#008300", "#008300"), // 6 green
+        new("#4a3aa7", "#9085e9"), // 7 violet
+        new("#e34948", "#e66767"), // 8 red
     ];
 
     public static readonly Swatch Other = new("#898781", "#8f8d86");
@@ -28,15 +28,15 @@ public static class CategoryPalette
 
     private static readonly Dictionary<string, int> BuiltIn = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Entwicklung"] = 0,
+        ["Development"] = 0,
         ["Browser"] = 1,
-        ["Kommunikation"] = 2,
-        ["Büro"] = 3,
-        ["Unterhaltung"] = 4,
+        ["Communication"] = 2,
+        ["Office"] = 3,
+        ["Entertainment"] = 4,
         ["System"] = 5,
     };
 
-    /// <param name="customCategories">Alle vom Nutzer frei vergebenen Kategorienamen (Reihenfolge egal).</param>
+    /// <param name="customCategories">All category names freely assigned by the user (order irrelevant).</param>
     public static Swatch For(string category, IEnumerable<string>? customCategories = null)
     {
         if (category == CategoryMapper.IdleCategory)

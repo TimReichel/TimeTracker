@@ -1,7 +1,7 @@
-/* TimeTracker-Dashboard im Design "Command Center" (wie Hub und LinuxMGMT): dunkler Grund mit
-   Punktraster und violettem Lichtschein, Karten als Glas mit heller Kante, Pillenformen, große
-   tabellarische Zahlen. Violett = Marke/aktive Zustände, Lime = genau eine Hauptaktion bzw. "heute".
-   Hell ist daraus abgeleitet. Kategorien bekommen ihre Farbe weiter vom Server (identisch zur WPF-Oberfläche). */
+/* TimeTracker dashboard in the "Command Center" design (like Hub and LinuxMGMT): dark background with
+   a dot grid and violet glow, cards as glass with a light edge, pill shapes, large
+   tabular numbers. Violet = brand/active states, lime = exactly one main action or "today".
+   Light is derived from it. Categories still get their colour from the server (identical to the WPF UI). */
 
 @font-face {
   font-family: "Geist";
@@ -61,7 +61,7 @@
   --mono: "Geist Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
 }
 
-/* Dunkel: per System (auto) oder ausdrücklich gewählt. */
+/* Dark: via the system (auto) or chosen explicitly. */
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
@@ -140,7 +140,7 @@
   --on-ink: #08080b;
 }
 
-/* Retro: das alte Synthwave-Dashboard als Option - Neon-Chrome, Terminal-Schrift, Scanlines. */
+/* Retro: the old synthwave dashboard as an option - neon chrome, terminal font, scanlines. */
 :root[data-theme="retro"] {
   --page: #0b0617;
   --surface: #150d2b;
@@ -178,7 +178,7 @@
 :root[data-theme="retro"] h2 { text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; }
 :root[data-theme="retro"] h2::before { content: "// "; color: #ff3cac; }
 
-/* ------------------------------------------------------------------ Grundlayout */
+/* ------------------------------------------------------------------ Base layout */
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -194,7 +194,7 @@ body {
   letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
 }
-/* Ein Lichtschein oben, hinter allem - in Hell kaum sichtbar. */
+/* A glow at the top, behind everything - barely visible in light mode. */
 body::before {
   content: "";
   position: fixed;
@@ -234,7 +234,7 @@ main {
   padding: 28px 24px 48px;
 }
 
-/* ------------------------------------------------------------------ Schwebende Glasleiste */
+/* ------------------------------------------------------------------ Floating glass bar */
 
 .topbar {
   position: sticky;
@@ -292,7 +292,7 @@ main {
 .pill.music span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .pill.meeting span:first-child { color: var(--critical); font-size: 10px; }
 
-/* Buttons: Pillen. */
+/* Buttons: pills. */
 a.button { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .button, select, input[type="date"] {
   font: inherit;
@@ -313,7 +313,7 @@ input[type="date"] { font-weight: 500; border-radius: 14px; }
 .button { cursor: pointer; }
 .button:hover, select:hover { border-color: var(--axis); }
 .button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-/* Lime - die eine Hauptaktion der Seite */
+/* Lime - the one main action of the page */
 .button.accent, #review-link {
   background: var(--lime);
   border-color: transparent;
@@ -332,7 +332,7 @@ input[type="date"] { font-weight: 500; border-radius: 14px; }
   background: color-mix(in srgb, var(--critical) 10%, var(--surface-solid));
 }
 
-/* ------------------------------------------------------------------ Karten & Raster */
+/* ------------------------------------------------------------------ Cards & grid */
 
 .card {
   background: var(--surface);
@@ -367,7 +367,7 @@ input[type="date"] { font-weight: 500; border-radius: 14px; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* ------------------------------------------------------------------ Kennzahlen */
+/* ------------------------------------------------------------------ Key figures */
 
 .kpis { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
 @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -404,7 +404,7 @@ input[type="date"] { font-weight: 500; border-radius: 14px; }
 .kpis > .kpi:nth-child(3) { animation-delay: 80ms; }
 .kpis > .kpi:nth-child(4) { animation-delay: 120ms; }
 
-/* Die erste Kachel als violette Hauptfläche (wie "Zu tun" in LinuxMGMT). */
+/* The first tile as the violet main tile (like "To do" in LinuxMGMT). */
 .kpi.hero {
   border: 0;
   background: var(--brand);
@@ -445,7 +445,7 @@ input[type="date"] { font-weight: 500; border-radius: 14px; }
   text-overflow: ellipsis;
 }
 
-/* ------------------------------------------------------------------ Balkenlisten */
+/* ------------------------------------------------------------------ Bar lists */
 
 .bars { display: grid; gap: 2px; }
 .bar-row {
@@ -487,7 +487,7 @@ input[type="date"] { font-weight: 500; border-radius: 14px; }
 .swatch.idle { background: var(--idle); }
 .legend-inline { font-size: 12px; color: var(--text-2); white-space: nowrap; }
 
-/* ------------------------------------------------------------------ Säulen */
+/* ------------------------------------------------------------------ Columns */
 
 .columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; height: 210px; align-items: end; }
 .columns.short { height: 120px; }
@@ -500,7 +500,7 @@ input[type="date"] { font-weight: 500; border-radius: 14px; }
 .column .seg.secondary { background: var(--idle); }
 .column .seg.tertiary { background: var(--series-3); }
 .column label { text-align: center; font: 500 11px var(--mono); color: var(--text-2); margin-top: 8px; pointer-events: none; }
-/* "Heute" bekommt die Lime-Markierung */
+/* "Today" gets the lime marker */
 .column.today label { color: var(--text); font-weight: 700; }
 .column.today label::after { content: ""; display: block; width: 14px; height: 3px; margin: 3px auto 0; border-radius: 2px; background: var(--lime); }
 .column:hover .seg { filter: brightness(1.1); }
@@ -528,7 +528,7 @@ input[type="date"] { font-weight: 500; border-radius: 14px; }
   white-space: nowrap;
 }
 
-/* ------------------------------------------------------------------ Zeitleiste */
+/* ------------------------------------------------------------------ Timeline */
 
 .timeline { position: relative; height: 44px; border-radius: 14px; background: var(--track); overflow: hidden; }
 .timeline .block { position: absolute; top: 0; bottom: 0; min-width: 2px; }
@@ -552,7 +552,7 @@ input[type="date"] { font-weight: 500; border-radius: 14px; }
 #heat-legend .heat { display: inline-block; width: 11px; height: 11px; margin-left: 3px; vertical-align: -1px; }
 #heat-summary { margin: 10px 0 0; }
 
-/* ------------------------------------------------------------------ Sonstiges */
+/* ------------------------------------------------------------------ Misc */
 
 .range-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .range-form .button { background: var(--ink); color: var(--on-ink); border-color: transparent; }

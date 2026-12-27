@@ -5,9 +5,9 @@ using TimeTracker.Data;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Automatisches wöchentliches Datenbank-Backup nach %APPDATA%\TimeTracker\Backups (die letzten 8
-/// werden behalten) plus eine Kopie in den OneDrive-Ordner, falls vorhanden - Cloud-Backup ohne
-/// eigene Cloud-Anbindung, über den ohnehin synchronisierten lokalen Ordner.
+/// Automatic weekly database backup to %APPDATA%\TimeTracker\Backups (the last 8
+/// are kept) plus a copy in the OneDrive folder, if present - a cloud backup without
+/// its own cloud integration, via the local folder that is synced anyway.
 /// </summary>
 public sealed class BackupService
 {
@@ -26,7 +26,7 @@ public sealed class BackupService
 
     public string BackupFolder => _paths.Backups;
 
-    /// <summary>Beim Start aufgerufen; ein Fehlschlag ist unkritisch und darf den Start nicht stören.</summary>
+    /// <summary>Called on startup; a failure is not critical and must not disturb the startup.</summary>
     public void RunIfDue()
     {
         var today = DateOnly.FromDateTime(DateTime.Now);
@@ -43,11 +43,11 @@ public sealed class BackupService
         }
         catch
         {
-            // Komfort-Feature, kein Muss.
+            // Convenience feature, not a must.
         }
     }
 
-    /// <summary>Manuelles Backup an einen frei gewählten Ort (wirft bei Fehlern).</summary>
+    /// <summary>Manual backup to a freely chosen location (throws on errors).</summary>
     public void BackupTo(string path) => _database.BackupTo(path);
 
     private static void CopyToOneDrive(string backupPath)
@@ -64,7 +64,7 @@ public sealed class BackupService
         }
         catch
         {
-            // z. B. Ordner gerade von OneDrive gesperrt - unkritisch.
+            // e.g. folder currently locked by OneDrive - not critical.
         }
     }
 
@@ -72,7 +72,7 @@ public sealed class BackupService
     {
         foreach (var old in Directory.GetFiles(_paths.Backups, "usage-*.db").OrderDescending().Skip(KeepAutomaticBackups))
         {
-            try { File.Delete(old); } catch { /* nicht kritisch */ }
+            try { File.Delete(old); } catch { /* not critical */ }
         }
     }
 }

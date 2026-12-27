@@ -10,7 +10,7 @@ public sealed class TimelineBuilderTests
         new(id, Day.Add(TimeSpan.Parse(start)), Day.Add(TimeSpan.Parse(end)), process, title);
 
     private static string CategoryOf(string process, string? title) =>
-        title?.Contains("YouTube") == true ? "Unterhaltung" : CategoryMapper.GetCategory(process);
+        title?.Contains("YouTube") == true ? "Entertainment" : CategoryMapper.GetCategory(process);
 
     [Fact]
     public void Build_MergesSameProcessAcrossTitleChangesAndSmallGaps()
@@ -18,15 +18,15 @@ public sealed class TimelineBuilderTests
         var blocks = TimelineBuilder.Build(
         [
             S(1, "09:00:00", "09:10:00", "Code", "a.cs"),
-            S(2, "09:10:30", "09:30:00", "Code", "b.cs"), // 30 s Lücke -> gleicher Block
+            S(2, "09:10:30", "09:30:00", "Code", "b.cs"), // 30 s gap -> same block
             S(3, "09:30:00", "09:31:00", "Code", "b.cs"),
         ], CategoryOf);
 
         var block = Assert.Single(blocks);
         Assert.Equal(Day.AddHours(9), block.Start);
         Assert.Equal(Day.AddHours(9).AddMinutes(31), block.End);
-        Assert.Equal(30 * 60 + 30, block.Seconds); // Summe der Abschnitte, die 30-s-Lücke zählt nicht
-        Assert.Equal("b.cs", block.Title);          // Titel mit der meisten Zeit
+        Assert.Equal(30 * 60 + 30, block.Seconds); // sum of the spans, the 30 s gap does not count
+        Assert.Equal("b.cs", block.Title);          // title with the most time
     }
 
     [Fact]
@@ -35,12 +35,12 @@ public sealed class TimelineBuilderTests
         var blocks = TimelineBuilder.Build(
         [
             S(1, "09:00:00", "09:10:00", "chrome", "Doku"),
-            S(2, "09:10:00", "09:20:00", "chrome", "YouTube – Katzen"), // Titel-Regel -> andere Kategorie
+            S(2, "09:10:00", "09:20:00", "chrome", "YouTube – Cats"), // title rule -> different category
             S(3, "09:20:00", "09:30:00", "Code"),
-            S(4, "09:35:00", "09:40:00", "Code"),                       // 5 Min. Lücke
+            S(4, "09:35:00", "09:40:00", "Code"),                       // 5 min gap
         ], CategoryOf);
 
-        Assert.Equal(["Browser", "Unterhaltung", "Entwicklung", "Entwicklung"], blocks.Select(b => b.Category));
+        Assert.Equal(["Browser", "Entertainment", "Development", "Development"], blocks.Select(b => b.Category));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class TimelineBuilderTests
         [
             S(2, "10:00:00", "10:20:00", CategoryMapper.IdleProcessName),
             S(1, "09:00:00", "10:00:00", "Code"),
-        ], (p, _) => p == CategoryMapper.IdleProcessName ? CategoryMapper.IdleCategory : "Entwicklung");
+        ], (p, _) => p == CategoryMapper.IdleProcessName ? CategoryMapper.IdleCategory : "Development");
 
         Assert.Equal(2, blocks.Count);
         Assert.False(blocks[0].IsIdle);
@@ -86,7 +86,7 @@ public sealed class ProjectAggregatorTests
     {
         ["LinuxMGMT"] = "LinuxMGMT",
         ["LinuxMGMT-agent"] = "Agent",
-        ["EXCEL"] = "Buchhaltung",
+        ["EXCEL"] = "Accounting",
     };
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class ProjectAggregatorTests
     {
         Assert.Equal("LinuxMGMT", ProjectAggregator.Match("Code", "main.py - LinuxMGMT - VS Code", Rules));
         Assert.Equal("Agent", ProjectAggregator.Match("Code", "x.py - linuxmgmt-agent", Rules));
-        Assert.Equal("Buchhaltung", ProjectAggregator.Match("EXCEL", null, Rules));
+        Assert.Equal("Accounting", ProjectAggregator.Match("EXCEL", null, Rules));
         Assert.Null(ProjectAggregator.Match("chrome", "Nachrichten", Rules));
     }
 
@@ -107,8 +107,8 @@ public sealed class ProjectAggregatorTests
             Rules);
 
         Assert.Equal(750, projects.Single(p => p.Name == "LinuxMGMT").Seconds);
-        Assert.Equal(300, projects.Single(p => p.Name == "Buchhaltung").Seconds);
-        // 300 s Code ohne Titel + 150 s chrome ohne Treffer
+        Assert.Equal(300, projects.Single(p => p.Name == "Accounting").Seconds);
+        // 300 s Code without title + 150 s chrome without a match
         Assert.Equal(450, projects.Single(p => p.Name == ProjectAggregator.Unassigned).Seconds);
         Assert.Equal(ProjectAggregator.Unassigned, projects[^1].Name);
         Assert.Equal(1500, projects.Sum(p => p.Seconds));
@@ -133,13 +133,13 @@ public sealed class AwayTrackerTests
     {
         var tracker = new AwayTracker();
         for (var i = 1; i <= 12; i++)
-            tracker.AddIdle(Noon.AddSeconds(5 * i), 5); // 1 Minute
+            tracker.AddIdle(Noon.AddSeconds(5 * i), 5); // 1 minute
 
         Assert.Null(tracker.End(TimeSpan.FromMinutes(2)));
         Assert.False(tracker.IsAway);
 
         for (var i = 1; i <= 36; i++)
-            tracker.AddIdle(Noon.AddSeconds(5 * i), 5); // 3 Minuten
+            tracker.AddIdle(Noon.AddSeconds(5 * i), 5); // 3 minutes
         var period = tracker.End(TimeSpan.FromMinutes(2));
 
         Assert.NotNull(period);
@@ -186,19 +186,19 @@ public sealed class AwayTrackerTests
 public sealed class GoalStreakTests
 {
     private static readonly DateOnly Today = new(2026, 9, 25);
-    private static readonly Dictionary<string, int> Goals = new() { ["Büro"] = 60 };
+    private static readonly Dictionary<string, int> Goals = new() { ["Office"] = 60 };
 
-    private static Dictionary<string, long> Used(long seconds) => new(StringComparer.OrdinalIgnoreCase) { ["Büro"] = seconds };
+    private static Dictionary<string, long> Used(long seconds) => new(StringComparer.OrdinalIgnoreCase) { ["Office"] = seconds };
 
     [Fact]
     public void ComputeGoals_CountsTodayOnlyOnceMet()
     {
         var days = new Dictionary<DateOnly, Dictionary<string, long>>
         {
-            [Today] = Used(1800),               // noch nicht erreicht - bricht nicht
+            [Today] = Used(1800),               // not reached yet - does not break
             [Today.AddDays(-1)] = Used(3600),
             [Today.AddDays(-2)] = Used(4000),
-            [Today.AddDays(-3)] = Used(100),    // verfehlt
+            [Today.AddDays(-3)] = Used(100),    // missed
             [Today.AddDays(-4)] = Used(9999),
         };
         Assert.Equal(2, StreakCalculator.ComputeGoals(days, Goals, Today));
@@ -213,8 +213,8 @@ public sealed class GoalStreakTests
         var days = new Dictionary<DateOnly, Dictionary<string, long>>
         {
             [Today.AddDays(-1)] = Used(3600),
-            [Today.AddDays(-3)] = Used(3600), // -2 ohne Daten (Wochenende) wird übersprungen
-            [Today.AddDays(-8)] = Used(3600), // nach 3+ leeren Tagen: Suche beendet
+            [Today.AddDays(-3)] = Used(3600), // -2 without data (weekend) is skipped
+            [Today.AddDays(-8)] = Used(3600), // after 3+ empty days: search ends
         };
 
         Assert.Equal(2, StreakCalculator.ComputeGoals(days, Goals, Today));
@@ -224,6 +224,6 @@ public sealed class GoalStreakTests
     public void ComputeGoals_WithoutGoalsIsZero()
     {
         Assert.Equal(0, StreakCalculator.ComputeGoals(new Dictionary<DateOnly, Dictionary<string, long>> { [Today] = Used(1) },
-            new Dictionary<string, int> { ["Büro"] = 0 }, Today));
+            new Dictionary<string, int> { ["Office"] = 0 }, Today));
     }
 }

@@ -8,7 +8,7 @@ using Wpf.Ui.Controls;
 
 namespace TimeTracker.UI.ViewModels;
 
-/// <summary>Gehörte Musik (Spotify-Web-API): letzte 7 Tage und seit dem letzten Spotify Wrapped.</summary>
+/// <summary>Music listened to (Spotify Web API): last 7 days and since the latest Spotify Wrapped.</summary>
 public sealed partial class SpotifyViewModel : PageViewModel
 {
     private readonly StatisticsService _stats;
@@ -31,7 +31,7 @@ public sealed partial class SpotifyViewModel : PageViewModel
         _tracking.NowPlayingChanged += UpdateNowPlaying;
     }
 
-    public override string Title => "Musik";
+    public override string Title => "Music";
     public override SymbolRegular Icon => SymbolRegular.MusicNote224;
     public override AppPage Page => AppPage.Spotify;
 
@@ -51,7 +51,7 @@ public sealed partial class SpotifyViewModel : PageViewModel
     [ObservableProperty] private bool _hasData;
     [ObservableProperty] private string _metaInfo = "";
 
-    // Wochen-Snapshot (Montag-Sonntag), 0 = diese Woche
+    // Weekly snapshot (Monday-Sunday), 0 = this week
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(NextWeekCommand))] private int _snapshotOffset;
     [ObservableProperty] private string _snapshotLabel = "";
     [ObservableProperty] private IReadOnlyList<KpiTile> _snapshotKpis = [];
@@ -59,11 +59,11 @@ public sealed partial class SpotifyViewModel : PageViewModel
     [ObservableProperty] private IReadOnlyList<BarItem> _snapshotArtists = [];
     [ObservableProperty] private IReadOnlyList<BarItem> _snapshotGenres = [];
 
-    /// <summary>Erklärung fürs Hör-Alter (Tooltip) - eigene Schätzung, nicht Spotifys Formel.</summary>
+    /// <summary>Explanation of the listening age (tooltip) - our own estimate, not Spotify's formula.</summary>
     public string ListeningAgeExplanation =>
-        $"Eigene Schätzung im Stil von Spotify Wrapped: Musik prägt einen am stärksten mit etwa 11–21. "
-        + $"Hör-Alter = Jahr − Median-Erscheinungsjahr deiner Hörzeit + {MusicProfileCalculator.ReminiscenceAge}. "
-        + "Remaster und Compilations können das Erscheinungsjahr verfälschen.";
+        $"Our own estimate in the style of Spotify Wrapped: music shapes you most at about 11–21. "
+        + $"Listening age = year − median release year of your listening time + {MusicProfileCalculator.ReminiscenceAge}. "
+        + "Remasters and compilations can skew the release year.";
 
     public override void Refresh()
     {
@@ -76,26 +76,26 @@ public sealed partial class SpotifyViewModel : PageViewModel
         var (count, seconds) = _stats.GetSpotifySummary(weekStart, today);
         var weekProfile = _stats.GetMusicProfile(weekStart, today);
         WeekSummary = count > 0
-            ? $"{count} Songs · {Formatting.DurationShort(seconds)}" + (weekProfile.ListeningAge is { } weekAge ? $" · Hör-Alter {weekAge}" : "")
+            ? $"{count} songs · {Formatting.DurationShort(seconds)}" + (weekProfile.ListeningAge is { } weekAge ? $" · listening age {weekAge}" : "")
             : "";
         WeekTracks = TrackBars(_stats.GetTopTracks(weekStart, today, 10));
         WeekArtists = ArtistBars(weekStart, today, 10);
         WeekGenres = GenreBars(weekProfile, 10);
 
-        // Zählt ab dem letzten Spotify-Wrapped-Release: so sieht man, wo man im laufenden Wrapped-Jahr steht.
+        // Counts from the latest Spotify Wrapped release: shows where you stand in the current Wrapped year.
         var wrappedStart = _stats.SpotifyWrappedStart;
         var all = _stats.GetSpotifySinceWrapped();
         var wrappedProfile = _stats.GetMusicProfile(wrappedStart, today);
         HasData = IsConnected || all.TotalSeconds > 0;
         AllTimeKpis =
         [
-            new("Hörzeit", Formatting.DurationShort(all.TotalSeconds), $"{Formatting.Number(all.TotalSeconds / 60)} Minuten", Hero: true),
+            new("Listening time", Formatting.DurationShort(all.TotalSeconds), $"{Formatting.Number(all.TotalSeconds / 60)} minutes", Hero: true),
             new("Songs", Formatting.Number(all.TrackCount)),
-            new("Künstler", Formatting.Number(all.ArtistCount)),
-            new("Ø pro Hör-Tag", all.DayCount > 0 ? Formatting.DurationShort(all.TotalSeconds / all.DayCount) : "–", $"an {all.DayCount} Tagen"),
+            new("Artists", Formatting.Number(all.ArtistCount)),
+            new("Avg. per listening day", all.DayCount > 0 ? Formatting.DurationShort(all.TotalSeconds / all.DayCount) : "–", $"on {all.DayCount} days"),
             AgeTile(wrappedProfile, overall: _stats.GetMusicProfile(DateOnly.MinValue, today)),
         ];
-        AllTimeSince = $"Seit Wrapped {wrappedStart.Year} · {Formatting.Date(wrappedStart)}";
+        AllTimeSince = $"Since Wrapped {wrappedStart.Year} · {Formatting.Date(wrappedStart)}";
         AllTimeTracks = TrackBars(_stats.GetTopTracks(wrappedStart, today, 10));
         AllTimeArtists = ArtistBars(wrappedStart, today, 10);
         AllTimeGenres = GenreBars(wrappedProfile, 10);
@@ -105,8 +105,8 @@ public sealed partial class SpotifyViewModel : PageViewModel
         var (resolved, total) = _stats.GetSpotifyMetaProgress();
         MetaInfo = total == 0 ? ""
             : resolved < total
-                ? $"Erscheinungsjahr & Genres: {resolved} von {total} Songs geprüft – der Rest wird im Hintergrund nachgetragen (etwa 4 pro Minute)."
-                : $"Erscheinungsjahr & Genres für alle {total} Songs geprüft. Ältere Songs wurden per Suche zugeordnet und sind daher ungefähr.";
+                ? $"Release year & genres: {resolved} of {total} songs checked – the rest is filled in in the background (about 4 per minute)."
+                : $"Release year & genres checked for all {total} songs. Older songs were matched via search and are therefore approximate.";
 
         RefreshSnapshot();
     }
@@ -115,14 +115,14 @@ public sealed partial class SpotifyViewModel : PageViewModel
     {
         var (from, to) = _stats.SpotifyWeek(SnapshotOffset);
         var week = System.Globalization.ISOWeek.GetWeekOfYear(from.ToDateTime(TimeOnly.MinValue));
-        SnapshotLabel = $"KW {week} · {from:dd.MM.} – {from.AddDays(6):dd.MM.yyyy}" + (SnapshotOffset == 0 ? " (läuft)" : "");
+        SnapshotLabel = $"Week {week} · {Formatting.DateShort(from)} – {Formatting.Date(from.AddDays(6))}" + (SnapshotOffset == 0 ? " (running)" : "");
         var stats = _stats.GetSpotifyStats(from, to);
         var profile = _stats.GetMusicProfile(from, to);
         SnapshotKpis =
         [
-            new("Hörzeit", Formatting.DurationShort(stats.TotalSeconds), $"{Formatting.Number(stats.TotalSeconds / 60)} Minuten"),
+            new("Listening time", Formatting.DurationShort(stats.TotalSeconds), $"{Formatting.Number(stats.TotalSeconds / 60)} minutes"),
             new("Songs", Formatting.Number(stats.TrackCount)),
-            new("Künstler", Formatting.Number(stats.ArtistCount)),
+            new("Artists", Formatting.Number(stats.ArtistCount)),
             AgeTile(profile, overall: null),
         ];
         SnapshotTracks = TrackBars(_stats.GetTopTracks(from, to, 5));
@@ -143,20 +143,20 @@ public sealed partial class SpotifyViewModel : PageViewModel
     private KpiTile AgeTile(MusicProfile profile, MusicProfile? overall)
     {
         if (profile.ListeningAge is not { } age)
-            return new("Hör-Alter", "–", "noch keine Erscheinungsjahre");
-        var detail = $"Median-Jahr {profile.MedianReleaseYear}";
+            return new("Listening age", "–", "no release years yet");
+        var detail = $"median year {profile.MedianReleaseYear}";
         if (overall?.ListeningAge is { } overallAge && overallAge != age)
-            detail += $" · insgesamt {overallAge}";
+            detail += $" · overall {overallAge}";
         if (profile.DatedShare < 0.95)
-            detail += $" · {MusicProfileCalculator.ShareText(profile.DatedShare)} der Hörzeit";
-        var label = profile.DatedShare < MusicProfileCalculator.ProvisionalShare ? "Hör-Alter (vorläufig)" : "Hör-Alter";
-        return new(label, $"{age} Jahre", detail);
+            detail += $" · {MusicProfileCalculator.ShareText(profile.DatedShare)} of listening time";
+        var label = profile.DatedShare < MusicProfileCalculator.ProvisionalShare ? "Listening age (provisional)" : "Listening age";
+        return new(label, $"{age} years", detail);
     }
 
     private List<BarItem> ArtistBars(DateOnly from, DateOnly to, int count) =>
         _charts.Bars(_stats.GetTopArtists(from, to, count).Select(a => (a.Name, (string?)null, a.Seconds)), _charts.Theme.SecondaryBrush);
 
-    /// <summary>Genres mit Anteil an der Hörzeit, für die Genres bekannt sind (ein Song kann mehrere Genres haben).</summary>
+    /// <summary>Genres with their share of the listening time for which genres are known (a song can have several genres).</summary>
     private List<BarItem> GenreBars(MusicProfile profile, int count) =>
         _charts.Bars(profile.Genres.Take(count).Select(g => (Formatting.GenreName(g.Name), (string?)null, g.Seconds)),
             _charts.Theme.TertiaryBrush, shareOf: profile.GenreSeconds);

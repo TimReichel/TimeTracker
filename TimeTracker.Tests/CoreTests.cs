@@ -5,10 +5,10 @@ namespace TimeTracker.Tests;
 public class StreakCalculatorTests
 {
     private static readonly DateOnly Today = new(2026, 9, 25);
-    private static readonly Dictionary<string, int> Limits = new() { ["Unterhaltung"] = 60 };
+    private static readonly Dictionary<string, int> Limits = new() { ["Entertainment"] = 60 };
 
     private static Dictionary<DateOnly, Dictionary<string, long>> Days(params (int DaysAgo, long Minutes)[] days) =>
-        days.ToDictionary(d => Today.AddDays(-d.DaysAgo), d => new Dictionary<string, long> { ["Unterhaltung"] = d.Minutes * 60 });
+        days.ToDictionary(d => Today.AddDays(-d.DaysAgo), d => new Dictionary<string, long> { ["Entertainment"] = d.Minutes * 60 });
 
     [Fact]
     public void WithoutLimits_IsZero() =>
@@ -34,20 +34,20 @@ public class StreakCalculatorTests
 public class FormattingTests
 {
     [Theory]
-    [InlineData(0, "0 Min. 0 Sek.")]
-    [InlineData(65, "1 Min. 5 Sek.")]
-    [InlineData(3600 + 5 * 60, "1 Std. 5 Min.")]
-    [InlineData(-10, "0 Min. 0 Sek.")]
+    [InlineData(0, "0 min 0 s")]
+    [InlineData(65, "1 min 5 s")]
+    [InlineData(3600 + 5 * 60, "1 h 5 min")]
+    [InlineData(-10, "0 min 0 s")]
     public void Duration(long seconds, string expected) => Assert.Equal(expected, Formatting.Duration(seconds));
 
     [Theory]
-    [InlineData(59 * 60, "59 Min.")]
-    [InlineData(2 * 3600 + 5 * 60, "2:05 Std.")]
+    [InlineData(59 * 60, "59 min")]
+    [InlineData(2 * 3600 + 5 * 60, "2:05 h")]
     public void DurationShort(long seconds, string expected) => Assert.Equal(expected, Formatting.DurationShort(seconds));
 
     [Theory]
     [InlineData(12.4, "12 m")]
-    [InlineData(1234.5, "1,23 km")]
+    [InlineData(1234.5, "1.23 km")]
     public void Distance(double meters, string expected) => Assert.Equal(expected, Formatting.Distance(meters));
 
     [Fact]
@@ -59,7 +59,7 @@ public class CategoryPaletteTests
     [Fact]
     public void BuiltInCategoriesHaveDistinctColors()
     {
-        var colors = new[] { "Entwicklung", "Browser", "Kommunikation", "Büro", "Unterhaltung", "System" }
+        var colors = new[] { "Development", "Browser", "Communication", "Office", "Entertainment", "System" }
             .Select(c => CategoryPalette.For(c).Light).ToList();
 
         Assert.Equal(colors.Count, colors.Distinct().Count());

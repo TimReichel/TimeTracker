@@ -12,7 +12,7 @@ using Wpf.Ui.Controls;
 
 namespace TimeTracker.UI.ViewModels;
 
-/// <summary>Anwendungen im gewählten Zeitraum - mit Suche, Kategorie-Zuordnung und Fenstertiteln.</summary>
+/// <summary>Applications in the selected period - with search, category assignment and window titles.</summary>
 public sealed partial class AppsViewModel : PageViewModel
 {
     private readonly StatisticsService _stats;
@@ -33,7 +33,7 @@ public sealed partial class AppsViewModel : PageViewModel
         Range.Changed += Refresh;
     }
 
-    public override string Title => "Anwendungen";
+    public override string Title => "Applications";
     public override SymbolRegular Icon => SymbolRegular.AppsList24;
     public override AppPage Page => AppPage.Apps;
 
@@ -64,7 +64,7 @@ public sealed partial class AppsViewModel : PageViewModel
             .ToList();
 
         HasData = _all.Count > 0;
-        Summary = HasData ? $"{_all.Count} Anwendungen · {Formatting.Duration(apps.Sum(a => a.Seconds))} aktiv" : "";
+        Summary = HasData ? $"{_all.Count} applications · {Formatting.Duration(apps.Sum(a => a.Seconds))} active" : "";
         OnPropertyChanged(nameof(Categories));
         ApplyFilter();
     }
@@ -87,7 +87,7 @@ public sealed partial class AppsViewModel : PageViewModel
         var titles = _database.GetTitlesForProcess(item.Label, from, to);
         if (titles.Count == 0)
         {
-            _commands.ShowInfo($"Für „{item.Label}“ wurden in diesem Zeitraum keine Fenstertitel erfasst.");
+            _commands.ShowInfo($"No window titles were recorded for \"{item.Label}\" in this period.");
             return;
         }
 
@@ -106,8 +106,8 @@ public sealed partial class AppsViewModel : PageViewModel
     {
         if (item is null)
             return;
-        if (!_commands.Confirm($"„{item.Label}“ ab sofort nicht mehr erfassen? Bereits erfasste Zeit bleibt erhalten; "
-                               + "rückgängig machbar unter Einstellungen → Datenschutz."))
+        if (!_commands.Confirm($"Stop tracking \"{item.Label}\" from now on? Time already tracked is kept; "
+                               + "you can undo this under Settings → Privacy."))
             return;
         _settings.Update(s => s.ExcludedProcesses.Add(item.Label));
     }
@@ -118,13 +118,13 @@ public sealed partial class AppsViewModel : PageViewModel
         var (from, to) = Range.Range;
         var dialog = new SaveFileDialog
         {
-            FileName = $"timetracker-anwendungen-{Formatting.Iso(from)}_{Formatting.Iso(to)}.csv",
-            Filter = "CSV-Datei (*.csv)|*.csv",
+            FileName = $"timetracker-applications-{Formatting.Iso(from)}_{Formatting.Iso(to)}.csv",
+            Filter = "CSV file (*.csv)|*.csv",
         };
         if (dialog.ShowDialog(_commands.MainWindowIfOpen) != true)
             return;
 
-        var csv = new StringBuilder("Anwendung;Kategorie;Sekunden;Dauer\r\n");
+        var csv = new StringBuilder("Application;Category;Seconds;Duration\r\n");
         foreach (var item in _all)
             csv.Append($"{Csv(item.Label)};{Csv(item.Detail ?? "")};{item.Seconds};{item.ValueText}\r\n");
         File.WriteAllText(dialog.FileName, csv.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));

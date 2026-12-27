@@ -9,17 +9,17 @@ using TimeTracker.Data;
 namespace TimeTracker.Services.Spotify;
 
 /// <summary>
-/// Fragt periodisch die Spotify-Web-API ab, welcher Song gerade läuft, und verbucht die Zeit
-/// pro Song analog zu <see cref="TrackingService"/>. Läuft unabhängig davon, ob Spotify gerade
-/// das aktive Fenster ist - das ist der ganze Punkt gegenüber reinem Fenstertitel-Tracking
-/// (Musik läuft praktisch immer im Hintergrund).
+/// Periodically asks the Spotify Web API which song is playing and records the time
+/// per song like <see cref="TrackingService"/>. Runs regardless of whether Spotify is
+/// the active window - that is the whole point compared to plain window title tracking
+/// (music practically always plays in the background).
 /// </summary>
 public sealed class SpotifyTrackingService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(15);
 
-    // Songs, die kürzer als das gespielt werden, gelten als "geskippt" statt "gehört" und werden
-    // gar nicht erst in die DB geschrieben (siehe Skip-Filter in PollAsync).
+    // Songs played for less than this count as "skipped" instead of "listened" and are
+    // never written to the DB (see the skip filter in PollAsync).
     private const int SkipThresholdSeconds = 30;
 
     private const string CurrentlyPlayingUrl = "https://api.spotify.com/v1/me/player/currently-playing";
@@ -34,18 +34,18 @@ public sealed class SpotifyTrackingService
     private int _accumulatedSeconds;
     private bool _hasLoggedCurrentKey;
 
-    // DispatcherTimer.Tick feuert weiter im 15s-Takt, auch wenn ein vorheriger PollAsync-Aufruf
-    // (z. B. wegen einer langsamen API-Antwort oder Token-Refresh) noch läuft - der async-Handler
-    // gibt die Kontrolle beim ersten await zurück, das reicht dem Dispatcher, um pünktlich erneut
-    // zu ticken. Ohne diese Sperre könnten zwei überlappende Aufrufe gleichzeitig auf
-    // _currentKey/_accumulatedSeconds/_hasLoggedCurrentKey zugreifen und Hörzeit doppelt zählen
-    // oder verlieren.
+    // DispatcherTimer.Tick keeps firing every 15 s even if a previous PollAsync call
+    // (e.g. due to a slow API response or token refresh) is still running - the async handler
+    // returns control at the first await, which is enough for the dispatcher to tick again
+    // on time. Without this lock two overlapping calls could access
+    // _currentKey/_accumulatedSeconds/_hasLoggedCurrentKey at the same time and count listening time twice
+    // or lose it.
     private bool _isPolling;
 
-    /// <summary>Titel/Künstler des zuletzt erkannten, gerade laufenden Songs (für die Tray-Anzeige o. Ä.).</summary>
+    /// <summary>Title/artist of the most recently detected, currently playing song (for the tray display etc.).</summary>
     public (string Track, string Artist)? NowPlaying { get; private set; }
 
-    /// <summary>Wird nach jedem Poll ausgelöst (auch wenn sich nichts geändert hat) - z. B. um den Tray-Tooltip zu aktualisieren.</summary>
+    /// <summary>Raised after every poll (even if nothing changed) - e.g. to update the tray tooltip.</summary>
     public event Action? NowPlayingChanged;
 
     public SpotifyTrackingService(SpotifyAuthService auth, UsageDatabase database, SpotifyMetadataService metadata)
@@ -77,7 +77,7 @@ public sealed class SpotifyTrackingService
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             using var response = await _http.SendAsync(request);
 
-            // 204 = gerade nichts aktiv (z. B. pausiert oder kein Gerät verbunden).
+            // 204 = nothing active right now (e.g. paused or no device connected).
             if (response.StatusCode == System.Net.HttpStatusCode.NoContent || !response.IsSuccessStatusCode)
             {
                 NowPlaying = null;
@@ -100,10 +100,10 @@ public sealed class SpotifyTrackingService
 
             if (!key.Equals(_currentKey))
             {
-                // Songwechsel: der bisherige Song wurde entweder schon geloggt (steady state,
-                // s.u.) oder war ein Skip unter der Schwelle - in beiden Fällen einfach neu
-                // anfangen zu zählen, nichts nachträglich verwerfen (das passiert weiter unten
-                // automatisch, indem ein zu kurzer Song die Schwelle nie erreicht).
+                // Song change: the previous song was either already logged (steady state,
+                // see below) or was a skip below the threshold - in both cases simply start
+                // counting afresh, discard nothing afterwards (that happens further down
+                // automatically because a too-short song never reaches the threshold).
                 _currentKey = key;
                 _accumulatedSeconds = 0;
                 _hasLoggedCurrentKey = false;
@@ -116,15 +116,15 @@ public sealed class SpotifyTrackingService
             if (!_hasLoggedCurrentKey)
             {
                 if (_accumulatedSeconds < SkipThresholdSeconds)
-                    return; // noch unter der Skip-Schwelle - abwarten statt schon zu schreiben
+                    return; // still below the skip threshold - wait instead of writing already
 
-                // Schwelle gerade überschritten: die bisher aufgelaufene Zeit auf einmal
-                // nachtragen, danach normal pollweise weiterschreiben.
+                // Threshold just crossed: record the time accumulated so far at once,
+                // then keep writing poll by poll as usual.
                 var buffered = _accumulatedSeconds;
                 await Task.Run(() =>
                 {
                     _database.AddSpotifySeconds(today, item.Name, artistName, buffered);
-                    // Metadaten fürs Musik-Profil einmal pro Song mitnehmen - stecken schon in dieser Antwort.
+                    // Take the metadata for the music profile once per song - it is already in this response.
                     _database.SaveSpotifyTrackMeta(item.Name, artistName, item.Id,
                         MusicProfileCalculator.ParseReleaseYear(item.Album?.ReleaseDate), item.Artists?.FirstOrDefault()?.Id, "playback");
                 });
@@ -139,17 +139,17 @@ public sealed class SpotifyTrackingService
         }
         catch
         {
-            // Netzwerkfehler, abgelaufenes Token trotz Refresh-Versuch usw. - beim nächsten
-            // Poll erneut versuchen, statt die App zu stören.
+            // Network error, expired token despite a refresh attempt etc. - retry on the next
+            // poll instead of disturbing the app.
         }
         finally
         {
             _isPolling = false;
             NowPlayingChanged?.Invoke();
 
-            // Genres/Erscheinungsjahre im Hintergrund ergänzen (höchstens eine Anfrage pro Poll) - im
-            // finally, weil der Poll oft früh per return endet (pausiert, Skip-Schwelle); nicht abwarten,
-            // damit "läuft gerade" nie davon ausgebremst wird.
+            // Fill in genres/release years in the background (at most one request per poll) - in
+            // finally because the poll often ends early via return (paused, skip threshold); not awaited
+            // so "currently playing" is never slowed down by it.
             if (accessToken is not null)
                 _ = _metadata.RunOnceAsync(accessToken);
         }

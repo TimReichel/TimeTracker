@@ -32,16 +32,16 @@ public sealed record Review(
     bool CanGoForward);
 
 /// <summary>
-/// Monats- bzw. Jahresrückblick im Stil von "Spotify Wrapped": die großen Zahlen eines Zeitraums
-/// in einem Objekt. Laufende Zeiträume enden heute; die Stundenverteilung gibt es erst ab Beginn der
-/// Zeitleisten-Aufzeichnung (vorher ist sie leer).
+/// Monthly or yearly review in the style of "Spotify Wrapped": the big numbers of a period
+/// in one object. Running periods end today; the hourly distribution only exists since the
+/// timeline recording started (it is empty before that).
 /// </summary>
 public sealed class ReviewService
 {
-    /// <summary>Ab so viel aktiver Zeit zählt ein Tag für die "Tage in Folge"-Serie.</summary>
+    /// <summary>From this much active time on, a day counts for the "days in a row" streak.</summary>
     private const long ActiveDayThresholdSeconds = 15 * 60;
 
-    private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
+    
 
     private readonly StatisticsService _stats;
     private readonly UsageDatabase _database;
@@ -54,7 +54,7 @@ public sealed class ReviewService
         _settings = settings;
     }
 
-    /// <param name="offset">0 = aktueller Monat/aktuelles Jahr, -1 = davor usw.</param>
+    /// <param name="offset">0 = current month/year, -1 = the one before, etc.</param>
     public Review Build(ReviewPeriod period, int offset)
     {
         var today = _stats.Today;
@@ -66,7 +66,7 @@ public sealed class ReviewService
         var activeDays = days.Count(d => d.ActiveSeconds > 0);
         var busiest = days.Where(d => d.ActiveSeconds > 0).MaxBy(d => d.ActiveSeconds);
 
-        var hours = _stats.GetHourlyActive(from, end, "Unterhaltung");
+        var hours = _stats.GetHourlyActive(from, end, "Entertainment");
         int? productiveHour = hours.Any(h => h > 0) ? Array.IndexOf(hours, hours.Max()) : null;
 
         var tracks = _database.GetSpotifyTracksForRange(from, end);
@@ -109,11 +109,11 @@ public sealed class ReviewService
 
         var first = new DateOnly(today.Year, today.Month, 1).AddMonths(offset);
         var previous = first.AddMonths(-1);
-        return (first, first.AddMonths(1).AddDays(-1), first.ToString("MMMM yyyy", German),
+        return (first, first.AddMonths(1).AddDays(-1), first.ToString("MMMM yyyy", Formatting.Culture),
             previous, first.AddDays(-1));
     }
 
-    /// <summary>Längste Folge von Tagen mit mindestens 15 Minuten aktiver Zeit.</summary>
+    /// <summary>Longest run of days with at least 15 minutes of active time.</summary>
     internal static int LongestStreak(IEnumerable<DailyTotal> days)
     {
         int longest = 0, current = 0;

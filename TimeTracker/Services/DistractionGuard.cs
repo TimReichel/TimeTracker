@@ -3,9 +3,9 @@ using TimeTracker.Core;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Gibt während einer laufenden Fokus-Session (nicht in der Pause) einen dezenten Hinweis, wenn eine
-/// Anwendung aus einer ablenkenden Kategorie nach vorne kommt - einmal pro Anwendung und Session,
-/// damit es ein Stupser bleibt und kein Dauerfeuer wird.
+/// During a running focus session (not during a break), gives a subtle hint when an
+/// application from a distracting category comes to the front - once per application and session,
+/// so it stays a nudge and does not turn into constant nagging.
 /// </summary>
 public sealed class DistractionGuard
 {
@@ -13,7 +13,7 @@ public sealed class DistractionGuard
     private readonly FocusTimerService _focus;
     private readonly HashSet<string> _warnedThisSession = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Hinweistext für eine Benachrichtigung. UI-Thread.</summary>
+    /// <summary>Hint text for a notification. UI thread.</summary>
     public event Action<string>? Distracted;
 
     public DistractionGuard(SettingsService settings, FocusTimerService focus, TrackingService tracking)
@@ -24,7 +24,7 @@ public sealed class DistractionGuard
         tracking.WindowChanged += OnWindowChanged;
     }
 
-    /// <summary>Die Anzahl der Hinweise in der laufenden bzw. letzten Fokus-Session.</summary>
+    /// <summary>The number of hints in the current or last focus session.</summary>
     public int CountThisSession => _warnedThisSession.Count;
 
     private void OnWindowChanged(ActiveWindowInfo? window)
@@ -37,10 +37,10 @@ public sealed class DistractionGuard
             return;
 
         var minutes = _focus.Remaining is { } remaining ? (int)Math.Ceiling(remaining.TotalMinutes) : 0;
-        Distracted?.Invoke($"Fokus läuft noch {minutes} Min. – {process} zählt zu „{category}“.");
+        Distracted?.Invoke($"Focus still running for {minutes} min – {process} counts as \"{category}\".");
     }
 
-    /// <summary>Die ablenkende Kategorie des Fensters (inkl. Titel-Regeln), oder null.</summary>
+    /// <summary>The distracting category of the window (incl. title rules), or null.</summary>
     public static string? GetDistractionCategory(string processName, string? title, AppSettings settings)
     {
         if (!settings.FocusDistractionHintEnabled || settings.FocusDistractionCategories.Count == 0)

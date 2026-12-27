@@ -22,7 +22,7 @@
         <DataTemplate DataType="{x:Type vm:SpotifyViewModel}"><views:SpotifyView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
 
-        <!-- Navigation als Pillen wie im Hub/LinuxMGMT: aktiv = gefüllte "Tinte" (dunkel: hell) -->
+        <!-- Navigation as pills like in Hub/LinuxMGMT: active = filled "ink" (dark mode: light) -->
         <Style x:Key="NavItem" TargetType="ListBoxItem">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Margin" Value="0,1" />
@@ -78,7 +78,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Grund: Punktraster (22 px) + violetter Lichtschein oben, hinter allem -->
+        <!-- Background: dot grid (22 px) + violet glow at the top, behind everything -->
         <Rectangle Grid.RowSpan="2" IsHitTestVisible="False">
             <Rectangle.Fill>
                 <DrawingBrush TileMode="Tile" Viewport="0,0,22,22" ViewportUnits="Absolute" Viewbox="0,0,22,22" ViewboxUnits="Absolute">
@@ -102,7 +102,7 @@
         <Ellipse Grid.RowSpan="2" Width="1200" Height="640" Margin="0,-320,0,0" VerticalAlignment="Top" HorizontalAlignment="Center"
                  IsHitTestVisible="False" Fill="{DynamicResource CcGlowFill}" />
 
-        <!-- Titelleiste nur für Fensterknöpfe/Ziehen - Name und Zeichen stehen im Markenblock darunter -->
+        <!-- Title bar only for window buttons/dragging - name and logo are in the brand block below -->
         <ui:TitleBar Title="" />
 
         <Grid Grid.Row="1">
@@ -113,7 +113,7 @@
 
             <!-- Navigation -->
             <DockPanel Margin="12,4,10,12">
-                <!-- Markenzeichen wie im Hub: violettes Quadrat mit Lichtschein -->
+                <!-- Logo like in Hub: violet square with glow -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,18">
                     <Border Width="34" Height="34" CornerRadius="11" Background="{DynamicResource CcBrandBrush}">
                         <Border.Effect>
@@ -124,7 +124,7 @@
                     <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="TimeTracker" FontFamily="{StaticResource CcDisplayFont}" FontSize="16" FontWeight="Bold"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBlock Text="ZEITERFASSUNG" Style="{StaticResource Eyebrow}" Margin="0,1,0,0" />
+                        <TextBlock Text="TIME TRACKING" Style="{StaticResource Eyebrow}" Margin="0,1,0,0" />
                     </StackPanel>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom">
@@ -169,7 +169,7 @@
                                            HorizontalAlignment="Stretch" Padding="6,5" FontSize="12"
                                            Background="{DynamicResource CcLimeBrush}" Foreground="{DynamicResource CcOnLimeBrush}"
                                            MouseOverBackground="#d7f86b" PressedBackground="#a8d41c" PressedForeground="#08080b"
-                                           ToolTip="Browser-Dashboard öffnen" />
+                                           ToolTip="Open browser dashboard" />
                             </UniformGrid>
                         </StackPanel>
                     </Border>
@@ -178,7 +178,7 @@
                 <ListBox Style="{StaticResource NavList}" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedMainPage}" />
             </DockPanel>
 
-            <!-- Seiteninhalt -->
+            <!-- Page content -->
             <Border Grid.Column="1" Background="Transparent">
                 <ContentControl Content="{Binding CurrentPage}" Focusable="False" />
             </Border>

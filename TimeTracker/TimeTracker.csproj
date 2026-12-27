@@ -20,13 +20,13 @@
 
   <ItemGroup>
     <Resource Include="Assets\tray.ico" />
-    <!-- Browser-Dashboard: statische Dateien, eingebettet und von DashboardServer ausgeliefert. -->
+    <!-- Browser dashboard: static files, embedded and served by DashboardServer. -->
     <EmbeddedResource Include="Dashboard\wwwroot\**\*" LogicalName="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Erlaubt TimeTracker.Tests den Zugriff auf internal-Member (z. B. die PKCE-Hilfsmethoden
-         in SpotifyAuthService), ohne sie public machen zu müssen. -->
+    <!-- Lets TimeTracker.Tests access internal members (e.g. the PKCE helper methods
+         in SpotifyAuthService) without making them public. -->
     <InternalsVisibleTo Include="TimeTracker.Tests" />
   </ItemGroup>
 

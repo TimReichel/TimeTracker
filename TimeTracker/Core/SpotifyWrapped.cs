@@ -1,15 +1,15 @@
 namespace TimeTracker.Core;
 
 /// <summary>
-/// Release-Termine von Spotify Wrapped. Die Spotify-Statistik zählt ab dem letzten Release,
-/// damit man sieht, wie weit man im laufenden Wrapped-Jahr schon ist.
+/// Release dates of Spotify Wrapped. The Spotify statistics count from the latest release
+/// so you can see how far along you are in the current Wrapped year.
 /// </summary>
 public static class SpotifyWrapped
 {
     /// <summary>
-    /// Geschätzter Release-Termin: Spotify veröffentlicht Wrapped seit Jahren am Mittwoch nach
-    /// dem US-Thanksgiving (4. Donnerstag im November) – 2022: 30.11., 2023: 29.11.,
-    /// 2024: 4.12., 2025: 3.12. Ein manuell gesetzter Stichtag ersetzt die Schätzung für sein Jahr.
+    /// Estimated release date: for years Spotify has published Wrapped on the Wednesday after
+    /// US Thanksgiving (4th Thursday in November) - 2022: Nov 30, 2023: Nov 29,
+    /// 2024: Dec 4, 2025: Dec 3. A manually set date replaces the estimate for its year.
     /// </summary>
     public static DateOnly ReleaseDate(int year, DateOnly? manualDate = null)
     {
@@ -19,10 +19,10 @@ public static class SpotifyWrapped
         var novemberFirst = new DateOnly(year, 11, 1);
         var firstThursday = novemberFirst.AddDays(((int)DayOfWeek.Thursday - (int)novemberFirst.DayOfWeek + 7) % 7);
         var thanksgiving = firstThursday.AddDays(21);
-        return thanksgiving.AddDays(6); // folgender Mittwoch
+        return thanksgiving.AddDays(6); // following Wednesday
     }
 
-    /// <summary>Letzter Wrapped-Release am oder vor <paramref name="today"/> – Beginn des aktuellen Zeitraums.</summary>
+    /// <summary>Latest Wrapped release on or before <paramref name="today"/> - start of the current period.</summary>
     public static DateOnly CurrentPeriodStart(DateOnly today, DateOnly? manualDate = null)
     {
         var thisYear = ReleaseDate(today.Year, manualDate);

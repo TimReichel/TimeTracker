@@ -6,8 +6,8 @@ using TimeTracker.Core;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Liest per Win32-API aus, welcher Prozess gerade das aktive (fokussierte) Fenster besitzt
-/// und wie dessen Fenstertitel lautet.
+/// Reads via the Win32 API which process currently owns the active (focused) window
+/// and what its window title is.
 /// </summary>
 public static class ActiveWindowTracker
 {
@@ -24,8 +24,8 @@ public static class ActiveWindowTracker
     private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
     /// <summary>
-    /// Liefert Prozessname und Fenstertitel des aktuell aktiven Fensters in einem Aufruf
-    /// (spart einen zweiten <c>GetForegroundWindow</c>-Roundtrip).
+    /// Returns process name and window title of the currently active window in one call
+    /// (saves a second <c>GetForegroundWindow</c> round trip).
     /// </summary>
     public static ActiveWindowInfo GetActiveWindowInfo()
     {
@@ -44,7 +44,7 @@ public static class ActiveWindowTracker
             }
             catch (ArgumentException)
             {
-                // Prozess ist zwischen Abfrage und Zugriff beendet worden.
+                // The process exited between the query and the access.
             }
         }
 

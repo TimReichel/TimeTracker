@@ -7,9 +7,9 @@ using TimeTracker.Core;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Erzeugt einmal pro Woche (beim Start geprüft) bzw. auf Wunsch eine eigenständige, druckfreundliche
-/// HTML-Momentaufnahme der letzten 7 Tage. Kein Mailversand (bräuchte SMTP-Zugangsdaten) - die Datei
-/// lässt sich im Browser öffnen und von dort drucken oder als PDF speichern.
+/// Creates once a week (checked on startup) or on request a self-contained, print-friendly
+/// HTML snapshot of the last 7 days. No email sending (would need SMTP credentials) - the file
+/// can be opened in the browser and printed or saved as PDF from there.
 /// </summary>
 public sealed class WeeklyReportService
 {
@@ -24,7 +24,7 @@ public sealed class WeeklyReportService
         _paths = paths;
     }
 
-    /// <summary>Erzeugt den Bericht, wenn der letzte mindestens 7 Tage her ist. Liefert den Pfad oder null.</summary>
+    /// <summary>Creates the report if the last one is at least 7 days old. Returns the path or null.</summary>
     public string? RunIfDue()
     {
         var today = _statistics.Today;
@@ -37,11 +37,11 @@ public sealed class WeeklyReportService
         }
         catch
         {
-            return null; // Komfort-Feature - darf den Start nicht stören.
+            return null; // Convenience feature - must not disturb the startup.
         }
     }
 
-    /// <summary>Erzeugt sofort einen Bericht für die letzten 7 Tage.</summary>
+    /// <summary>Creates a report for the last 7 days right away.</summary>
     public string GenerateNow()
     {
         var today = _statistics.Today;
@@ -52,7 +52,7 @@ public sealed class WeeklyReportService
 
     private string Generate(DateOnly from, DateOnly to)
     {
-        var path = Path.Combine(_paths.Reports, $"wochenbericht-{Formatting.Iso(to)}.html");
+        var path = Path.Combine(_paths.Reports, $"weekly-report-{Formatting.Iso(to)}.html");
 
         var categories = _statistics.GetCategories(from, to, includeIdle: false);
         var apps = _statistics.GetApps(from, to).Take(10).ToList();
@@ -64,8 +64,8 @@ public sealed class WeeklyReportService
         var html = new StringBuilder();
         html.Append($$"""
             <!doctype html>
-            <html lang="de"><head><meta charset="utf-8">
-            <title>TimeTracker Wochenbericht {{from:dd.MM.}} – {{to:dd.MM.yyyy}}</title>
+            <html lang="en"><head><meta charset="utf-8">
+            <title>TimeTracker weekly report {{Formatting.DateShort(from)}} – {{Formatting.Date(to)}}</title>
             <style>
               :root { color-scheme: light; }
               body { font-family: system-ui, "Segoe UI", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; color: #0b0b0b; background: #fcfcfb; }
@@ -84,14 +84,14 @@ public sealed class WeeklyReportService
               .day .col { background: #2a78d6; border-radius: 4px 4px 0 0; min-height: 2px; }
               .day small { text-align: center; color: #52514e; margin-top: 4px; font-size: 12px; }
             </style></head><body>
-            <h1>Wochenbericht</h1>
+            <h1>Weekly report</h1>
             <div class="muted">{{Formatting.Date(from)}} – {{Formatting.Date(to)}}</div>
             <div class="kpis">
-              <div class="kpi"><b>{{Formatting.DurationShort(activeSeconds)}}</b><span>aktiv gesamt</span></div>
-              <div class="kpi"><b>{{Formatting.DurationShort(activeSeconds / 7)}}</b><span>Ø pro Tag</span></div>
-              <div class="kpi"><b>{{Formatting.Number(activity.Keystrokes)}}</b><span>Tastenanschläge</span></div>
+              <div class="kpi"><b>{{Formatting.DurationShort(activeSeconds)}}</b><span>active in total</span></div>
+              <div class="kpi"><b>{{Formatting.DurationShort(activeSeconds / 7)}}</b><span>avg. per day</span></div>
+              <div class="kpi"><b>{{Formatting.Number(activity.Keystrokes)}}</b><span>keystrokes</span></div>
             </div>
-            <h2>Aktive Zeit pro Tag</h2>
+            <h2>Active time per day</h2>
             <div class="days">
             """);
 
@@ -103,8 +103,8 @@ public sealed class WeeklyReportService
         }
         html.Append("</div>");
 
-        AppendBars(html, "Kategorien", categories.Select(c => (c.Name, c.Seconds, c.ColorLight)));
-        AppendBars(html, "Top-Anwendungen", apps.Select(a => (a.Name, a.Seconds, "#2a78d6")));
+        AppendBars(html, "Categories", categories.Select(c => (c.Name, c.Seconds, c.ColorLight)));
+        AppendBars(html, "Top applications", apps.Select(a => (a.Name, a.Seconds, "#2a78d6")));
         if (tracks.Count > 0)
             AppendMusic(html, from, to, tracks);
 
@@ -113,30 +113,30 @@ public sealed class WeeklyReportService
         return path;
     }
 
-    /// <summary>Musik-Teil: Hörzeit, Hör-Alter, Top-Songs, -Künstler und -Genres.</summary>
+    /// <summary>Music section: listening time, listening age, top songs, artists and genres.</summary>
     private void AppendMusic(StringBuilder html, DateOnly from, DateOnly to, List<SpotifyTrackEntry> tracks)
     {
         var stats = _statistics.GetSpotifyStats(from, to);
         var profile = _statistics.GetMusicProfile(from, to);
-        var age = profile.ListeningAge is { } a ? $"{a} Jahre" : "–";
-        var ageHint = profile.MedianReleaseYear is { } y ? $"Hör-Alter (Median {y})" : "Hör-Alter";
+        var age = profile.ListeningAge is { } a ? $"{a} years" : "–";
+        var ageHint = profile.MedianReleaseYear is { } y ? $"listening age (median {y})" : "listening age";
         if (profile.ListeningAge is not null && profile.DatedShare < MusicProfileCalculator.ProvisionalShare)
-            ageHint += $" – vorläufig, {MusicProfileCalculator.ShareText(profile.DatedShare)} datiert";
+            ageHint += $" – provisional, {MusicProfileCalculator.ShareText(profile.DatedShare)} dated";
 
         html.Append($"""
-            <h2>Musik</h2>
+            <h2>Music</h2>
             <div class="kpis">
-              <div class="kpi"><b>{Formatting.DurationShort(stats.TotalSeconds)}</b><span>Hörzeit · {Formatting.Number(stats.TrackCount)} Songs</span></div>
-              <div class="kpi"><b>{Formatting.Number(stats.ArtistCount)}</b><span>Künstler</span></div>
+              <div class="kpi"><b>{Formatting.DurationShort(stats.TotalSeconds)}</b><span>listening time · {Formatting.Number(stats.TrackCount)} songs</span></div>
+              <div class="kpi"><b>{Formatting.Number(stats.ArtistCount)}</b><span>artists</span></div>
               <div class="kpi"><b>{age}</b><span>{WebUtility.HtmlEncode(ageHint)}</span></div>
             </div>
             """);
-        AppendBars(html, "Meistgehörte Songs", tracks.Select(t => ($"{t.TrackName} – {t.ArtistName}", t.Seconds, "#7c5cff")));
-        AppendBars(html, "Top-Künstler", _statistics.GetTopArtists(from, to, 5).Select(x => (x.Name, x.Seconds, "#9c9ca8")));
-        AppendBars(html, "Top-Genres", profile.Genres.Take(5).Select(g => (Formatting.GenreName(g.Name), g.Seconds, "#0d9488")));
+        AppendBars(html, "Most played songs", tracks.Select(t => ($"{t.TrackName} – {t.ArtistName}", t.Seconds, "#7c5cff")));
+        AppendBars(html, "Top artists", _statistics.GetTopArtists(from, to, 5).Select(x => (x.Name, x.Seconds, "#9c9ca8")));
+        AppendBars(html, "Top genres", profile.Genres.Take(5).Select(g => (Formatting.GenreName(g.Name), g.Seconds, "#0d9488")));
     }
 
-    /// <summary>CSS braucht einen Dezimalpunkt - nicht das deutsche Komma der aktuellen Kultur.</summary>
+    /// <summary>CSS needs a decimal point - not the comma of the current culture.</summary>
     private static string Css(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     private static void AppendBars(StringBuilder html, string title, IEnumerable<(string Name, long Seconds, string Color)> rows)

@@ -23,7 +23,7 @@ public class MusicProfileCalculatorTests
     [Fact]
     public void WeightedMedianYear_FollowsListeningTimeNotTrackCount()
     {
-        // Drei kurze 80er-Songs, aber die meiste Zeit 2010.
+        // Three short songs from the 80s, but most of the time 2010.
         var years = new List<(int, long)> { (1985, 100), (1986, 100), (1987, 100), (2010, 1000) };
         Assert.Equal(2010, MusicProfileCalculator.WeightedMedianYear(years));
     }
@@ -39,7 +39,7 @@ public class MusicProfileCalculatorTests
     public void ListeningAge_IsReferenceMinusMedianPlusReminiscenceAge()
     {
         Assert.Equal(2026 - 2005 + MusicProfileCalculator.ReminiscenceAge, MusicProfileCalculator.ListeningAge(2005, 2026));
-        // Brandneue Musik -> nie jünger als das Prägealter
+        // Brand-new music -> never younger than the reminiscence age
         Assert.Equal(MusicProfileCalculator.ReminiscenceAge, MusicProfileCalculator.ListeningAge(2026, 2026));
         Assert.Null(MusicProfileCalculator.ListeningAge(null, 2026));
     }
@@ -48,7 +48,7 @@ public class MusicProfileCalculatorTests
     public void Decades_GroupAndSortByListeningTime()
     {
         var decades = MusicProfileCalculator.Decades([(1999, 50), (1991, 50), (2004, 300)]);
-        Assert.Equal(["2000er", "1990er"], decades.Select(d => d.Label));
+        Assert.Equal(["2000s", "1990s"], decades.Select(d => d.Label));
         Assert.Equal(100, decades[1].Seconds);
     }
 
@@ -122,12 +122,12 @@ public class SpotifyMetaDatabaseTests : IDisposable
 
         _db.SaveSpotifyArtistMeta("a", "A", ["rock", "alternative rock"]);
         _db.SaveSpotifyArtistMeta("b", "B", ["pop"]);
-        _db.SaveSpotifyArtistMeta("c", "C", []); // keine Genres - trotzdem erledigt
+        _db.SaveSpotifyArtistMeta("c", "C", []); // no genres - still done
 
         Assert.Empty(_db.GetSpotifyArtistsMissingMeta(10));
         var genres = _db.GetSpotifyGenres(Day, Day);
         Assert.Equal(["alternative rock", "pop", "rock"], genres.Select(g => g.Name).Order());
-        Assert.Equal("pop", genres[^1].Name); // nach Hörzeit sortiert
+        Assert.Equal("pop", genres[^1].Name); // sorted by listening time
         Assert.Equal(300, genres.Single(g => g.Name == "rock").Seconds);
         Assert.Equal(400, _db.GetSpotifyGenreCoveredSeconds(Day, Day));
         Assert.Equal([(2000, 300L), (2020, 100L)], _db.GetSpotifyReleaseYears(Day, Day).OrderBy(y => y.Year));

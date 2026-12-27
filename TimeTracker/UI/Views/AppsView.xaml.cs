@@ -19,7 +19,7 @@ public partial class AppsView : UserControl
             ViewModel?.ShowTitlesCommand.Execute(item);
     }
 
-    /// <summary>Kontextmenü pro Zeile: Fenstertitel, Kategorie zuweisen, von der Erfassung ausschließen.</summary>
+    /// <summary>Context menu per row: window titles, assign category, exclude from tracking.</summary>
     private void List_RightClick(object sender, MouseButtonEventArgs e)
     {
         if (ViewModel is not { } vm || ItemAt(e.OriginalSource) is not { } item)
@@ -30,11 +30,11 @@ public partial class AppsView : UserControl
         menu.Items.Add(new MenuItem { Header = item.Label, IsEnabled = false, FontWeight = FontWeights.SemiBold });
         menu.Items.Add(new Separator());
 
-        var titles = new MenuItem { Header = "Fenstertitel anzeigen" };
+        var titles = new MenuItem { Header = "Show window titles" };
         titles.Click += (_, _) => vm.ShowTitlesCommand.Execute(item);
         menu.Items.Add(titles);
 
-        var assign = new MenuItem { Header = "Kategorie zuweisen" };
+        var assign = new MenuItem { Header = "Assign category" };
         foreach (var category in vm.Categories)
         {
             var entry = new MenuItem { Header = category, IsCheckable = true, IsChecked = category == item.Detail };
@@ -43,7 +43,7 @@ public partial class AppsView : UserControl
         }
         menu.Items.Add(assign);
 
-        var exclude = new MenuItem { Header = "Nicht mehr erfassen …" };
+        var exclude = new MenuItem { Header = "Stop tracking …" };
         exclude.Click += (_, _) => vm.ExcludeCommand.Execute(item);
         menu.Items.Add(exclude);
 

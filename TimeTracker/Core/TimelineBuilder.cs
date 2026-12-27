@@ -1,6 +1,6 @@
 namespace TimeTracker.Core;
 
-/// <summary>Ein Block der Zeitleiste: aufeinanderfolgende Abschnitte derselben Anwendung und Kategorie.</summary>
+/// <summary>A timeline block: consecutive spans of the same application and category.</summary>
 public sealed record TimelineBlock(
     DateTime Start, DateTime End, string ProcessName, string Category, string? Title, long Seconds)
 {
@@ -8,19 +8,19 @@ public sealed record TimelineBlock(
 }
 
 /// <summary>
-/// Fasst die fein aufgelösten Abschnitte aus der Datenbank (ein neuer bei jedem Titelwechsel) zu
-/// lesbaren Blöcken zusammen und liefert die Stundenverteilung für Auswertungen.
+/// Merges the fine-grained spans from the database (a new one on every title change) into
+/// readable blocks and provides the hourly distribution for analyses.
 /// </summary>
 public static class TimelineBuilder
 {
-    /// <summary>Lücken bis zu dieser Länge (z. B. ein kurzer Wechsel ins Explorer-Fenster) trennen keinen Block.</summary>
+    /// <summary>Gaps up to this length (e.g. a quick switch to an Explorer window) do not split a block.</summary>
     public static readonly TimeSpan MergeGap = TimeSpan.FromSeconds(60);
 
-    /// <param name="categoryOf">Kategorie eines Abschnitts (Prozess + Titel, inkl. Titel-Regeln).</param>
+    /// <param name="categoryOf">Category of a span (process + title, incl. title rules).</param>
     public static List<TimelineBlock> Build(IEnumerable<SessionEntry> sessions, Func<string, string?, string> categoryOf)
     {
         var blocks = new List<TimelineBlock>();
-        // Titel mit der meisten Zeit je Block - repräsentativer als der erste.
+        // Title with the most time per block - more representative than the first one.
         var titleSeconds = new Dictionary<string, long>();
 
         DateTime start = default, end = default;
@@ -58,7 +58,7 @@ public static class TimelineBuilder
                 end = session.End;
             }
 
-            // Summe der Abschnitte statt Ende minus Anfang: kurze Unterbrechungen im Block zählen nicht mit.
+            // Sum of the spans instead of end minus start: short interruptions inside the block do not count.
             seconds += session.Seconds;
             if (session.WindowTitle is { } title)
                 titleSeconds[title] = titleSeconds.GetValueOrDefault(title) + session.Seconds;
@@ -68,7 +68,7 @@ public static class TimelineBuilder
         return blocks;
     }
 
-    /// <summary>Sekunden je Stunde des Tages (0-23); Abschnitte über eine Stundengrenze werden aufgeteilt.</summary>
+    /// <summary>Seconds per hour of the day (0-23); spans crossing an hour boundary are split.</summary>
     public static long[] HourlySeconds(IEnumerable<SessionEntry> sessions, Func<SessionEntry, bool>? include = null)
     {
         var hours = new long[24];

@@ -4,11 +4,11 @@ obj/
 .vs/
 *.suo
 
-# Lokale Test-/Debug-Artefakte, gehören nicht ins Repo
+# Local test/debug artifacts, do not belong in the repo
 run.log
 
-# Sicherheitsnetz: persönliche Tracking-Daten/Einstellungen gehören nicht ins Repo (leben normal
-# in %APPDATA%\TimeTracker, nicht hier - falls doch mal versehentlich reinkopiert).
+# Safety net: personal tracking data/settings do not belong in the repo (they normally live
+# in %APPDATA%\TimeTracker, not here - in case they are ever copied in by accident).
 usage.db
 usage.db-*
 settings.json

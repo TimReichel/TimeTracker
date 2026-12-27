@@ -1,31 +1,31 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>TimeTracker – Rückblick</title>
+  <title>TimeTracker – Review</title>
   <link rel="stylesheet" href="app.css">
-  <link rel="stylesheet" href="rueckblick.css">
+  <link rel="stylesheet" href="review.css">
   <script src="shared.js" defer></script>
-  <script src="rueckblick.js" defer></script>
+  <script src="review.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l2.5 2.5M9 2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <div>
-        <h1>Rückblick</h1>
-        <p class="muted">Deine Zeit am PC – die großen Zahlen</p>
+        <h1>Review</h1>
+        <p class="muted">Your time at the PC – the big numbers</p>
       </div>
     </div>
     <div class="actions">
-      <div class="segmented" role="group" aria-label="Zeitraum">
-        <button type="button" data-period="month" class="active">Monat</button>
-        <button type="button" data-period="year">Jahr</button>
+      <div class="segmented" role="group" aria-label="Period">
+        <button type="button" data-period="month" class="active">Month</button>
+        <button type="button" data-period="year">Year</button>
       </div>
-      <button class="button icon" id="prev" type="button" aria-label="Vorheriger Zeitraum">‹</button>
-      <button class="button icon" id="next" type="button" aria-label="Nächster Zeitraum">›</button>
+      <button class="button icon" id="prev" type="button" aria-label="Previous period">‹</button>
+      <button class="button icon" id="next" type="button" aria-label="Next period">›</button>
       <a class="button" id="back-link" href="/">Dashboard</a>
     </div>
   </header>
@@ -34,30 +34,30 @@
     <div class="error-banner" id="error-banner" hidden></div>
 
     <section class="hero" id="hero">
-      <p class="eyebrow" id="period-label">wird geladen …</p>
+      <p class="eyebrow" id="period-label">loading …</p>
       <p class="hero-number" id="hero-total">–</p>
       <p class="hero-text" id="hero-text"></p>
     </section>
 
-    <div class="empty review-empty" id="empty-state" hidden>Für diesen Zeitraum gibt es keine Daten.</div>
+    <div class="empty review-empty" id="empty-state" hidden>There is no data for this period.</div>
 
     <section class="stories" id="stories">
       <article class="story" id="story-app">
-        <h2>Deine App</h2>
+        <h2>Your app</h2>
         <p class="big" id="top-app">–</p>
         <p class="muted" id="top-app-detail"></p>
         <div class="bars" id="top-apps"></div>
       </article>
 
       <article class="story" id="story-categories">
-        <h2>Wofür die Zeit draufging</h2>
+        <h2>Where the time went</h2>
         <p class="big" id="top-category">–</p>
-        <div class="stacked" id="category-bar" role="img" aria-label="Kategorien"></div>
+        <div class="stacked" id="category-bar" role="img" aria-label="Categories"></div>
         <ul class="legend-list" id="category-legend"></ul>
       </article>
 
       <article class="story" id="story-hour">
-        <h2>Deine produktivste Stunde</h2>
+        <h2>Your most productive hour</h2>
         <p class="big" id="productive-hour">–</p>
         <p class="muted" id="productive-detail"></p>
         <div class="hours" id="hours"></div>
@@ -65,46 +65,46 @@
       </article>
 
       <article class="story" id="story-day">
-        <h2>Dein stärkster Tag</h2>
+        <h2>Your strongest day</h2>
         <p class="big" id="busiest-day">–</p>
         <p class="muted" id="busiest-detail"></p>
         <div class="facts">
-          <div><span>Aktive Tage</span><strong id="active-days">–</strong></div>
-          <div><span>Längste Serie</span><strong id="longest-streak">–</strong></div>
-          <div><span>Ø pro aktivem Tag</span><strong id="avg-day">–</strong></div>
+          <div><span>Active days</span><strong id="active-days">–</strong></div>
+          <div><span>Longest streak</span><strong id="longest-streak">–</strong></div>
+          <div><span>Avg. per active day</span><strong id="avg-day">–</strong></div>
         </div>
       </article>
 
       <article class="story" id="story-music" hidden>
-        <h2>Dein Soundtrack</h2>
+        <h2>Your soundtrack</h2>
         <p class="big" id="top-track">–</p>
         <p class="muted" id="top-track-detail"></p>
         <div class="facts">
-          <div><span>Top-Künstler</span><strong id="top-artist">–</strong></div>
-          <div><span>Musik gehört</span><strong id="music-time">–</strong></div>
+          <div><span>Top artist</span><strong id="top-artist">–</strong></div>
+          <div><span>Music played</span><strong id="music-time">–</strong></div>
           <div><span>Songs</span><strong id="track-count">–</strong></div>
         </div>
       </article>
 
       <article class="story" id="story-input">
-        <h2>Fleißarbeit</h2>
+        <h2>Hard work</h2>
         <p class="big" id="keystrokes">–</p>
-        <p class="muted">Tastenanschläge (nur gezählt, nie aufgezeichnet)</p>
+        <p class="muted">keystrokes (only counted, never recorded)</p>
         <div class="facts">
-          <div><span>Klicks</span><strong id="clicks">–</strong></div>
-          <div><span>Mausweg</span><strong id="distance">–</strong></div>
-          <div><span>Fußballfelder</span><strong id="distance-fun">–</strong></div>
+          <div><span>Clicks</span><strong id="clicks">–</strong></div>
+          <div><span>Mouse distance</span><strong id="distance">–</strong></div>
+          <div><span>Football pitches</span><strong id="distance-fun">–</strong></div>
         </div>
       </article>
 
       <article class="story" id="story-projects" hidden>
-        <h2>Deine Projekte</h2>
+        <h2>Your projects</h2>
         <p class="big" id="top-project">–</p>
         <div class="bars" id="projects"></div>
       </article>
 
       <article class="story" id="story-goals" hidden>
-        <h2>Tagesziele</h2>
+        <h2>Daily goals</h2>
         <p class="big" id="goal-days">–</p>
         <p class="muted" id="goal-detail"></p>
       </article>

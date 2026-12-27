@@ -50,8 +50,8 @@ public sealed partial class CategoryToggleRow(string category, bool isChecked, A
 }
 
 /// <summary>
-/// Alle Einstellungen auf einer Seite; Änderungen werden sofort gespeichert (kein "Speichern"-Knopf,
-/// den man vergessen kann).
+/// All settings on one page; changes are saved immediately (no "Save" button
+/// that you could forget).
 /// </summary>
 public sealed partial class SettingsViewModel : PageViewModel
 {
@@ -75,7 +75,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         _paths = paths;
     }
 
-    public override string Title => "Einstellungen";
+    public override string Title => "Settings";
     public override SymbolRegular Icon => SymbolRegular.Settings24;
     public override AppPage Page => AppPage.Settings;
 
@@ -181,7 +181,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
     }
 
-    // ------------------------------------------------------------------ Allgemein
+    // ------------------------------------------------------------------ General
 
     partial void OnAutostartChanged(bool value)
     {
@@ -189,9 +189,9 @@ public sealed partial class SettingsViewModel : PageViewModel
             return;
 
         if (value && IsRunningFromBuildOutput()
-            && !_commands.Confirm("Diese TimeTracker.exe liegt in einem bin\\Debug- oder bin\\Release-Ordner. Der Autostart "
-                                  + "zeigt genau auf diese Datei und bricht nach einem Neubau. Besser: \"dotnet publish\" "
-                                  + "in einen festen Ordner.\n\nTrotzdem diesen Pfad verwenden?"))
+            && !_commands.Confirm("This TimeTracker.exe is in a bin\\Debug or bin\\Release folder. Autostart "
+                                  + "points exactly at this file and breaks after a rebuild. Better: \"dotnet publish\" "
+                                  + "into a fixed folder.\n\nUse this path anyway?"))
         {
             SetWithoutSaving(() => Autostart = false);
             return;
@@ -203,7 +203,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            _commands.ShowError($"Autostart konnte nicht geändert werden: {ex.Message}");
+            _commands.ShowError($"Autostart could not be changed: {ex.Message}");
             SetWithoutSaving(() => Autostart = AutostartManager.IsEnabled());
         }
     }
@@ -259,8 +259,8 @@ public sealed partial class SettingsViewModel : PageViewModel
         var start = SpotifyWrapped.CurrentPeriodStart(DateOnly.FromDateTime(DateTime.Now),
             SpotifyWrappedDate is { } manual ? DateOnly.FromDateTime(manual) : null);
         SpotifyWrappedInfo = SpotifyWrappedDate is null
-            ? $"Automatisch: Wrapped {start.Year} am {Formatting.Date(start)} (Mittwoch nach US-Thanksgiving)"
-            : $"Statistik zählt seit {Formatting.Date(start)}";
+            ? $"Automatic: Wrapped {start.Year} on {Formatting.Date(start)} (Wednesday after US Thanksgiving)"
+            : $"Statistics count since {Formatting.Date(start)}";
     }
 
     private void Save(Action<AppSettings> change)
@@ -280,7 +280,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         try { set(); } finally { _loading = false; }
     }
 
-    // ------------------------------------------------------------------ Kategorien & Limits
+    // ------------------------------------------------------------------ Categories & limits
 
     private void SaveLimits() => Save(s =>
     {
@@ -342,7 +342,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     });
 
     [RelayCommand]
-    private void AddTitleRule() => TitleRules.Add(new TitleRuleRow("", "Unterhaltung", SaveTitleRules));
+    private void AddTitleRule() => TitleRules.Add(new TitleRuleRow("", "Entertainment", SaveTitleRules));
 
     [RelayCommand]
     private void RemoveTitleRule(TitleRuleRow? rule)
@@ -353,7 +353,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         SaveTitleRules();
     }
 
-    // ------------------------------------------------------------------ Datenschutz
+    // ------------------------------------------------------------------ Privacy
 
     partial void OnBrowserTitleFilterEnabledChanged(bool value) => Save(s => s.BrowserTitleFilterEnabled = value);
     partial void OnBrowserTitleSiteNameOnlyChanged(bool value) => Save(s => s.BrowserTitleSiteNameOnly = value);
@@ -364,18 +364,18 @@ public sealed partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private void ResetBrowserTitleWhitelist() => BrowserTitleWhitelist = string.Join(", ", BrowserTitleFilter.DefaultWhitelist);
 
-    /// <summary>Wendet den Browser-Titel-Filter auf alle bereits gespeicherten Daten an.</summary>
+    /// <summary>Applies the browser title filter to all data already stored.</summary>
     [RelayCommand]
     private void CleanBrowserTitles()
     {
         var s = _settings.Current;
         var whitelist = s.BrowserTitleWhitelist.ToList();
         var siteNameOnly = s.BrowserTitleSiteNameOnly;
-        var kept = whitelist.Count == 0 ? "keine" : string.Join(", ", whitelist);
-        var mode = siteNameOnly ? "nur als Seitenname" : "mit vollem Titel";
-        if (!_commands.Confirm($"Alle bisher gespeicherten Browser-Titel werden bereinigt: Nur Tabs mit {kept} bleiben erhalten ({mode}), "
-                               + "alle anderen Tab-Namen werden unwiderruflich entfernt. Die erfasste Zeit bleibt erhalten.\n\n"
-                               + "Ältere Datenbank-Sicherungen sind davon nicht betroffen. Fortfahren?"))
+        var kept = whitelist.Count == 0 ? "none" : string.Join(", ", whitelist);
+        var mode = siteNameOnly ? "as site name only" : "with full title";
+        if (!_commands.Confirm($"All browser titles stored so far will be cleaned up: only tabs with {kept} are kept ({mode}), "
+                               + "all other tab names are removed permanently. The tracked time is kept.\n\n"
+                               + "Older database backups are not affected. Continue?"))
             return;
 
         try
@@ -383,12 +383,12 @@ public sealed partial class SettingsViewModel : PageViewModel
             var changed = _database.RewriteWindowTitles(BrowserTitleFilter.BrowserProcesses,
                 (process, title) => BrowserTitleFilter.Apply(process, title, whitelist, siteNameOnly));
             _commands.ShowInfo(changed == 0
-                ? "Keine Browser-Titel zu bereinigen."
-                : $"{Formatting.Number(changed)} Einträge bereinigt.");
+                ? "No browser titles to clean up."
+                : $"{Formatting.Number(changed)} entries cleaned up.");
         }
         catch (Exception ex)
         {
-            _commands.ShowError($"Bereinigen fehlgeschlagen: {ex.Message}");
+            _commands.ShowError($"Cleanup failed: {ex.Message}");
         }
     }
 
@@ -420,7 +420,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private static void OpenSpotifyDeveloper() => AppCommands.OpenExternal("https://developer.spotify.com/dashboard");
 
-    // ------------------------------------------------------------------ Daten
+    // ------------------------------------------------------------------ Data
 
     [RelayCommand]
     private void Backup() => _commands.BackupDatabaseInteractive();
@@ -442,11 +442,11 @@ public sealed partial class SettingsViewModel : PageViewModel
             return;
 
         var cutoff = DateOnly.FromDateTime(DateTime.Now).AddDays(-days);
-        if (!_commands.Confirm($"Alle erfassten Daten vor dem {Formatting.Date(cutoff)} werden unwiderruflich gelöscht. Fortfahren?"))
+        if (!_commands.Confirm($"All tracked data before {Formatting.Date(cutoff)} will be deleted permanently. Continue?"))
             return;
 
         var deleted = _database.DeleteDataOlderThan(cutoff);
-        _commands.ShowInfo($"{Formatting.Number(deleted)} Einträge gelöscht.");
+        _commands.ShowInfo($"{Formatting.Number(deleted)} entries deleted.");
     }
 
     [RelayCommand]
@@ -454,8 +454,8 @@ public sealed partial class SettingsViewModel : PageViewModel
     {
         var dialog = new SaveFileDialog
         {
-            FileName = $"timetracker-einstellungen-{DateTime.Now:yyyy-MM-dd}.json",
-            Filter = "JSON-Datei (*.json)|*.json",
+            FileName = $"timetracker-settings-{DateTime.Now:yyyy-MM-dd}.json",
+            Filter = "JSON file (*.json)|*.json",
         };
         if (dialog.ShowDialog(_commands.MainWindowIfOpen) != true)
             return;
@@ -466,17 +466,17 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            _commands.ShowError($"Export fehlgeschlagen: {ex.Message}");
+            _commands.ShowError($"Export failed: {ex.Message}");
         }
     }
 
     [RelayCommand]
     private void ImportSettings()
     {
-        var dialog = new OpenFileDialog { Filter = "JSON-Datei (*.json)|*.json" };
+        var dialog = new OpenFileDialog { Filter = "JSON file (*.json)|*.json" };
         if (dialog.ShowDialog(_commands.MainWindowIfOpen) != true)
             return;
-        if (!_commands.Confirm("Die importierten Einstellungen ersetzen die aktuellen (Kategorien, Limits, Regeln, Timer). Fortfahren?"))
+        if (!_commands.Confirm("The imported settings replace the current ones (categories, limits, rules, timers). Continue?"))
             return;
 
         try
@@ -487,7 +487,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            _commands.ShowError($"Import fehlgeschlagen: {ex.Message}");
+            _commands.ShowError($"Import failed: {ex.Message}");
         }
     }
 }

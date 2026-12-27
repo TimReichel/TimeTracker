@@ -1,13 +1,13 @@
 namespace TimeTracker.Core;
 
 /// <summary>
-/// Ordnet erfasste Zeit Projekten zu. Eine Regel passt, wenn der Fenstertitel oder der
-/// Anwendungsname ihr Muster enthält; bei mehreren Treffern gewinnt das längste (spezifischste)
-/// Muster. Zeit ohne Treffer landet in <see cref="Unassigned"/>; inaktive Zeit zählt nie.
+/// Assigns recorded time to projects. A rule matches if the window title or the
+/// application name contains its pattern; with several matches the longest (most specific)
+/// pattern wins. Time without a match ends up in <see cref="Unassigned"/>; idle time never counts.
 /// </summary>
 public static class ProjectAggregator
 {
-    public const string Unassigned = "(ohne Projekt)";
+    public const string Unassigned = "(no project)";
 
     public static string? Match(string processName, string? title, IReadOnlyDictionary<string, string> rules)
     {
@@ -21,9 +21,9 @@ public static class ProjectAggregator
     }
 
     /// <summary>
-    /// Wie <see cref="CategoryAggregator"/>: zuerst die Fenstertitel, danach der titellose Rest je
-    /// Prozess (dort kann nur noch eine Regel auf den Anwendungsnamen greifen). Absteigend sortiert,
-    /// "(ohne Projekt)" immer zuletzt.
+    /// Like <see cref="CategoryAggregator"/>: window titles first, then the untitled remainder per
+    /// process (where only a rule on the application name can match). Sorted descending,
+    /// "(no project)" always last.
     /// </summary>
     public static List<UsageEntry> Aggregate(
         IReadOnlyList<UsageEntry> processTotals,

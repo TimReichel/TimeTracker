@@ -5,8 +5,8 @@ using System.Windows.Data;
 
 namespace TimeTracker.UI;
 
-/// <summary>Sichtbar, wenn der Wert "etwas" ist: true, nicht-null, nicht-leerer Text, nicht-leere Liste.
-/// Mit Parameter "invert" umgekehrt.</summary>
+/// <summary>Visible if the value is "something": true, non-null, non-empty text, non-empty list.
+/// Reversed with the parameter "invert".</summary>
 public sealed class VisibleWhenConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -30,7 +30,7 @@ public sealed class VisibleWhenConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Bool -> Deckkraft (abgeschlossene Abzeichen voll, offene blass).</summary>
+/// <summary>Bool -> opacity (unlocked badges full, open ones faded).</summary>
 public sealed class BoolToOpacityConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
@@ -40,7 +40,7 @@ public sealed class BoolToOpacityConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Text in Versalien (für Mono-Beschriftungen im Command-Center-Stil; WPF hat kein text-transform).</summary>
+/// <summary>Text in capitals (for mono labels in the Command Center style; WPF has no text-transform).</summary>
 public sealed class UpperCaseConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>

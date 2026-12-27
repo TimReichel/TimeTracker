@@ -7,8 +7,8 @@ using TimeTracker.Services.Spotify;
 namespace TimeTracker.Tests;
 
 /// <summary>
-/// Jeder Test bekommt eine frische temporäre SQLite-Datei (nicht ":memory:", weil UsageDatabase
-/// pro Aufruf eine neue Connection öffnet - eine In-Memory-DB wäre dann nach dem ersten Aufruf leer).
+/// Every test gets a fresh temporary SQLite file (not ":memory:", because UsageDatabase
+/// opens a new connection per call - an in-memory DB would be empty after the first call).
 /// </summary>
 public sealed class UsageDatabaseTests : IDisposable
 {
@@ -23,9 +23,9 @@ public sealed class UsageDatabaseTests : IDisposable
 
     public void Dispose()
     {
-        // Best effort: Microsoft.Data.Sqlite poolt Connections, daher kann die Datei kurz nach dem
-        // letzten Zugriff noch gesperrt sein. Das Aufräumen ist nur Kosmetik (Temp-Verzeichnis) -
-        // ein fehlgeschlagenes Löschen darf den Test nicht zum Fehlschlagen bringen.
+        // Best effort: Microsoft.Data.Sqlite pools connections, so the file may still be locked shortly
+        // after the last access. The cleanup is only cosmetic (temp directory) -
+        // a failed delete must not make the test fail.
         foreach (var path in new[] { _dbPath, _dbPath + "-wal", _dbPath + "-shm" })
         {
             try
@@ -35,8 +35,8 @@ public sealed class UsageDatabaseTests : IDisposable
             }
             catch (IOException)
             {
-                // Datei wird noch von einer gepoolten Connection gehalten - beim nächsten Testlauf
-                // überschrieben (neuer GUID-Dateiname) bzw. später vom OS-Temp-Cleanup entfernt.
+                // File is still held by a pooled connection - overwritten on the next test run
+                // (new GUID file name) or removed later by the OS temp cleanup.
             }
         }
     }
@@ -73,7 +73,7 @@ public sealed class UsageDatabaseTests : IDisposable
     {
         _database.AddSeconds("chrome", 10, new DateOnly(2026, 1, 1));
         _database.AddSeconds("chrome", 20, new DateOnly(2026, 1, 2));
-        _database.AddSeconds("chrome", 5, new DateOnly(2026, 1, 10)); // außerhalb des Bereichs
+        _database.AddSeconds("chrome", 5, new DateOnly(2026, 1, 10)); // outside the range
 
         var usage = _database.GetUsageForRange(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 2));
 
@@ -122,7 +122,7 @@ public sealed class UsageDatabaseTests : IDisposable
 
         var deleted = _database.DeleteDataOlderThan(new DateOnly(2026, 3, 1));
 
-        Assert.Equal(4, deleted); // usage + usage_titles + activity + spotify_listen - alle Tabellen
+        Assert.Equal(4, deleted); // usage + usage_titles + activity + spotify_listen - all tables
         Assert.Equal(0, _database.GetActivityForRange(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1)).Clicks);
         Assert.Empty(_database.GetSpotifyTracksForRange(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1)));
         Assert.Empty(_database.GetUsageForDate(new DateOnly(2026, 1, 1)));
@@ -160,7 +160,7 @@ public sealed class UsageDatabaseTests : IDisposable
         var date = new DateOnly(2026, 1, 1);
         _database.AddTitleSeconds("chrome", "YouTube - Video", 30, date);
         _database.AddTitleSeconds("devenv", "MainWindow.xaml.cs", 60, date);
-        _database.AddTitleSeconds("chrome", "GitHub", 10, new DateOnly(2026, 1, 2)); // anderer Tag
+        _database.AddTitleSeconds("chrome", "GitHub", 10, new DateOnly(2026, 1, 2)); // other day
 
         var titles = _database.GetAllTitlesForRange(date, date);
 
@@ -232,7 +232,7 @@ public sealed class UsageDatabaseTests : IDisposable
         var artists = _database.GetSpotifyArtistsForRange(date, date);
 
         Assert.Equal(2, artists.Count);
-        Assert.Equal("Same Artist", artists[0].Name); // absteigend sortiert
+        Assert.Equal("Same Artist", artists[0].Name); // sorted descending
         Assert.Equal(35, artists[0].Seconds);
     }
 
@@ -269,7 +269,7 @@ public sealed class UsageDatabaseTests : IDisposable
         Assert.Equal(300, stats.TotalSeconds);
         Assert.Equal(3, stats.TrackCount);   // Song A / Song B / Song C
         Assert.Equal(2, stats.ArtistCount);  // Artist A / Artist B
-        Assert.Equal(3, stats.DayCount);     // 3 unterschiedliche Tage
+        Assert.Equal(3, stats.DayCount);     // 3 different days
         Assert.Equal(new DateOnly(2026, 1, 10), stats.FirstDate);
         Assert.Equal(new DateOnly(2026, 3, 1), stats.LastDate);
     }

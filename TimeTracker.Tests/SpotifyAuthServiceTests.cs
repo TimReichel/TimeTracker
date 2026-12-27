@@ -8,10 +8,10 @@ using TimeTracker.Services.Spotify;
 namespace TimeTracker.Tests;
 
 /// <summary>
-/// Deckt die PKCE-Hilfsfunktionen (RFC 7636) ab, die der eigentliche OAuth-Login benutzt.
-/// Der Login-Flow selbst (Browser öffnen, lokalen Callback abwarten, Tokens tauschen) lässt sich
-/// ohne echte Spotify-Zugangsdaten / Nutzerinteraktion nicht sinnvoll unit-testen - das hier ist
-/// der Teil, der ohne Netzwerk und ohne Geheimnisse korrekt sein muss.
+/// Covers the PKCE helper functions (RFC 7636) used by the actual OAuth login.
+/// The login flow itself (open the browser, wait for the local callback, exchange tokens) cannot
+/// be unit-tested sensibly without real Spotify credentials / user interaction - this is
+/// the part that has to be correct without network and without secrets.
 /// </summary>
 public class SpotifyAuthServiceTests
 {
@@ -26,7 +26,7 @@ public class SpotifyAuthServiceTests
     [Fact]
     public void GenerateCodeVerifier_LengthWithinRfc7636Bounds()
     {
-        // RFC 7636: code_verifier muss 43-128 Zeichen lang sein.
+        // RFC 7636: code_verifier must be 43-128 characters long.
         var verifier = SpotifyAuthService.GenerateCodeVerifier();
 
         Assert.InRange(verifier.Length, 43, 128);
@@ -78,14 +78,14 @@ public class SpotifyAuthServiceTests
     [Fact]
     public void Base64UrlEncode_RoundTripsStandardBase64Padding()
     {
-        // 3 Bytes -> genau 4 Base64-Zeichen ohne Padding, guter Kontrollfall.
+        // 3 bytes -> exactly 4 Base64 characters without padding, a good control case.
         var encoded = SpotifyAuthService.Base64UrlEncode(new byte[] { 1, 2, 3 });
 
         Assert.DoesNotContain('=', encoded);
     }
 
     [Theory]
-    [InlineData(new byte[] { 0xFB, 0xFF, 0xBF }, "-_-_")] // erzeugt '+' und '/' in Standard-Base64
+    [InlineData(new byte[] { 0xFB, 0xFF, 0xBF }, "-_-_")] // produces '+' and '/' in standard Base64
     public void Base64UrlEncode_ReplacesUnsafeCharacters(byte[] input, string expected)
     {
         Assert.Equal(expected, SpotifyAuthService.Base64UrlEncode(input));

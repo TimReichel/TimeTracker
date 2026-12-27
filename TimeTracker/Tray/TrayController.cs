@@ -9,8 +9,8 @@ using TimeTracker.UI;
 namespace TimeTracker.Tray;
 
 /// <summary>
-/// Tray-Symbol mit Menü, Tooltip (Status, Fokus-Countdown, laufender Song) und farbigem Punkt,
-/// solange ein Fokus- (orange) oder Pausen-Timer (blau) läuft.
+/// Tray icon with menu, tooltip (status, focus countdown, current song) and a coloured dot
+/// while a focus (orange) or break timer (blue) is running.
 /// </summary>
 public sealed class TrayController : IDisposable
 {
@@ -66,31 +66,31 @@ public sealed class TrayController : IDisposable
     {
         var menu = new ContextMenu();
 
-        menu.Items.Add(Item("TimeTracker öffnen", () => _commands.ShowMainWindow(), bold: true));
-        menu.Items.Add(Item("Dashboard im Browser", _commands.OpenDashboard));
+        menu.Items.Add(Item("Open TimeTracker", () => _commands.ShowMainWindow(), bold: true));
+        menu.Items.Add(Item("Dashboard in browser", _commands.OpenDashboard));
         menu.Items.Add(new Separator());
 
         _focusStartItem = Item("", () => _focus.StartFocus(_settings.Current.FocusMinutes));
         _breakStartItem = Item("", () => _focus.StartBreak(_settings.Current.BreakMinutes));
-        _focusStopItem = Item("Timer stoppen", _focus.Stop);
-        var focusMenu = new MenuItem { Header = "Fokus-Timer" };
+        _focusStopItem = Item("Stop timer", _focus.Stop);
+        var focusMenu = new MenuItem { Header = "Focus timer" };
         focusMenu.Items.Add(_focusStartItem);
         focusMenu.Items.Add(_breakStartItem);
         focusMenu.Items.Add(_focusStopItem);
         menu.Items.Add(focusMenu);
 
-        _pauseItem = new MenuItem { Header = "Erfassung pausieren", IsCheckable = true };
+        _pauseItem = new MenuItem { Header = "Pause tracking", IsCheckable = true };
         _pauseItem.Click += (_, _) => _tracking.SetPaused(_pauseItem.IsChecked);
         menu.Items.Add(_pauseItem);
         menu.Items.Add(new Separator());
 
-        menu.Items.Add(Item("Zeitleiste heute", () => _commands.ShowMainWindow(AppPage.Timeline)));
-        menu.Items.Add(Item("Rückblick (Monat/Jahr)", _commands.OpenReview));
-        menu.Items.Add(Item("Wochenbericht erstellen", _commands.CreateWeeklyReport));
-        menu.Items.Add(Item("Datenbank sichern …", _commands.BackupDatabaseInteractive));
-        menu.Items.Add(Item("Einstellungen", () => _commands.ShowMainWindow(AppPage.Settings)));
+        menu.Items.Add(Item("Today's timeline", () => _commands.ShowMainWindow(AppPage.Timeline)));
+        menu.Items.Add(Item("Review (month/year)", _commands.OpenReview));
+        menu.Items.Add(Item("Create weekly report", _commands.CreateWeeklyReport));
+        menu.Items.Add(Item("Back up database …", _commands.BackupDatabaseInteractive));
+        menu.Items.Add(Item("Settings", () => _commands.ShowMainWindow(AppPage.Settings)));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Beenden", () => ExitRequested?.Invoke()));
+        menu.Items.Add(Item("Exit", () => ExitRequested?.Invoke()));
 
         menu.Opened += (_, _) => Refresh();
         return menu;
@@ -117,22 +117,22 @@ public sealed class TrayController : IDisposable
 
         var settings = _settings.Current;
         _pauseItem!.IsChecked = _tracking.IsPaused;
-        _focusStartItem!.Header = $"{settings.FocusMinutes} Min. Fokus starten (Strg+Alt+F)";
-        _breakStartItem!.Header = $"{settings.BreakMinutes} Min. Pause starten";
+        _focusStartItem!.Header = $"Start {settings.FocusMinutes} min focus (Ctrl+Alt+F)";
+        _breakStartItem!.Header = $"Start {settings.BreakMinutes} min break";
         _focusStopItem!.IsEnabled = _focus.IsRunning;
 
         var lines = new List<string>
         {
-            _tracking.IsPaused ? "TimeTracker – pausiert"
+            _tracking.IsPaused ? "TimeTracker – paused"
                 : _tracking.CurrentMeetingApp is { } meeting ? $"TimeTracker – Meeting ({meeting})"
-                : _tracking.IsIdle ? "TimeTracker – inaktiv" : "TimeTracker – erfasst",
+                : _tracking.IsIdle ? "TimeTracker – idle" : "TimeTracker – tracking",
         };
         if (_focus.Remaining is { } remaining && remaining > TimeSpan.Zero)
-            lines.Add($"{(_focus.IsBreak ? "Pause" : "Fokus")}: noch {(int)remaining.TotalMinutes + 1} Min.");
+            lines.Add($"{(_focus.IsBreak ? "Break" : "Focus")}: {(int)remaining.TotalMinutes + 1} min left");
         if (_spotify.NowPlaying is { } song)
             lines.Add(Truncate($"♪ {song.Track} – {song.Artist}", 60));
 
-        // Shell_NotifyIcon begrenzt den Tooltip auf 128 Zeichen.
+        // Shell_NotifyIcon limits the tooltip to 128 characters.
         _icon.ToolTipText = Truncate(string.Join("\n", lines), 127);
         UpdateBadge(_focus.IsRunning, _focus.IsBreak);
     }
@@ -169,8 +169,8 @@ public sealed class TrayController : IDisposable
             _icon.Icon = System.Drawing.Icon.FromHandle(_badgeHandle);
         }
 
-        // Altes HICON erst nach dem Zuweisen des neuen freigeben - TaskbarIcon könnte es sonst
-        // für ein Neuzeichnen noch referenzieren.
+        // Free the old HICON only after assigning the new one - TaskbarIcon might otherwise
+        // still reference it for a repaint.
         if (previousHandle != IntPtr.Zero)
             DestroyIcon(previousHandle);
     }
@@ -185,7 +185,7 @@ public sealed class TrayController : IDisposable
         }
         catch
         {
-            // Fallback unten
+            // fallback below
         }
         return System.Drawing.SystemIcons.Application;
     }

@@ -3,8 +3,8 @@ using System.IO;
 namespace TimeTracker.Core;
 
 /// <summary>
-/// Alle Dateipfade der App an einer Stelle. Standardmäßig unter %APPDATA%\TimeTracker; Tests
-/// übergeben ein temporäres Verzeichnis, damit sie nie die echten Daten des Nutzers anfassen.
+/// All file paths of the app in one place. By default under %APPDATA%\TimeTracker; tests
+/// pass a temporary directory so they never touch the user's real data.
 /// </summary>
 public sealed class AppPaths
 {

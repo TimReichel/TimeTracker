@@ -5,26 +5,26 @@ using Microsoft.Win32;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Erkennt laufende Anrufe über die Windows-Datenschutz-Protokollierung des Mikrofons: Unter
-/// HKCU\...\CapabilityAccessManager\ConsentStore\microphone steht je App, wann sie das Mikrofon
-/// zuletzt benutzt hat; "LastUsedTimeStop = 0" heißt "benutzt es gerade". Das ist dieselbe Quelle,
-/// aus der Windows das Mikrofon-Symbol in der Taskleiste speist - kein Fenstertitel-Raten, und es
-/// funktioniert auch, wenn das Meeting-Fenster im Hintergrund liegt. Es wird nichts aufgenommen
-/// oder mitgehört, nur dieser Status gelesen.
+/// Detects running calls via the Windows privacy logging of the microphone: under
+/// HKCU\...\CapabilityAccessManager\ConsentStore\microphone each app has an entry for when it last
+/// used the microphone; "LastUsedTimeStop = 0" means "using it right now". That is the same source
+/// Windows uses for the microphone icon in the taskbar - no guessing from window titles, and it
+/// also works when the meeting window is in the background. Nothing is recorded
+/// or listened to, only this status is read.
 ///
-/// Stürzt eine App während der Mikrofon-Nutzung ab, bleibt "Stop = 0" dauerhaft stehen (auf echten
-/// PCs gefunden, teils monatealt). Deshalb zählt ein Eintrag nur, wenn er jünger als
-/// <see cref="MaxCallLength"/> ist und das Programm (bei klassischen Programmen) noch läuft.
+/// If an app crashes while using the microphone, "Stop = 0" stays forever (found on real
+/// PCs, some months old). So an entry only counts if it is younger than
+/// <see cref="MaxCallLength"/> and the program (for classic desktop programs) is still running.
 /// </summary>
 public static class MeetingDetector
 {
-    /// <summary>Länger dauert kein Anruf - ältere "benutzt gerade"-Einträge sind Überbleibsel.</summary>
+    /// <summary>No call lasts longer - older "using right now" entries are leftovers.</summary>
     public static readonly TimeSpan MaxCallLength = TimeSpan.FromHours(12);
 
     private const string MicrophoneKey =
         @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
 
-    /// <summary>Name der Meeting-App, die gerade das Mikrofon benutzt, oder null.</summary>
+    /// <summary>Name of the meeting app currently using the microphone, or null.</summary>
     public static string? GetActiveMeetingApp(IReadOnlyCollection<string> meetingApps)
     {
         if (meetingApps.Count == 0)
@@ -44,14 +44,14 @@ public static class MeetingDetector
         }
         catch
         {
-            // Registry nicht lesbar (Richtlinie o. Ä.) - dann eben keine Meeting-Erkennung.
+            // Registry not readable (policy or similar) - then simply no meeting detection.
         }
         return null;
     }
 
     private static IEnumerable<string> AppsUsingMicrophone(RegistryKey root, DateTime nowUtc)
     {
-        // Store-Apps (z. B. das neue Teams) direkt darunter, klassische Programme unter "NonPackaged".
+        // Store apps (e.g. the new Teams) directly below, classic programs under "NonPackaged".
         foreach (var name in root.GetSubKeyNames())
         {
             if (name == "NonPackaged")
@@ -81,8 +81,8 @@ public static class MeetingDetector
                && IsActiveEntry(start, stop, nowUtc);
     }
 
-    /// <summary>"Benutzt gerade": Start gesetzt, kein Stop, und der Start liegt höchstens
-    /// <see cref="MaxCallLength"/> zurück. Zeitstempel sind FILETIME (UTC).</summary>
+    /// <summary>"Using right now": start set, no stop, and the start lies at most
+    /// <see cref="MaxCallLength"/> back. Timestamps are FILETIME (UTC).</summary>
     internal static bool IsActiveEntry(long startFileTime, long stopFileTime, DateTime nowUtc)
     {
         if (startFileTime <= 0 || stopFileTime != 0)
@@ -119,7 +119,7 @@ public static class MeetingDetector
         return underscore > 0 ? keyName[..underscore] : keyName;
     }
 
-    /// <summary>Welcher konfigurierte Eintrag passt (Teilstring, ohne Groß-/Kleinschreibung)?</summary>
+    /// <summary>Which configured entry matches (substring, case-insensitive)?</summary>
     internal static string? MatchMeetingApp(string appName, IEnumerable<string> meetingApps) =>
         meetingApps.FirstOrDefault(m => !string.IsNullOrWhiteSpace(m) && appName.Contains(m.Trim(), StringComparison.OrdinalIgnoreCase));
 }

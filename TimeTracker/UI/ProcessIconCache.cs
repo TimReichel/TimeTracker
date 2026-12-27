@@ -6,10 +6,10 @@ using System.Windows.Media.Imaging;
 namespace TimeTracker.UI;
 
 /// <summary>
-/// Extrahiert und cacht das Programm-Icon eines Prozesses für die Anzeige in den Report-Tabellen.
-/// Funktioniert nur, solange der Prozess noch läuft (Icon wird aus der .exe des laufenden
-/// Prozesses gelesen) - für nicht mehr laufende Prozesse gibt es kein Icon (Spalte bleibt leer),
-/// das ist kein Fehler, sondern eine bekannte Einschränkung.
+/// Extracts and caches the program icon of a process for display in the report tables.
+/// Only works while the process is still running (the icon is read from the .exe of the running
+/// process) - processes that no longer run get no icon (the column stays empty),
+/// which is not a bug but a known limitation.
 /// </summary>
 public static class ProcessIconCache
 {
@@ -45,7 +45,7 @@ public static class ProcessIconCache
         }
         catch
         {
-            // Prozess zwischenzeitlich beendet, kein Zugriff auf MainModule (andere Rechte), o. ä.
+            // Process exited in the meantime, no access to MainModule (different rights), or similar.
             return null;
         }
     }

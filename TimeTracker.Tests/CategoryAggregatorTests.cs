@@ -25,13 +25,13 @@ public class CategoryAggregatorTests
     {
         var processTotals = new List<UsageEntry> { new("chrome", 100) };
         var titleTotals = new List<ProcessTitleUsage> { new("chrome", "YouTube - Video", 40) };
-        var titleRules = new Dictionary<string, string> { ["YouTube"] = "Unterhaltung" };
+        var titleRules = new Dictionary<string, string> { ["YouTube"] = "Entertainment" };
 
         var result = CategoryAggregator.Aggregate(processTotals, titleTotals, new Dictionary<string, string>(), titleRules);
 
         var browser = result.Single(e => e.Name == "Browser");
-        var entertainment = result.Single(e => e.Name == "Unterhaltung");
-        Assert.Equal(60, browser.Seconds);  // Rest, das keinem Titel zugeordnet wurde
+        var entertainment = result.Single(e => e.Name == "Entertainment");
+        Assert.Equal(60, browser.Seconds);  // remainder not attributed to any title
         Assert.Equal(40, entertainment.Seconds);
     }
 
@@ -44,7 +44,7 @@ public class CategoryAggregatorTests
             new("chrome", "YouTube - Video", 40),
             new("chrome", "GitHub PR", 30),
         };
-        var titleRules = new Dictionary<string, string> { ["YouTube"] = "Unterhaltung" };
+        var titleRules = new Dictionary<string, string> { ["YouTube"] = "Entertainment" };
 
         var result = CategoryAggregator.Aggregate(processTotals, titleTotals, new Dictionary<string, string>(), titleRules);
 
@@ -54,8 +54,8 @@ public class CategoryAggregatorTests
     [Fact]
     public void Aggregate_TitleSecondsExceedingProcessTotal_DoesNotGoNegative()
     {
-        // Kann in der Praxis leicht passieren (Titel-Sekunden aus mehreren Polls, Prozess evtl.
-        // zwischenzeitlich neu gestartet) - darf nicht zu negativen "Rest"-Sekunden führen.
+        // Can easily happen in practice (title seconds from several polls, process possibly
+        // restarted in between) - must not lead to negative "remainder" seconds.
         var processTotals = new List<UsageEntry> { new("chrome", 10) };
         var titleTotals = new List<ProcessTitleUsage> { new("chrome", "GitHub", 25) };
 

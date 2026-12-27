@@ -3,15 +3,15 @@ using System.Windows.Threading;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Einfacher Pomodoro-artiger Fokus-/Pausen-Timer, steuerbar über Tray-Menü, Übersicht und Strg+Alt+F.
-/// Benachrichtigt per Event (App.xaml.cs zeigt daraus eine Tray-Balloon-Notification).
+/// Simple Pomodoro-style focus/break timer, controllable via the tray menu, the overview and Ctrl+Alt+F.
+/// Notifies via an event (App.xaml.cs turns it into a tray balloon notification).
 /// </summary>
 public sealed class FocusTimerService
 {
     private readonly DispatcherTimer _timer = new();
 
-    // Separater Timer nur für Fortschritts-Updates (Tray-Tooltip, Countdown in der Übersicht) -
-    // unabhängig vom eigentlichen Ablauf-Timer, damit dessen Interval nicht neu gesetzt werden muss.
+    // Separate timer only for progress updates (tray tooltip, countdown in the overview) -
+    // independent of the actual expiry timer so its interval does not have to be reset.
     private readonly DispatcherTimer _progressTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
     private bool _isBreak;
@@ -19,22 +19,22 @@ public sealed class FocusTimerService
 
     public bool IsRunning { get; private set; }
 
-    /// <summary>Verbleibende Zeit des laufenden Timers, oder null wenn keiner läuft.</summary>
+    /// <summary>Remaining time of the running timer, or null if none is running.</summary>
     public TimeSpan? Remaining => IsRunning ? _endTimeUtc - DateTime.UtcNow : null;
 
-    /// <summary>Gesamtdauer des laufenden Timers (für Fortschrittsanzeigen).</summary>
+    /// <summary>Total duration of the running timer (for progress displays).</summary>
     public TimeSpan Duration { get; private set; }
 
-    /// <summary>Ob der laufende Timer eine Pause (statt Fokus-Zeit) ist. Nur aussagekräftig, wenn <see cref="IsRunning"/>.</summary>
+    /// <summary>Whether the running timer is a break (instead of focus time). Only meaningful if <see cref="IsRunning"/>.</summary>
     public bool IsBreak => _isBreak;
 
-    /// <summary>Wird mit einer kurzen, für den Nutzer bestimmten Nachricht ausgelöst.</summary>
+    /// <summary>Raised with a short message meant for the user.</summary>
     public event Action<string>? Notify;
 
-    /// <summary>Eine neue Fokus- oder Pausen-Session hat begonnen.</summary>
+    /// <summary>A new focus or break session has started.</summary>
     public event Action? Started;
 
-    /// <summary>Wird periodisch ausgelöst, solange der Timer läuft (z. B. um den Tray-Tooltip zu aktualisieren).</summary>
+    /// <summary>Raised periodically while the timer runs (e.g. to update the tray tooltip).</summary>
     public event Action? ProgressChanged;
 
     public FocusTimerService()
@@ -47,14 +47,14 @@ public sealed class FocusTimerService
     {
         _isBreak = false;
         BeginCountdown(minutes);
-        Notify?.Invoke($"Fokus-Zeit gestartet – {minutes} Minuten. Viel Erfolg!");
+        Notify?.Invoke($"Focus time started – {minutes} minutes. Good luck!");
     }
 
     public void StartBreak(int minutes)
     {
         _isBreak = true;
         BeginCountdown(minutes);
-        Notify?.Invoke($"Pause gestartet – {minutes} Minuten. Gönn dir eine Auszeit.");
+        Notify?.Invoke($"Break started – {minutes} minutes. Treat yourself to some time off.");
     }
 
     public void Stop()
@@ -85,7 +85,7 @@ public sealed class FocusTimerService
         IsRunning = false;
         ProgressChanged?.Invoke();
         Notify?.Invoke(_isBreak
-            ? "Pause vorbei – zurück an die Arbeit!"
-            : "Fokus-Zeit beendet – Zeit für eine Pause!");
+            ? "Break over – back to work!"
+            : "Focus time over – time for a break!");
     }
 }

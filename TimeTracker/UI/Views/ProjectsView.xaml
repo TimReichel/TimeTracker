@@ -10,13 +10,13 @@
         <StackPanel Margin="32,24,32,24">
             <DockPanel Margin="0,0,0,16">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:Button Icon="{ui:SymbolIcon Tag20}" Content="Regeln bearbeiten" Command="{Binding EditRulesCommand}" Margin="0,0,8,0" />
-                    <ui:Button Icon="{ui:SymbolIcon ArrowDownload24}" Content="Stunden exportieren" Command="{Binding ExportCsvCommand}"
-                               ToolTip="CSV je Tag und Projekt, mit Dezimalstunden" />
+                    <ui:Button Icon="{ui:SymbolIcon Tag20}" Content="Edit rules" Command="{Binding EditRulesCommand}" Margin="0,0,8,0" />
+                    <ui:Button Icon="{ui:SymbolIcon ArrowDownload24}" Content="Export hours" Command="{Binding ExportCsvCommand}"
+                               ToolTip="CSV per day and project, with decimal hours" />
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="Projekte" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="Zeit je Projekt – erkannt über Regeln auf Fenstertitel und Anwendungsnamen (z. B. Repo-Name im VS-Code-Titel)."
+                    <TextBlock Text="Projects" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Time per project – detected via rules on window titles and application names (e.g. the repo name in the VS Code title)."
                                Style="{StaticResource Caption}" FontSize="14" />
                 </StackPanel>
             </DockPanel>
@@ -31,12 +31,12 @@
                     <ItemsControl ItemsSource="{Binding Bars}" ItemTemplate="{StaticResource BarTemplate}"
                                   Visibility="{Binding HasData, Converter={StaticResource VisibleWhen}}" />
                     <StackPanel Visibility="{Binding HasRules, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}">
-                        <TextBlock Text="Noch keine Projekt-Regeln." Style="{StaticResource Body}" FontWeight="SemiBold" />
+                        <TextBlock Text="No project rules yet." Style="{StaticResource Body}" FontWeight="SemiBold" />
                         <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,10"
-                                   Text="Lege in den Einstellungen fest, woran ein Projekt zu erkennen ist – z. B. „LinuxMGMT“ → „LinuxMGMT“. Jede Anwendung, deren Fenstertitel oder Name das Muster enthält, zählt dann zum Projekt. Nachgetragene Zeiten (Meeting, Telefonat …) zählen über ihre Notiz." />
-                        <ui:Button Appearance="Primary" Content="Projekt-Regeln anlegen" Command="{Binding EditRulesCommand}" HorizontalAlignment="Left" />
+                                   Text="Define in the settings how a project is recognised – e.g. &quot;LinuxMGMT&quot; → &quot;LinuxMGMT&quot;. Every application whose window title or name contains the pattern then counts towards the project. Logged times (meeting, phone call …) count via their note." />
+                        <ui:Button Appearance="Primary" Content="Create project rules" Command="{Binding EditRulesCommand}" HorizontalAlignment="Left" />
                     </StackPanel>
-                    <TextBlock Text="In diesem Zeitraum passt keine Regel." Style="{StaticResource EmptyText}"
+                    <TextBlock Text="No rule matches in this period." Style="{StaticResource EmptyText}"
                                Visibility="{Binding ShowNoMatch, Converter={StaticResource VisibleWhen}}" />
                 </StackPanel>
             </Border>

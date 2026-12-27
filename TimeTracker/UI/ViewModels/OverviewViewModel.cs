@@ -8,14 +8,14 @@ using Wpf.Ui.Controls;
 
 namespace TimeTracker.UI.ViewModels;
 
-/// <param name="Hero">Violette Hauptfläche (Design "Command Center") - höchstens eine je Seite.</param>
+/// <param name="Hero">Violet main tile ("Command Center" design) - at most one per page.</param>
 public sealed record KpiTile(string Label, string Value, string? Detail = null, bool? DetailPositive = null, bool Hero = false);
 
 public sealed record LimitRowItem(string Category, string Text, double Fraction, bool Exceeded, System.Windows.Media.Brush Brush);
 
 public sealed record GoalRowItem(string Category, string Text, double Fraction, bool Met, System.Windows.Media.Brush Brush);
 
-/// <summary>Startseite: der heutige Tag auf einen Blick, plus Fokus-Timer und Limits.</summary>
+/// <summary>Start page: today at a glance, plus focus timer and limits.</summary>
 public sealed partial class OverviewViewModel : PageViewModel
 {
     private readonly StatisticsService _stats;
@@ -36,7 +36,7 @@ public sealed partial class OverviewViewModel : PageViewModel
         UpdateFocus();
     }
 
-    public override string Title => "Übersicht";
+    public override string Title => "Overview";
     public override SymbolRegular Icon => SymbolRegular.Home24;
     public override AppPage Page => AppPage.Overview;
     public override bool AutoRefresh => true;
@@ -58,8 +58,8 @@ public sealed partial class OverviewViewModel : PageViewModel
     [ObservableProperty] private string _focusRemaining = "";
     [ObservableProperty] private double _focusProgress;
 
-    public string FocusStartText => $"Fokus {_settings.Current.FocusMinutes} Min.";
-    public string BreakStartText => $"Pause {_settings.Current.BreakMinutes} Min.";
+    public string FocusStartText => $"Focus {_settings.Current.FocusMinutes} min";
+    public string BreakStartText => $"Break {_settings.Current.BreakMinutes} min";
 
     [ObservableProperty] private System.Windows.Media.Brush? _primarySeriesBrush;
     [ObservableProperty] private System.Windows.Media.Brush? _secondarySeriesBrush;
@@ -84,21 +84,21 @@ public sealed partial class OverviewViewModel : PageViewModel
         {
             var avg = previous.Average(d => d.ActiveSeconds);
             var delta = avg > 0 ? (todayTotals.ActiveSeconds - avg) / avg : 0;
-            kpis.Add(new KpiTile("Aktiv heute", Formatting.DurationShort(todayTotals.ActiveSeconds),
-                $"{(delta >= 0 ? "+" : "−")}{Formatting.Percent(Math.Abs(delta))} ggü. Ø {Formatting.DurationShort((long)avg)}", delta >= 0, Hero: true));
+            kpis.Add(new KpiTile("Active today", Formatting.DurationShort(todayTotals.ActiveSeconds),
+                $"{(delta >= 0 ? "+" : "−")}{Formatting.Percent(Math.Abs(delta))} vs. avg. {Formatting.DurationShort((long)avg)}", delta >= 0, Hero: true));
         }
         else
         {
-            kpis.Add(new KpiTile("Aktiv heute", Formatting.DurationShort(todayTotals.ActiveSeconds), Hero: true));
+            kpis.Add(new KpiTile("Active today", Formatting.DurationShort(todayTotals.ActiveSeconds), Hero: true));
         }
 
         var trackedToday = todayTotals.ActiveSeconds + todayTotals.IdleSeconds;
-        kpis.Add(new KpiTile("Anteil aktiv", trackedToday > 0 ? Formatting.Percent(todayTotals.ActiveSeconds / (double)trackedToday) : "–",
-            $"{Formatting.DurationShort(todayTotals.IdleSeconds)} inaktiv"));
-        kpis.Add(new KpiTile("Diese 7 Tage", Formatting.DurationShort(week.Sum(d => d.ActiveSeconds)), "aktive Zeit"));
+        kpis.Add(new KpiTile("Share active", trackedToday > 0 ? Formatting.Percent(todayTotals.ActiveSeconds / (double)trackedToday) : "–",
+            $"{Formatting.DurationShort(todayTotals.IdleSeconds)} idle"));
+        kpis.Add(new KpiTile("These 7 days", Formatting.DurationShort(week.Sum(d => d.ActiveSeconds)), "active time"));
         kpis.Add(_stats.HasLimits
-            ? new KpiTile("Limit-Serie", $"{_stats.GetLimitStreak()} Tage", "alle Limits eingehalten")
-            : new KpiTile("Top-Kategorie", activeCategories.FirstOrDefault()?.Name ?? "–",
+            ? new KpiTile("Limit streak", $"{_stats.GetLimitStreak()} days", "all limits kept")
+            : new KpiTile("Top category", activeCategories.FirstOrDefault()?.Name ?? "–",
                 activeCategories.Count > 0 ? Formatting.DurationShort(activeCategories[0].Seconds) : null));
         Kpis = kpis;
 
@@ -118,13 +118,13 @@ public sealed partial class OverviewViewModel : PageViewModel
         Goals = _stats.GetGoalStatus(today).Select(g => new GoalRowItem(
             g.Category,
             g.IsMet
-                ? $"{Formatting.DurationShort(g.UsedSeconds)} – geschafft"
+                ? $"{Formatting.DurationShort(g.UsedSeconds)} – done"
                 : $"{Formatting.DurationShort(g.UsedSeconds)} / {Formatting.DurationShort(g.GoalMinutes * 60L)}",
             Math.Min(g.Fraction, 1),
             g.IsMet,
             _charts.Theme.CategoryBrush(g.Category, _settings.Current.CustomCategories))).ToList();
         var goalStreak = _stats.GetGoalStreak();
-        GoalStreakText = goalStreak > 0 ? $"🎯 {goalStreak} {(goalStreak == 1 ? "Tag" : "Tage")} in Folge" : "";
+        GoalStreakText = goalStreak > 0 ? $"🎯 {goalStreak} {(goalStreak == 1 ? "day" : "days")} in a row" : "";
 
         Achievements = _stats.GetAchievements();
         OnPropertyChanged(nameof(FocusStartText));
@@ -136,13 +136,13 @@ public sealed partial class OverviewViewModel : PageViewModel
         FocusRunning = _focus.IsRunning;
         if (_focus.Remaining is { } remaining && remaining > TimeSpan.Zero)
         {
-            FocusTitle = _focus.IsBreak ? "Pause läuft" : "Fokus läuft";
+            FocusTitle = _focus.IsBreak ? "Break running" : "Focus running";
             FocusRemaining = $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
             FocusProgress = _focus.Duration.TotalSeconds > 0 ? 100 * (1 - remaining.TotalSeconds / _focus.Duration.TotalSeconds) : 0;
         }
         else
         {
-            FocusTitle = "Fokus-Timer";
+            FocusTitle = "Focus timer";
             FocusRemaining = "";
             FocusProgress = 0;
         }

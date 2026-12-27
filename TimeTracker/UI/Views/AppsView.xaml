@@ -14,16 +14,16 @@
         </Grid.RowDefinitions>
 
         <DockPanel Margin="0,0,0,16">
-            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowDownload24}" Content="CSV exportieren"
+            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowDownload24}" Content="Export CSV"
                        Command="{Binding ExportCsvCommand}" VerticalAlignment="Center" />
             <StackPanel>
-                <TextBlock Text="Anwendungen" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="Applications" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}" FontSize="14" />
             </StackPanel>
         </DockPanel>
 
         <DockPanel Grid.Row="1" Margin="0,0,0,12">
-            <ui:TextBox DockPanel.Dock="Right" Width="240" PlaceholderText="App oder Kategorie …"
+            <ui:TextBox DockPanel.Dock="Right" Width="240" PlaceholderText="App or category …"
                         Icon="{ui:SymbolIcon Search24}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ClearButtonEnabled="True" />
             <ContentControl Content="{Binding Range}" ContentTemplate="{StaticResource RangeBarTemplate}" Focusable="False" />
         </DockPanel>
@@ -58,7 +58,7 @@
                         </Style>
                     </ListBox.ItemContainerStyle>
                 </ListBox>
-                <TextBlock Text="Für diesen Zeitraum wurden keine Anwendungen erfasst." Style="{StaticResource EmptyText}"
+                <TextBlock Text="No applications were tracked in this period." Style="{StaticResource EmptyText}"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding Items, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
             </Grid>

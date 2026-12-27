@@ -8,22 +8,22 @@ using Wpf.Ui.Controls;
 
 namespace TimeTracker.UI.ViewModels;
 
-/// <summary>Eine Zeile der Blockliste unter dem Diagramm.</summary>
+/// <summary>A row of the block list below the chart.</summary>
 public sealed record TimelineRow(
     TimelineBlock Block, string TimeText, string DurationText, Brush Brush, ImageSource? Icon)
 {
-    public string Process => Block.IsIdle ? "Inaktiv" : Block.ProcessName;
+    public string Process => Block.IsIdle ? "Idle" : Block.ProcessName;
     public string? Title => Block.Title;
-    public string Category => Block.IsIdle ? "keine Eingabe" : Block.Category;
+    public string Category => Block.IsIdle ? "no input" : Block.Category;
     public bool IsIdle => Block.IsIdle;
 }
 
 public sealed record LegendItem(string Label, Brush Brush);
 
-/// <summary>Der Tag als Zeitleiste: wann lief was, wo waren Pausen - inaktive Blöcke lassen sich nachträglich zuordnen.</summary>
+/// <summary>The day as a timeline: what ran when, where the breaks were - idle blocks can be assigned afterwards.</summary>
 public sealed partial class TimelineViewModel : PageViewModel
 {
-    /// <summary>Blöcke unter einer Minute sind in der Liste standardmäßig ausgeblendet (im Diagramm immer sichtbar).</summary>
+    /// <summary>Blocks under one minute are hidden in the list by default (always visible in the chart).</summary>
     private const long ShortBlockSeconds = 60;
 
     private readonly StatisticsService _stats;
@@ -40,7 +40,7 @@ public sealed partial class TimelineViewModel : PageViewModel
         _commands = commands;
     }
 
-    public override string Title => "Zeitleiste";
+    public override string Title => "Timeline";
     public override SymbolRegular Icon => SymbolRegular.Timeline24;
     public override AppPage Page => AppPage.Timeline;
     public override bool AutoRefresh => Offset == 0;
@@ -66,9 +66,9 @@ public sealed partial class TimelineViewModel : PageViewModel
     {
         var date = Date;
         var today = _stats.Today;
-        DateLabel = date == today ? $"Heute, {Formatting.DateLong(date)}"
-            : date == today.AddDays(-1) ? $"Gestern, {Formatting.DateLong(date)}"
-            : $"{Formatting.DateLong(date)} {date.Year}";
+        DateLabel = date == today ? $"Today, {Formatting.DateLong(date)}"
+            : date == today.AddDays(-1) ? $"Yesterday, {Formatting.DateLong(date)}"
+            : $"{Formatting.DateLong(date)}, {date.Year}";
 
         var blocks = _stats.GetTimeline(date);
         var custom = _settings.Current.CustomCategories.ToList();
@@ -79,7 +79,7 @@ public sealed partial class TimelineViewModel : PageViewModel
             b.Start.TimeOfDay.TotalMinutes,
             b.End.Date > b.Start.Date ? 24 * 60 : b.End.TimeOfDay.TotalMinutes,
             BrushFor(b),
-            $"{b.Start:HH:mm}–{b.End:HH:mm} · {Formatting.Duration(b.Seconds)}\n{(b.IsIdle ? "Inaktiv" : b.ProcessName)} · {b.Category}"
+            $"{b.Start:HH:mm}–{b.End:HH:mm} · {Formatting.Duration(b.Seconds)}\n{(b.IsIdle ? "Idle" : b.ProcessName)} · {b.Category}"
             + (b.Title is { } title ? $"\n{Truncate(title, 90)}" : ""))).ToList();
 
         Legend = blocks.Select(b => b.Category).Distinct()
@@ -89,12 +89,12 @@ public sealed partial class TimelineViewModel : PageViewModel
         var active = blocks.Where(b => !b.IsIdle).ToList();
         Kpis = active.Count == 0 ? [] :
         [
-            new KpiTile("Erste Aktivität", $"{active[0].Start:HH:mm} Uhr"),
-            new KpiTile("Letzte Aktivität", $"{active[^1].End:HH:mm} Uhr",
-                $"Spanne {Formatting.DurationShort((long)(active[^1].End - active[0].Start).TotalSeconds)}"),
-            new KpiTile("Längster Block", Formatting.DurationShort(active.Max(b => b.Seconds)),
+            new KpiTile("First activity", $"{active[0].Start:HH:mm}"),
+            new KpiTile("Last activity", $"{active[^1].End:HH:mm}",
+                $"span {Formatting.DurationShort((long)(active[^1].End - active[0].Start).TotalSeconds)}"),
+            new KpiTile("Longest block", Formatting.DurationShort(active.Max(b => b.Seconds)),
                 active.MaxBy(b => b.Seconds)!.ProcessName),
-            new KpiTile("Blöcke", Formatting.Number(active.Count), "zusammenhängende Abschnitte"),
+            new KpiTile("Blocks", Formatting.Number(active.Count), "contiguous spans"),
         ];
 
         _allRows = blocks.Select(b => new TimelineRow(
@@ -107,7 +107,7 @@ public sealed partial class TimelineViewModel : PageViewModel
     {
         Rows = ShowShortBlocks ? _allRows : _allRows.Where(r => r.Block.Seconds >= ShortBlockSeconds).ToList();
         var hidden = _allRows.Count - Rows.Count;
-        HiddenInfo = hidden > 0 ? $"{hidden} kurze Einträge (unter 1 Min.) ausgeblendet" : "";
+        HiddenInfo = hidden > 0 ? $"{hidden} short entries (under 1 min) hidden" : "";
     }
 
     private static string Truncate(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";

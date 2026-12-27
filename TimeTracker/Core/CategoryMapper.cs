@@ -1,48 +1,48 @@
 namespace TimeTracker.Core;
 
 /// <summary>
-/// Ordnet bekannte Prozessnamen groben Kategorien zu, damit der Report nicht nur
-/// einzelne Anwendungen, sondern auch "wofür verbringe ich meine Zeit" zeigen kann.
-/// Unbekannte Prozesse landen in "Sonstiges".
+/// Maps well-known process names to broad categories so reports can show not only
+/// individual applications but also "what do I spend my time on".
+/// Unknown processes end up in "Other".
 /// </summary>
 public static class CategoryMapper
 {
-    /// <summary>Pseudo-Prozessname, unter dem Idle-Zeit (keine Eingabe) verbucht wird.</summary>
-    public const string IdleProcessName = "(inaktiv)";
+    /// <summary>Pseudo process name under which idle time (no input) is recorded.</summary>
+    public const string IdleProcessName = "(idle)";
 
-    /// <summary>Pseudo-Prozessname für automatisch erkannte Meetings (Mikrofon in Teams, Zoom und Co. aktiv).</summary>
-    public const string MeetingProcessName = "Meeting (automatisch)";
+    /// <summary>Pseudo process name for automatically detected meetings (microphone active in Teams, Zoom etc.).</summary>
+    public const string MeetingProcessName = "Meeting (auto)";
 
-    public const string IdleCategory = "Inaktiv";
-    public const string OtherCategory = "Sonstiges";
+    public const string IdleCategory = "Idle";
+    public const string OtherCategory = "Other";
 
-    /// <summary>Die festen Kategorien, für die im UI Limits gesetzt werden können.</summary>
+    /// <summary>The fixed categories for which limits can be set in the UI.</summary>
     public static readonly string[] FixedCategories =
     {
-        "Entwicklung", "Browser", "Kommunikation", "Büro", "System", "Unterhaltung", "Inaktiv", "Sonstiges"
+        "Development", "Browser", "Communication", "Office", "System", "Entertainment", "Idle", "Other"
     };
 
     private static readonly Dictionary<string, string> KnownCategories = new(StringComparer.OrdinalIgnoreCase)
     {
-        // Entwicklung
-        ["devenv"] = "Entwicklung",
-        ["Code"] = "Entwicklung",
-        ["rider64"] = "Entwicklung",
-        ["pycharm64"] = "Entwicklung",
-        ["idea64"] = "Entwicklung",
-        ["webstorm64"] = "Entwicklung",
-        ["WindowsTerminal"] = "Entwicklung",
-        ["powershell"] = "Entwicklung",
-        ["pwsh"] = "Entwicklung",
-        ["cmd"] = "Entwicklung",
-        ["git-bash"] = "Entwicklung",
-        ["ClaudeCode"] = "Entwicklung",
-        ["Postman"] = "Entwicklung",
-        ["Docker Desktop"] = "Entwicklung",
-        ["SourceTree"] = "Entwicklung",
-        ["GitHubDesktop"] = "Entwicklung",
-        ["TablePlus"] = "Entwicklung",
-        ["dbeaver"] = "Entwicklung",
+        // Development
+        ["devenv"] = "Development",
+        ["Code"] = "Development",
+        ["rider64"] = "Development",
+        ["pycharm64"] = "Development",
+        ["idea64"] = "Development",
+        ["webstorm64"] = "Development",
+        ["WindowsTerminal"] = "Development",
+        ["powershell"] = "Development",
+        ["pwsh"] = "Development",
+        ["cmd"] = "Development",
+        ["git-bash"] = "Development",
+        ["ClaudeCode"] = "Development",
+        ["Postman"] = "Development",
+        ["Docker Desktop"] = "Development",
+        ["SourceTree"] = "Development",
+        ["GitHubDesktop"] = "Development",
+        ["TablePlus"] = "Development",
+        ["dbeaver"] = "Development",
 
         // Browser
         ["chrome"] = "Browser",
@@ -52,28 +52,28 @@ public static class CategoryMapper
         ["opera"] = "Browser",
         ["vivaldi"] = "Browser",
 
-        // Kommunikation
-        ["Teams"] = "Kommunikation",
-        ["ms-teams"] = "Kommunikation",
-        ["slack"] = "Kommunikation",
-        ["Discord"] = "Kommunikation",
-        ["OUTLOOK"] = "Kommunikation",
-        ["Zoom"] = "Kommunikation",
-        ["Thunderbird"] = "Kommunikation",
-        ["WhatsApp"] = "Kommunikation",
-        ["Telegram"] = "Kommunikation",
-        ["Skype"] = "Kommunikation",
+        // Communication
+        ["Teams"] = "Communication",
+        ["ms-teams"] = "Communication",
+        ["slack"] = "Communication",
+        ["Discord"] = "Communication",
+        ["OUTLOOK"] = "Communication",
+        ["Zoom"] = "Communication",
+        ["Thunderbird"] = "Communication",
+        ["WhatsApp"] = "Communication",
+        ["Telegram"] = "Communication",
+        ["Skype"] = "Communication",
 
-        // Büro / Dokumente
-        ["WINWORD"] = "Büro",
-        ["EXCEL"] = "Büro",
-        ["POWERPNT"] = "Büro",
-        ["AcroRd32"] = "Büro",
-        ["notepad"] = "Büro",
-        ["notepad++"] = "Büro",
-        ["ONENOTE"] = "Büro",
-        ["Notion"] = "Büro",
-        ["Obsidian"] = "Büro",
+        // Office / documents
+        ["WINWORD"] = "Office",
+        ["EXCEL"] = "Office",
+        ["POWERPNT"] = "Office",
+        ["AcroRd32"] = "Office",
+        ["notepad"] = "Office",
+        ["notepad++"] = "Office",
+        ["ONENOTE"] = "Office",
+        ["Notion"] = "Office",
+        ["Obsidian"] = "Office",
 
         // System
         ["explorer"] = "System",
@@ -82,21 +82,21 @@ public static class CategoryMapper
         ["SystemSettings"] = "System",
         ["TaskManager"] = "System",
 
-        // Unterhaltung
-        ["Spotify"] = "Unterhaltung",
-        ["vlc"] = "Unterhaltung",
-        ["Steam"] = "Unterhaltung",
-        ["steamwebhelper"] = "Unterhaltung",
-        ["EpicGamesLauncher"] = "Unterhaltung",
-        ["Netflix"] = "Unterhaltung",
+        // Entertainment
+        ["Spotify"] = "Entertainment",
+        ["vlc"] = "Entertainment",
+        ["Steam"] = "Entertainment",
+        ["steamwebhelper"] = "Entertainment",
+        ["EpicGamesLauncher"] = "Entertainment",
+        ["Netflix"] = "Entertainment",
 
-        // Pseudo-Prozesse: automatisch erkannte Meetings und nachgetragene Abwesenheiten
-        [MeetingProcessName] = "Kommunikation",
+        // Pseudo processes: automatically detected meetings and logged absences
+        [MeetingProcessName] = "Communication",
     };
 
     /// <summary>
-    /// Ermittelt die Kategorie eines Prozesses. Eigene Zuordnungen aus den Nutzereinstellungen
-    /// haben Vorrang vor den eingebauten Defaults.
+    /// Determines the category of a process. User-defined mappings from the settings
+    /// take precedence over the built-in defaults.
     /// </summary>
     public static string GetCategory(string processName, IReadOnlyDictionary<string, string>? userOverrides = null)
     {
@@ -112,13 +112,13 @@ public static class CategoryMapper
         return ManualActivity.FindByProcessName(processName)?.Category ?? OtherCategory;
     }
 
-    /// <summary>Kategorien, denen man Prozesse zuordnen bzw. Limits setzen kann (ohne Inaktiv).</summary>
+    /// <summary>Categories that processes can be assigned to and limits set for (without Idle).</summary>
     public static IEnumerable<string> AssignableCategories => FixedCategories.Where(c => c != IdleCategory);
 
     /// <summary>
-    /// Prüft, ob ein Fenstertitel eines der konfigurierten Textmuster enthält, und liefert
-    /// die zugehörige Kategorie (oder null, wenn keine Regel passt). Reihenfolge bei mehreren
-    /// Treffern ist nicht garantiert - im Zweifel möglichst spezifische Muster verwenden.
+    /// Checks whether a window title contains one of the configured text patterns and returns
+    /// the matching category (or null if no rule matches). The order for multiple matches
+    /// is not guaranteed - prefer specific patterns when in doubt.
     /// </summary>
     public static string? MatchTitleRule(string? title, IReadOnlyDictionary<string, string>? titleRules)
     {

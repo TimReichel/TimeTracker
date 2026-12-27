@@ -1,5 +1,5 @@
-/* Rückblick (Design "Command Center"): dieselben Tokens wie das Dashboard (app.css), aber erzählerisch - wenige, große
-   Aussagen pro Karte statt dichter Diagramme. */
+/* Review ("Command Center" design): the same tokens as the dashboard (app.css), but narrative - a few big
+   statements per card instead of dense charts. */
 
 .segmented { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface-2); }
 .segmented button {

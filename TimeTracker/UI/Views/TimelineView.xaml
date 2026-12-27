@@ -9,17 +9,17 @@
              d:DataContext="{d:DesignInstance vm:TimelineViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="32,24,32,24">
-            <TextBlock Text="Zeitleiste" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="Wann lief was? Inaktive Blöcke lassen sich nachträglich einer Tätigkeit zuordnen."
+            <TextBlock Text="Timeline" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="What ran when? Idle blocks can be assigned to an activity afterwards."
                        Style="{StaticResource Caption}" FontSize="14" Margin="0,0,0,16" />
 
             <DockPanel Margin="0,0,0,12">
-                <ui:ToggleSwitch DockPanel.Dock="Right" Content="Kurze Einträge zeigen" IsChecked="{Binding ShowShortBlocks}" />
+                <ui:ToggleSwitch DockPanel.Dock="Right" Content="Show short entries" IsChecked="{Binding ShowShortBlocks}" />
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:Button Icon="{ui:SymbolIcon ChevronLeft20}" Command="{Binding PreviousCommand}" Appearance="Transparent" ToolTip="Vorheriger Tag" Padding="6" />
-                    <ui:Button Icon="{ui:SymbolIcon ChevronRight20}" Command="{Binding NextCommand}" Appearance="Transparent" ToolTip="Nächster Tag" Padding="6" />
+                    <ui:Button Icon="{ui:SymbolIcon ChevronLeft20}" Command="{Binding PreviousCommand}" Appearance="Transparent" ToolTip="Previous day" Padding="6" />
+                    <ui:Button Icon="{ui:SymbolIcon ChevronRight20}" Command="{Binding NextCommand}" Appearance="Transparent" ToolTip="Next day" Padding="6" />
                     <TextBlock Text="{Binding DateLabel}" Style="{StaticResource Body}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,12,0" />
-                    <ui:Button Content="Heute" Command="{Binding TodayCommand}" Padding="10,4" />
+                    <ui:Button Content="Today" Command="{Binding TodayCommand}" Padding="10,4" />
                 </StackPanel>
             </DockPanel>
 
@@ -45,7 +45,7 @@
                     </ItemsControl>
                     <TextBlock Style="{StaticResource EmptyText}"
                                Visibility="{Binding HasData, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}"
-                               Text="Für diesen Tag gibt es keine Zeitleiste. Sie wird seit Version 2.1 aufgezeichnet – ältere Tage haben nur Tagessummen." />
+                               Text="There is no timeline for this day. It has been recorded since version 2.1 – older days only have daily totals." />
                 </StackPanel>
             </Border>
 
@@ -53,7 +53,7 @@
                 <StackPanel>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding HiddenInfo}" Style="{StaticResource Caption}" VerticalAlignment="Top" />
-                        <TextBlock Text="Blöcke" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Blocks" Style="{StaticResource CardTitle}" />
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
@@ -80,7 +80,7 @@
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                    Visibility="{Binding Title, Converter={StaticResource VisibleWhen}}" />
                                     </StackPanel>
-                                    <ui:Button Grid.Column="4" Content="Zuordnen …" Icon="{ui:SymbolIcon Edit20}" Appearance="Transparent" Padding="8,3"
+                                    <ui:Button Grid.Column="4" Content="Assign …" Icon="{ui:SymbolIcon Edit20}" Appearance="Transparent" Padding="8,3"
                                                Margin="0,0,12,0" FontSize="12"
                                                Command="{Binding DataContext.AssignIdleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                CommandParameter="{Binding}"

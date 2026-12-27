@@ -1,6 +1,6 @@
 namespace TimeTracker.Core;
 
-/// <summary>Ein Name (Prozess, Kategorie oder Künstler) mit aufsummierter Zeit.</summary>
+/// <summary>A name (process, category or artist) with accumulated time.</summary>
 public record UsageEntry(string Name, long Seconds);
 
 public record TitleUsageEntry(string WindowTitle, long Seconds);
@@ -19,14 +19,14 @@ public record DailyActivity(DateOnly Date, long Clicks, long Keystrokes, double 
 
 public record SpotifyTrackEntry(string TrackName, string ArtistName, long Seconds);
 
-/// <summary>Kennzahlen für das Spotify-Tracking (gesamt oder für einen Zeitraum).
-/// <paramref name="FirstDate"/>/<paramref name="LastDate"/> sind null, solange noch nichts erfasst wurde.</summary>
+/// <summary>Key figures for Spotify tracking (overall or for a period).
+/// <paramref name="FirstDate"/>/<paramref name="LastDate"/> are null as long as nothing has been recorded.</summary>
 public record SpotifyAllTimeStats(
     long TotalSeconds, int TrackCount, int ArtistCount, int DayCount, DateOnly? FirstDate, DateOnly? LastDate);
 
 public record ActiveWindowInfo(string? ProcessName, string? Title);
 
-/// <summary>Ein zusammenhängender Zeitabschnitt in einem Fenster (für die Zeitleiste). Zeiten lokal.</summary>
+/// <summary>A contiguous time span in one window (for the timeline). Local times.</summary>
 public record SessionEntry(long Id, DateTime Start, DateTime End, string ProcessName, string? WindowTitle)
 {
     public long Seconds => (long)Math.Max(0, (End - Start).TotalSeconds);

@@ -3,31 +3,31 @@ using TimeTracker.Data;
 
 namespace TimeTracker.Services;
 
-/// <summary>Kategorie mit Zeit und fester Farbe (hell/dunkel) - identisch in WPF und Dashboard.</summary>
+/// <summary>Category with time and fixed colour (light/dark) - identical in WPF and dashboard.</summary>
 public sealed record CategoryUsage(string Name, long Seconds, string ColorLight, string ColorDark);
 
-/// <summary>Verbrauch einer Kategorie gegenüber ihrem Tageslimit.</summary>
+/// <summary>Usage of a category compared to its daily limit.</summary>
 public sealed record LimitStatus(string Category, long UsedSeconds, int LimitMinutes)
 {
     public double Fraction => LimitMinutes <= 0 ? 0 : UsedSeconds / (LimitMinutes * 60.0);
     public bool IsExceeded => UsedSeconds >= LimitMinutes * 60L;
 }
 
-/// <summary>Stand einer Kategorie gegenüber ihrem Tagesziel (Mindestzeit).</summary>
+/// <summary>Progress of a category towards its daily goal (minimum time).</summary>
 public sealed record GoalStatus(string Category, long UsedSeconds, int GoalMinutes)
 {
     public double Fraction => GoalMinutes <= 0 ? 0 : UsedSeconds / (GoalMinutes * 60.0);
     public bool IsMet => UsedSeconds >= GoalMinutes * 60L;
 }
 
-/// <summary>Zeit eines Projekts an einem Tag (für den Stunden-Export).</summary>
+/// <summary>Time of a project on one day (for the timesheet export).</summary>
 public sealed record DailyProjectUsage(DateOnly Date, string Project, long Seconds);
 
 public sealed record Achievement(string Icon, string Label, string Description, bool Unlocked);
 
 /// <summary>
-/// Alle Auswertungen an einer Stelle. Früher rechneten Report-Fenster, Dashboard und Tracking
-/// jeweils selbst (und leicht unterschiedlich: Titel-Regeln wirkten z. B. nicht auf die Limit-Serie).
+/// All analyses in one place. Previously the report window, dashboard and tracking each
+/// calculated on their own (and slightly differently: e.g. title rules did not affect the limit streak).
 /// </summary>
 public sealed class StatisticsService
 {
@@ -35,8 +35,8 @@ public sealed class StatisticsService
     private readonly SettingsService _settings;
     private readonly TimeProvider _clock;
 
-    // Limit-Serie und Abzeichen ändern sich höchstens einmal pro Tag (bzw. bei geänderten
-    // Einstellungen) - nicht bei jedem Dashboard-Refresh über die komplette Historie rechnen.
+    // The limit streak and badges change at most once per day (or when the settings
+    // change) - do not recalculate over the whole history on every dashboard refresh.
     private readonly object _cacheLock = new();
     private (DateOnly Date, int Streak)? _streakCache;
     private (DateOnly Date, IReadOnlyList<Achievement> Items)? _achievementCache;
@@ -62,9 +62,9 @@ public sealed class StatisticsService
         }
     }
 
-    // ------------------------------------------------------------------ Zeit
+    // ------------------------------------------------------------------ Time
 
-    /// <summary>Kategorien im Zeitraum inkl. Titel-Regeln, absteigend, mit Farben.</summary>
+    /// <summary>Categories in the period incl. title rules, descending, with colours.</summary>
     public List<CategoryUsage> GetCategories(DateOnly from, DateOnly to, bool includeIdle = true)
     {
         var settings = _settings.Current;
@@ -87,7 +87,7 @@ public sealed class StatisticsService
     public string GetCategoryOf(string processName) =>
         CategoryMapper.GetCategory(processName, _settings.Current.CategoryOverrides);
 
-    /// <summary>Aktiv/inaktiv je Tag, lückenlos (Tage ohne Daten mit 0).</summary>
+    /// <summary>Active/idle per day, without gaps (days without data as 0).</summary>
     public List<DailyTotal> GetDailyTotals(DateOnly from, DateOnly to)
     {
         var totals = _database.GetDailyTotals(from, to).ToDictionary(t => t.Date);
@@ -104,7 +104,7 @@ public sealed class StatisticsService
 
     // ------------------------------------------------------------------ Limits
 
-    /// <summary>Alle Kategorien mit gesetztem Limit und ihrem heutigen Verbrauch (nach Auslastung sortiert).</summary>
+    /// <summary>All categories with a limit and their usage today (sorted by utilisation).</summary>
     public List<LimitStatus> GetLimitStatus(DateOnly date)
     {
         var limits = _settings.Current.CategoryLimitMinutes.Where(kv => kv.Value > 0).ToList();
@@ -120,7 +120,7 @@ public sealed class StatisticsService
 
     public bool HasLimits => _settings.Current.CategoryLimitMinutes.Any(kv => kv.Value > 0);
 
-    /// <summary>Tage in Folge (bis gestern), an denen alle Limits eingehalten wurden.</summary>
+    /// <summary>Days in a row (up to yesterday) on which all limits were kept.</summary>
     public int GetLimitStreak()
     {
         var today = Today;
@@ -140,8 +140,8 @@ public sealed class StatisticsService
     }
 
     /// <summary>
-    /// Kategorie-Summen je Tag für bis zu ein Jahr vor heute (ohne heute) - Grundlage der Serien.
-    /// Ändert sich höchstens einmal pro Tag oder mit den Einstellungen, daher zwischengespeichert.
+    /// Category totals per day for up to one year before today (without today) - basis of the streaks.
+    /// Changes at most once per day or with the settings, hence cached.
     /// </summary>
     private Dictionary<DateOnly, Dictionary<string, long>> GetPastCategoriesByDay(DateOnly today)
     {
@@ -157,7 +157,7 @@ public sealed class StatisticsService
         return days;
     }
 
-    /// <summary>Kategorie-Summen (inkl. Titel-Regeln) je Tag mit Daten.</summary>
+    /// <summary>Category totals (incl. title rules) per day with data.</summary>
     public Dictionary<DateOnly, Dictionary<string, long>> GetCategorySecondsByDay(DateOnly from, DateOnly to)
     {
         var usageByDay = _database.GetUsageByDay(from, to).ToLookup(u => u.Date);
@@ -170,11 +170,11 @@ public sealed class StatisticsService
                 .ToDictionary(c => c.Name, c => c.Seconds, StringComparer.OrdinalIgnoreCase));
     }
 
-    // ------------------------------------------------------------------ Ziele
+    // ------------------------------------------------------------------ Goals
 
     public bool HasGoals => _settings.Current.CategoryGoalMinutes.Any(kv => kv.Value > 0);
 
-    /// <summary>Alle Kategorien mit Tagesziel und ihrem Stand (noch offene zuerst, dann nach Fortschritt).</summary>
+    /// <summary>All categories with a daily goal and their progress (open ones first, then by progress).</summary>
     public List<GoalStatus> GetGoalStatus(DateOnly date)
     {
         var goals = _settings.Current.CategoryGoalMinutes.Where(kv => kv.Value > 0).ToList();
@@ -189,7 +189,7 @@ public sealed class StatisticsService
             .ToList();
     }
 
-    /// <summary>Tage in Folge, an denen alle Tagesziele erreicht wurden (heute zählt, sobald erreicht).</summary>
+    /// <summary>Days in a row on which all daily goals were reached (today counts once reached).</summary>
     public int GetGoalStreak()
     {
         if (!HasGoals)
@@ -203,16 +203,16 @@ public sealed class StatisticsService
         return StreakCalculator.ComputeGoals(days, _settings.Current.CategoryGoalMinutes, today);
     }
 
-    // ------------------------------------------------------------------ Projekte
+    // ------------------------------------------------------------------ Projects
 
     public bool HasProjectRules => _settings.Current.ProjectRules.Count > 0;
 
-    /// <summary>Zeit je Projekt im Zeitraum, absteigend; "(ohne Projekt)" zuletzt.</summary>
+    /// <summary>Time per project in the period, descending; "(no project)" last.</summary>
     public List<UsageEntry> GetProjects(DateOnly from, DateOnly to) =>
         ProjectAggregator.Aggregate(_database.GetUsageForRange(from, to), _database.GetAllTitlesForRange(from, to),
             _settings.Current.ProjectRules);
 
-    /// <summary>Zeit je Tag und Projekt, aufsteigend nach Datum - für den Stunden-Export.</summary>
+    /// <summary>Time per day and project, ascending by date - for the timesheet export.</summary>
     public List<DailyProjectUsage> GetProjectsByDay(DateOnly from, DateOnly to)
     {
         var rules = _settings.Current.ProjectRules;
@@ -228,9 +228,9 @@ public sealed class StatisticsService
             .ToList();
     }
 
-    // ------------------------------------------------------------------ Zeitleiste
+    // ------------------------------------------------------------------ Timeline
 
-    /// <summary>Kategorie eines einzelnen Fensters: Titel-Regel vor Prozess-Kategorie (wie überall).</summary>
+    /// <summary>Category of a single window: title rule before process category (as everywhere).</summary>
     public string CategoryOf(string processName, string? title)
     {
         var settings = _settings.Current;
@@ -243,13 +243,13 @@ public sealed class StatisticsService
     public List<TimelineBlock> GetTimeline(DateOnly date) =>
         TimelineBuilder.Build(_database.GetSessions(date, date), CategoryOf);
 
-    /// <summary>Aktive Sekunden je Uhrzeit (0-23) im Zeitraum, ohne die angegebenen Kategorien.</summary>
+    /// <summary>Active seconds per hour of day (0-23) in the period, without the given categories.</summary>
     public long[] GetHourlyActive(DateOnly from, DateOnly to, params string[] excludedCategories) =>
         TimelineBuilder.HourlySeconds(_database.GetSessions(from, to), session =>
             session.ProcessName != CategoryMapper.IdleProcessName
             && !excludedCategories.Contains(CategoryOf(session.ProcessName, session.WindowTitle), StringComparer.OrdinalIgnoreCase));
 
-    // ------------------------------------------------------------------ Abzeichen
+    // ------------------------------------------------------------------ Badges
 
     public IReadOnlyList<Achievement> GetAchievements()
     {
@@ -268,12 +268,12 @@ public sealed class StatisticsService
 
         IReadOnlyList<Achievement> items =
         [
-            new("⏱", "10 Stunden", "10 Stunden aktive Zeit erfasst", activeHours >= 10),
-            new("🏆", "100 Stunden", "100 Stunden aktive Zeit erfasst", activeHours >= 100),
-            new("📅", "30 Tage", "Seit 30 Tagen dabei", trackedDays >= 30),
-            new("🔥", "7-Tage-Serie", "7 Tage in Folge alle Limits eingehalten", streak >= 7),
-            new("🎯", "Ziel-Serie", "7 Tage in Folge alle Tagesziele erreicht", goalStreak >= 7),
-            new("🎵", "50 Songs", "50 verschiedene Songs gehört", tracks >= 50),
+            new("⏱", "10 hours", "10 hours of active time tracked", activeHours >= 10),
+            new("🏆", "100 hours", "100 hours of active time tracked", activeHours >= 100),
+            new("📅", "30 days", "Tracking for 30 days", trackedDays >= 30),
+            new("🔥", "7-day streak", "Kept all limits 7 days in a row", streak >= 7),
+            new("🎯", "Goal streak", "Reached all daily goals 7 days in a row", goalStreak >= 7),
+            new("🎵", "50 songs", "Listened to 50 different songs", tracks >= 50),
         ];
 
         lock (_cacheLock)
@@ -297,11 +297,11 @@ public sealed class StatisticsService
 
     public SpotifyAllTimeStats GetSpotifyAllTime() => _database.GetSpotifyAllTimeStats();
 
-    /// <summary>Beginn des aktuellen Wrapped-Zeitraums (letzter Spotify-Wrapped-Release).</summary>
+    /// <summary>Start of the current Wrapped period (latest Spotify Wrapped release).</summary>
     public DateOnly SpotifyWrappedStart => SpotifyWrapped.CurrentPeriodStart(Today,
         DateOnly.TryParse(_settings.Current.SpotifyWrappedDate, System.Globalization.CultureInfo.InvariantCulture, out var manual) ? manual : null);
 
-    /// <summary>Musik-Profil (Hör-Alter, Jahrzehnte, Genres) für einen Zeitraum; Bezugsjahr = Jahr des Zeitraum-Endes.</summary>
+    /// <summary>Music profile (listening age, decades, genres) for a period; reference year = year of the period end.</summary>
     public MusicProfile GetMusicProfile(DateOnly from, DateOnly to) => MusicProfileCalculator.Build(
         _database.GetSpotifyStatsForRange(from, to).TotalSeconds,
         _database.GetSpotifyReleaseYears(from, to),
@@ -313,7 +313,7 @@ public sealed class StatisticsService
 
     public (int Resolved, int Total) GetSpotifyMetaProgress() => _database.GetSpotifyMetaProgress();
 
-    /// <summary>Montag der Woche mit <paramref name="offset"/> Wochen Abstand zur aktuellen (0 = diese Woche).</summary>
+    /// <summary>Monday-to-Sunday week <paramref name="offset"/> weeks away from the current one (0 = this week).</summary>
     public (DateOnly From, DateOnly To) SpotifyWeek(int offset)
     {
         var today = Today;
@@ -322,10 +322,10 @@ public sealed class StatisticsService
         return (monday, sunday > today ? today : sunday);
     }
 
-    /// <summary>Spotify-Kennzahlen seit dem letzten Wrapped-Release bis heute.</summary>
+    /// <summary>Spotify key figures from the latest Wrapped release until today.</summary>
     public SpotifyAllTimeStats GetSpotifySinceWrapped() => _database.GetSpotifyStatsForRange(SpotifyWrappedStart, Today);
 
-    // ------------------------------------------------------------------ Helfer
+    // ------------------------------------------------------------------ Helpers
 
     private List<UsageEntry> Aggregate(IReadOnlyList<UsageEntry> usage, IReadOnlyList<ProcessTitleUsage> titles)
     {

@@ -6,7 +6,7 @@ using TimeTracker.Services.Spotify;
 
 namespace TimeTracker.UI.ViewModels;
 
-/// <summary>Navigation, Statuszeile und periodisches Aktualisieren der sichtbaren Seite.</summary>
+/// <summary>Navigation, status line and periodic refresh of the visible page.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
     private static readonly TimeSpan AutoRefreshInterval = TimeSpan.FromSeconds(30);
@@ -38,7 +38,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         _tracking.StateChanged += UpdateStatus;
         _spotify.NowPlayingChanged += UpdateStatus;
-        // Diagrammfarben hängen vom Theme ab - nach einem Wechsel neu aufbauen.
+        // Chart colours depend on the theme - rebuild after a change.
         theme.ThemeChanged += () => SafeRefresh(CurrentPage);
     }
 
@@ -49,7 +49,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _statusText = "";
     [ObservableProperty] private bool _isPaused;
 
-    /// <summary>Für die Navigationsliste: Einstellungen sind unten separat angeordnet.</summary>
+    /// <summary>For the navigation list: settings are placed separately at the bottom.</summary>
     public PageViewModel? SelectedMainPage
     {
         get => CurrentPage == SettingsPage ? null : CurrentPage;
@@ -60,7 +60,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Eigene (einelementige) Liste für den unten angeordneten Einstellungen-Eintrag.</summary>
+    /// <summary>Separate (single-item) list for the settings entry at the bottom.</summary>
     public IReadOnlyList<PageViewModel> SettingsPages => [SettingsPage];
 
     public PageViewModel? SelectedSettingsPage
@@ -108,11 +108,11 @@ public sealed partial class MainViewModel : ObservableObject
     private void UpdateStatus()
     {
         IsPaused = _tracking.IsPaused;
-        StatusText = _tracking.IsPaused ? "Erfassung pausiert"
-            : _tracking.CurrentMeetingApp is { } meeting ? $"Im Meeting ({meeting})"
-            : _tracking.IsIdle ? "Inaktiv – keine Eingabe"
-            : _tracking.CurrentWindow?.ProcessName is { } app ? $"Erfasst: {app}"
-            : "Erfassung läuft";
+        StatusText = _tracking.IsPaused ? "Tracking paused"
+            : _tracking.CurrentMeetingApp is { } meeting ? $"In a meeting ({meeting})"
+            : _tracking.IsIdle ? "Idle – no input"
+            : _tracking.CurrentWindow?.ProcessName is { } app ? $"Tracking: {app}"
+            : "Tracking running";
         if (_spotify.NowPlaying is { } song)
             StatusText += $"   ·   ♪ {song.Track} – {song.Artist}";
     }
@@ -125,8 +125,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            // Eine fehlerhafte Auswertung soll nicht die ganze App mitreißen.
-            StatusText = $"Fehler beim Laden: {ex.Message}";
+            // A faulty analysis must not take the whole app down.
+            StatusText = $"Error while loading: {ex.Message}";
         }
     }
 }

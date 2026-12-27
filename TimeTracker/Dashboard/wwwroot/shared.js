@@ -1,30 +1,31 @@
 "use strict";
 
-// Gemeinsame Bausteine für Dashboard (app.js) und Rückblick (rueckblick.js).
+// Shared building blocks for the dashboard (app.js) and the review (review.js).
 
-// Zugriffstoken kommt aus der URL (vom Tray-Menü geöffnet) und geht als Header an die API.
+// The access token comes from the URL (opened from the tray menu) and goes to the API as a header.
 const TOKEN = new URLSearchParams(location.search).get("token") ?? "";
 const $ = (id) => document.getElementById(id);
-const nf = new Intl.NumberFormat("de-DE");
-const nf2 = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const LOCALE = "en-US";
+const nf = new Intl.NumberFormat(LOCALE);
+const nf2 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 
-// ------------------------------------------------------------------ Formatierung
+// ------------------------------------------------------------------ Formatting
 
 function duration(seconds) {
   seconds = Math.max(0, Math.round(seconds));
   const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
-  return h > 0 ? `${h} Std. ${m} Min.` : `${m} Min. ${s} Sek.`;
+  return h > 0 ? `${h} h ${m} min` : `${m} min ${s} s`;
 }
 function durationShort(seconds) {
   seconds = Math.max(0, Math.round(seconds));
   const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60);
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")} Std.` : `${m} Min.`;
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")} h` : `${m} min`;
 }
 const distance = (m) => (m >= 1000 ? `${nf2.format(m / 1000)} km` : `${nf.format(Math.round(m))} m`);
-const percent = (f) => `${nf.format(Math.round(f * 100))} %`;
-const dateLong = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const percent = (f) => `${nf.format(Math.round(f * 100))}%`;
+const dateLong = (iso) => new Date(iso + "T12:00:00").toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-// ------------------------------------------------------------------ DOM-Helfer (nur textContent - Namen/Titel sind Fremddaten)
+// ------------------------------------------------------------------ DOM helpers (textContent only - names/titles are foreign data)
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -42,7 +43,7 @@ const THEME_KEY = "timetracker-theme";
 function storedTheme() {
   try { return localStorage.getItem(THEME_KEY) ?? "auto"; } catch { return "auto"; }
 }
-/** Gespeichertes Theme ohne Auswahlfeld anwenden (Rückblick). */
+/** Apply the stored theme without a select box (review). */
 function applyStoredTheme() {
   const theme = storedTheme();
   if (theme === "auto") delete document.documentElement.dataset.theme;
@@ -56,7 +57,7 @@ function isDark() {
 }
 const catColor = (c) => (isDark() ? c.color.dark : c.color.light);
 
-// ------------------------------------------------------------------ Tooltip (eine gemeinsame Ebene für alle Diagramme)
+// ------------------------------------------------------------------ Tooltip (one shared layer for all charts)
 
 const tooltip = $("tooltip");
 function withTooltip(node, text) {
@@ -75,10 +76,10 @@ function withTooltip(node, text) {
   return node;
 }
 
-// ------------------------------------------------------------------ Bausteine
+// ------------------------------------------------------------------ Building blocks
 
 /** Balkenliste. rows: {label, sub?, seconds, color?} */
-function renderBars(container, rows, emptyText = "Noch keine Daten.") {
+function renderBars(container, rows, emptyText = "No data yet.") {
   if (!rows.length) return empty(container, emptyText);
   const max = Math.max(...rows.map((r) => r.seconds), 1);
   const total = rows.reduce((sum, r) => sum + r.seconds, 0);
@@ -93,11 +94,11 @@ function renderBars(container, rows, emptyText = "Noch keine Daten.") {
     if (r.color) fill.style.background = r.color;
     track.append(fill);
     row.append(label, track, el("div", "bar-value", duration(r.seconds)));
-    return withTooltip(row, `${r.label}${r.sub ? "\n" + r.sub : ""}\n${duration(r.seconds)} · ${percent(r.seconds / Math.max(total, 1))} der Liste`);
+    return withTooltip(row, `${r.label}${r.sub ? "\n" + r.sub : ""}\n${duration(r.seconds)} · ${percent(r.seconds / Math.max(total, 1))} of the list`);
   }));
 }
 
-// ------------------------------------------------------------------ Daten
+// ------------------------------------------------------------------ Data
 
 async function api(path) {
   const response = await fetch(path, { headers: { "X-TimeTracker-Token": TOKEN }, cache: "no-store" });

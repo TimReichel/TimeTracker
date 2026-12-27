@@ -11,18 +11,18 @@
         <StackPanel Margin="32,24,32,24">
             <DockPanel Margin="0,0,0,16">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:Button Icon="{ui:SymbolIcon Tag20}" Content="Regeln bearbeiten" Command="{Binding EditRulesCommand}" Margin="0,0,8,0" />
-                    <ui:Button Icon="{ui:SymbolIcon ArrowDownload24}" Content="CSV exportieren" Command="{Binding ExportCsvCommand}" />
+                    <ui:Button Icon="{ui:SymbolIcon Tag20}" Content="Edit rules" Command="{Binding EditRulesCommand}" Margin="0,0,8,0" />
+                    <ui:Button Icon="{ui:SymbolIcon ArrowDownload24}" Content="Export CSV" Command="{Binding ExportCsvCommand}" />
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="Kategorien" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="Wofür geht die Zeit drauf? Fenstertitel-Regeln (z. B. „YouTube“ → Unterhaltung) sind berücksichtigt."
+                    <TextBlock Text="Categories" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Where does the time go? Window title rules (e.g. &quot;YouTube&quot; → Entertainment) are included."
                                Style="{StaticResource Caption}" FontSize="14" />
                 </StackPanel>
             </DockPanel>
 
             <DockPanel Margin="0,0,0,12">
-                <ui:ToggleSwitch DockPanel.Dock="Right" Content="Inaktive Zeit zeigen" IsChecked="{Binding IncludeIdle}" />
+                <ui:ToggleSwitch DockPanel.Dock="Right" Content="Show idle time" IsChecked="{Binding IncludeIdle}" />
                 <ContentControl Content="{Binding Range}" ContentTemplate="{StaticResource RangeBarTemplate}" Focusable="False" />
             </DockPanel>
 
@@ -43,7 +43,7 @@
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <ItemsControl ItemsSource="{Binding Bars}" ItemTemplate="{StaticResource BarTemplate}" />
-                        <TextBlock Text="Für diesen Zeitraum liegen keine Daten vor." Style="{StaticResource EmptyText}"
+                        <TextBlock Text="There is no data for this period." Style="{StaticResource EmptyText}"
                                    Visibility="{Binding HasData, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                     </StackPanel>
                 </Grid>

@@ -20,9 +20,9 @@ public sealed class WeeklyReportServiceTests : IDisposable
         var path = CreateService().GenerateNow();
 
         Assert.True(File.Exists(path));
-        Assert.StartsWith(_env.Paths.Reports, path); // nie in den echten %APPDATA%-Ordner
+        Assert.StartsWith(_env.Paths.Reports, path); // never into the real %APPDATA% folder
         var content = File.ReadAllText(path);
-        Assert.Contains("Wochenbericht", content);
+        Assert.Contains("Weekly report", content);
         Assert.Contains("chrome", content);
         Assert.Equal(Formatting.Iso(_env.Today), _env.Settings.Current.LastWeeklyReportDate);
     }
@@ -41,7 +41,7 @@ public sealed class WeeklyReportServiceTests : IDisposable
     [Fact]
     public void GenerateNow_UsesDecimalPointInCss()
     {
-        // Drei Tage mit ungeraden Verhältnissen -> Prozentwerte mit Nachkommastelle.
+        // Three days with odd ratios -> percentages with decimals.
         _env.Database.AddSeconds("chrome", 300, _env.Today);
         _env.Database.AddSeconds("chrome", 100, _env.Today.AddDays(-1));
 

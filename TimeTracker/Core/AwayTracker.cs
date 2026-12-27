@@ -1,15 +1,15 @@
 namespace TimeTracker.Core;
 
-/// <summary>Eine abgeschlossene Abwesenheit: wann, und wie viel davon je Tag als inaktiv verbucht wurde.</summary>
+/// <summary>A finished absence: when, and how much of it was recorded as idle per day.</summary>
 public sealed record AwayPeriod(DateTime Start, DateTime End, IReadOnlyDictionary<DateOnly, long> IdleSecondsByDate)
 {
     public long TotalSeconds => IdleSecondsByDate.Values.Sum();
 }
 
 /// <summary>
-/// Sammelt, während der Nutzer inaktiv ist, die als "(inaktiv)" verbuchten Sekunden - getrennt nach
-/// Tag, falls die Abwesenheit über Mitternacht geht. Beim Ende der Abwesenheit entsteht daraus eine
-/// <see cref="AwayPeriod"/>, die sich exakt wieder umbuchen lässt (nicht mehr und nicht weniger).
+/// While the user is idle, collects the seconds recorded as "(idle)" - split by
+/// day in case the absence spans midnight. When the absence ends this becomes an
+/// <see cref="AwayPeriod"/> that can be reassigned exactly (no more and no less).
 /// </summary>
 public sealed class AwayTracker
 {
@@ -19,7 +19,7 @@ public sealed class AwayTracker
 
     public bool IsAway => _start is not null;
 
-    /// <summary>Ein inaktiver Poll: <paramref name="seconds"/> bis <paramref name="now"/> wurden als inaktiv verbucht.</summary>
+    /// <summary>An idle poll: <paramref name="seconds"/> up to <paramref name="now"/> were recorded as idle.</summary>
     public void AddIdle(DateTime now, int seconds)
     {
         _start ??= now.AddSeconds(-seconds);
@@ -28,8 +28,8 @@ public sealed class AwayTracker
         _secondsByDate[date] = _secondsByDate.GetValueOrDefault(date) + seconds;
     }
 
-    /// <summary>Die Abwesenheit endet (Eingabe erkannt). Liefert sie, wenn sie mindestens
-    /// <paramref name="minimum"/> lang war, sonst null. Ein Minimum von 0 heißt "nie melden".</summary>
+    /// <summary>The absence ends (input detected). Returns it if it lasted at least
+    /// <paramref name="minimum"/>, otherwise null. A minimum of 0 means "never report".</summary>
     public AwayPeriod? End(TimeSpan minimum)
     {
         if (_start is not { } start)
@@ -40,7 +40,7 @@ public sealed class AwayTracker
         return minimum > TimeSpan.Zero && period.TotalSeconds >= minimum.TotalSeconds ? period : null;
     }
 
-    /// <summary>Verwerfen, z. B. wenn die Erfassung pausiert wird.</summary>
+    /// <summary>Discard, e.g. when tracking is paused.</summary>
     public void Reset()
     {
         _start = null;

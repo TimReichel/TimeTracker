@@ -34,14 +34,14 @@ public sealed class SettingsServiceTests : IDisposable
     public void Save_Then_Load_RoundTripsChanges()
     {
         var service = new SettingsService(_filePath);
-        service.Current.CategoryOverrides["meinTool"] = "Entwicklung";
+        service.Current.CategoryOverrides["meinTool"] = "Development";
         service.Current.CategoryLimitMinutes["Browser"] = 60;
         service.Current.IdleThresholdMinutes = 5;
         service.Save();
 
         var reloaded = new SettingsService(_filePath);
 
-        Assert.Equal("Entwicklung", reloaded.Current.CategoryOverrides["meinTool"]);
+        Assert.Equal("Development", reloaded.Current.CategoryOverrides["meinTool"]);
         Assert.Equal(60, reloaded.Current.CategoryLimitMinutes["Browser"]);
         Assert.Equal(5, reloaded.Current.IdleThresholdMinutes);
     }
@@ -49,7 +49,7 @@ public sealed class SettingsServiceTests : IDisposable
     [Fact]
     public void Load_WithCorruptFile_FallsBackToDefaultsInsteadOfThrowing()
     {
-        File.WriteAllText(_filePath, "{ das ist kein gültiges JSON");
+        File.WriteAllText(_filePath, "{ this is not valid JSON");
 
         var service = new SettingsService(_filePath);
 
@@ -101,7 +101,7 @@ public sealed class SettingsServiceTests : IDisposable
         service.Update(s =>
         {
             s.CategoryOverrides["tarkov"] = "Spiele";
-            s.CategoryOverrides["code"] = "Entwicklung";
+            s.CategoryOverrides["code"] = "Development";
             s.TitleCategoryRules["Moodle"] = "Uni";
         });
 

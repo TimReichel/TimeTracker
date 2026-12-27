@@ -11,7 +11,7 @@ using Wpf.Ui.Controls;
 
 namespace TimeTracker.UI.ViewModels;
 
-/// <summary>Zeit je Projekt (über Projekt-Regeln aus Fenstertiteln/Anwendungen) mit Stunden-Export je Tag.</summary>
+/// <summary>Time per project (via project rules on window titles/applications) with a timesheet export per day.</summary>
 public sealed partial class ProjectsViewModel : PageViewModel
 {
     private readonly StatisticsService _stats;
@@ -27,7 +27,7 @@ public sealed partial class ProjectsViewModel : PageViewModel
         Range.Changed += Refresh;
     }
 
-    public override string Title => "Projekte";
+    public override string Title => "Projects";
     public override SymbolRegular Icon => SymbolRegular.Briefcase24;
     public override AppPage Page => AppPage.Projects;
 
@@ -50,8 +50,8 @@ public sealed partial class ProjectsViewModel : PageViewModel
         HasRules = _stats.HasProjectRules;
         var (from, to) = Range.Range;
         var projects = _stats.GetProjects(from, to);
-        // "(ohne Projekt)" ist meist der größte Posten und würde die Balken der echten Projekte
-        // auf Punktgröße stauchen - er steht deshalb nur als Kennzahl oben.
+        // "(no project)" is usually the largest item and would squash the bars of the real projects
+        // to dots - so it only appears as a KPI at the top.
         var assigned = projects.Where(p => p.Name != ProjectAggregator.Unassigned).ToList();
         var unassignedSeconds = projects.Where(p => p.Name == ProjectAggregator.Unassigned).Sum(p => p.Seconds);
         var assignedSeconds = assigned.Sum(p => p.Seconds);
@@ -73,16 +73,16 @@ public sealed partial class ProjectsViewModel : PageViewModel
         Kpis = HasData
             ?
             [
-                new KpiTile("Projektzeit", Formatting.DurationShort(assignedSeconds), $"{Hours(assignedSeconds)} h dezimal"),
-                new KpiTile("Ohne Projekt", Formatting.DurationShort(unassignedSeconds),
-                    $"{Formatting.Percent(unassignedSeconds / (double)activeSeconds)} der aktiven Zeit"),
-                new KpiTile("Projekte", Formatting.Number(assigned.Count), $"am meisten: {assigned[0].Name}"),
+                new KpiTile("Project time", Formatting.DurationShort(assignedSeconds), $"{Hours(assignedSeconds)} h decimal"),
+                new KpiTile("No project", Formatting.DurationShort(unassignedSeconds),
+                    $"{Formatting.Percent(unassignedSeconds / (double)activeSeconds)} of active time"),
+                new KpiTile("Projects", Formatting.Number(assigned.Count), $"most: {assigned[0].Name}"),
             ]
             : [];
     }
 
-    /// <summary>Dezimalstunden mit zwei Nachkommastellen, wie für Stundenzettel üblich.</summary>
-    private static string Hours(long seconds) => (seconds / 3600.0).ToString("N2", CultureInfo.GetCultureInfo("de-DE"));
+    /// <summary>Decimal hours with two decimal places, as usual for timesheets.</summary>
+    private static string Hours(long seconds) => (seconds / 3600.0).ToString("0.00", CultureInfo.InvariantCulture);
 
     [RelayCommand]
     private void ExportCsv()
@@ -90,22 +90,22 @@ public sealed partial class ProjectsViewModel : PageViewModel
         var (from, to) = Range.Range;
         var dialog = new SaveFileDialog
         {
-            FileName = $"timetracker-projekte-{Formatting.Iso(from)}_{Formatting.Iso(to)}.csv",
-            Filter = "CSV-Datei (*.csv)|*.csv",
+            FileName = $"timetracker-projects-{Formatting.Iso(from)}_{Formatting.Iso(to)}.csv",
+            Filter = "CSV file (*.csv)|*.csv",
         };
         if (dialog.ShowDialog(_commands.MainWindowIfOpen) != true)
             return;
 
-        var csv = new StringBuilder("Datum;Projekt;Stunden;Sekunden;Dauer\r\n");
+        var csv = new StringBuilder("Date;Project;Hours;Seconds;Duration\r\n");
         foreach (var row in _stats.GetProjectsByDay(from, to))
-            csv.Append($"{Formatting.Date(row.Date)};{AppsViewModel.Csv(row.Project)};{Hours(row.Seconds)};{row.Seconds};{Formatting.Duration(row.Seconds)}\r\n");
+            csv.Append($"{Formatting.Iso(row.Date)};{AppsViewModel.Csv(row.Project)};{Hours(row.Seconds)};{row.Seconds};{Formatting.Duration(row.Seconds)}\r\n");
         try
         {
             File.WriteAllText(dialog.FileName, csv.ToString(), new UTF8Encoding(true));
         }
         catch (Exception ex)
         {
-            _commands.ShowError($"Export fehlgeschlagen: {ex.Message}");
+            _commands.ShowError($"Export failed: {ex.Message}");
         }
     }
 

@@ -20,13 +20,13 @@ public sealed class StatisticsServiceTests : IDisposable
     public void GetCategories_AppliesTitleRulesAndAssignsStableColors()
     {
         _env.Database.AddSeconds("chrome", 100, Today);
-        _env.Database.AddTitleSeconds("chrome", "YouTube – Katzen", 40, Today);
-        _env.Settings.Update(s => s.TitleCategoryRules["YouTube"] = "Unterhaltung");
+        _env.Database.AddTitleSeconds("chrome", "YouTube – Cats", 40, Today);
+        _env.Settings.Update(s => s.TitleCategoryRules["YouTube"] = "Entertainment");
 
         var categories = _env.Statistics.GetCategories(Today, Today);
 
         var browser = categories.Single(c => c.Name == "Browser");
-        var fun = categories.Single(c => c.Name == "Unterhaltung");
+        var fun = categories.Single(c => c.Name == "Entertainment");
         Assert.Equal(60, browser.Seconds);
         Assert.Equal(40, fun.Seconds);
         Assert.Equal(CategoryPalette.For("Browser").Light, browser.ColorLight);
@@ -69,11 +69,11 @@ public sealed class StatisticsServiceTests : IDisposable
     public void GetLimitStatus_ReportsUsageAgainstLimit()
     {
         _env.Database.AddSeconds("Discord", 45 * 60, Today);
-        _env.Settings.Update(s => s.CategoryLimitMinutes["Kommunikation"] = 30);
+        _env.Settings.Update(s => s.CategoryLimitMinutes["Communication"] = 30);
 
         var status = Assert.Single(_env.Statistics.GetLimitStatus(Today));
 
-        Assert.Equal("Kommunikation", status.Category);
+        Assert.Equal("Communication", status.Category);
         Assert.True(status.IsExceeded);
         Assert.Equal(1.5, status.Fraction, 3);
     }
@@ -81,10 +81,10 @@ public sealed class StatisticsServiceTests : IDisposable
     [Fact]
     public void GetLimitStreak_CountsCompliantDaysUntilFirstViolation()
     {
-        _env.Settings.Update(s => s.CategoryLimitMinutes["Unterhaltung"] = 60);
+        _env.Settings.Update(s => s.CategoryLimitMinutes["Entertainment"] = 60);
         _env.Database.AddSeconds("vlc", 10 * 60, Today.AddDays(-1));
         _env.Database.AddSeconds("vlc", 20 * 60, Today.AddDays(-2));
-        _env.Database.AddSeconds("vlc", 90 * 60, Today.AddDays(-3)); // Limit gerissen
+        _env.Database.AddSeconds("vlc", 90 * 60, Today.AddDays(-3)); // limit broken
         _env.Database.AddSeconds("vlc", 10 * 60, Today.AddDays(-4));
 
         Assert.Equal(2, _env.Statistics.GetLimitStreak());
@@ -93,11 +93,11 @@ public sealed class StatisticsServiceTests : IDisposable
     [Fact]
     public void GetLimitStreak_RespectsTitleRules()
     {
-        // Früher zählte die Serie nur Prozess-Kategorien - YouTube im Browser rutschte durch.
+        // The streak used to count only process categories - YouTube in the browser slipped through.
         _env.Settings.Update(s =>
         {
-            s.CategoryLimitMinutes["Unterhaltung"] = 60;
-            s.TitleCategoryRules["YouTube"] = "Unterhaltung";
+            s.CategoryLimitMinutes["Entertainment"] = 60;
+            s.TitleCategoryRules["YouTube"] = "Entertainment";
         });
         _env.Database.AddSeconds("chrome", 10 * 60, Today.AddDays(-1));
         _env.Database.AddSeconds("chrome", 120 * 60, Today.AddDays(-2));
@@ -111,10 +111,10 @@ public sealed class StatisticsServiceTests : IDisposable
     {
         _env.Database.AddSeconds("vlc", 90 * 60, Today.AddDays(-1));
         _env.Database.AddSeconds("vlc", 10 * 60, Today.AddDays(-2));
-        _env.Settings.Update(s => s.CategoryLimitMinutes["Unterhaltung"] = 120);
+        _env.Settings.Update(s => s.CategoryLimitMinutes["Entertainment"] = 120);
         Assert.Equal(2, _env.Statistics.GetLimitStreak());
 
-        _env.Settings.Update(s => s.CategoryLimitMinutes["Unterhaltung"] = 60);
+        _env.Settings.Update(s => s.CategoryLimitMinutes["Entertainment"] = 60);
 
         Assert.Equal(0, _env.Statistics.GetLimitStreak());
     }
@@ -126,7 +126,7 @@ public sealed class StatisticsServiceTests : IDisposable
 
         var achievements = _env.Statistics.GetAchievements();
 
-        Assert.True(achievements.Single(a => a.Label == "10 Stunden").Unlocked);
-        Assert.False(achievements.Single(a => a.Label == "100 Stunden").Unlocked);
+        Assert.True(achievements.Single(a => a.Label == "10 hours").Unlocked);
+        Assert.False(achievements.Single(a => a.Label == "100 hours").Unlocked);
     }
 }

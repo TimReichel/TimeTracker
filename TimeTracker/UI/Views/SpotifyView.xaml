@@ -8,37 +8,37 @@
              d:DataContext="{d:DesignInstance vm:SpotifyViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="32,24,32,24">
-            <TextBlock Text="Musik" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="Über die Spotify-Web-API erfasst – unabhängig davon, welches Fenster gerade aktiv ist. Songs unter 30 Sekunden gelten als übersprungen."
+            <TextBlock Text="Music" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Tracked via the Spotify Web API – regardless of which window is active. Songs under 30 seconds count as skipped."
                        Style="{StaticResource Caption}" FontSize="14" Margin="0,0,0,20" />
 
-            <!-- Nicht verbunden -->
-            <ui:InfoBar Title="Spotify ist nicht verbunden" IsOpen="True" IsClosable="False" Severity="Informational" Margin="0,0,0,12"
+            <!-- Not connected -->
+            <ui:InfoBar Title="Spotify is not connected" IsOpen="True" IsClosable="False" Severity="Informational" Margin="0,0,0,12"
                         Visibility="{Binding IsConnected, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}"
-                        Message="Einmalig einrichten: eigene (kostenlose) App auf developer.spotify.com anlegen, Client-ID in den Einstellungen eintragen, dann verbinden." />
+                        Message="One-time setup: create your own (free) app at developer.spotify.com, enter the client ID in the settings, then connect." />
             <StackPanel Orientation="Horizontal" Margin="0,0,0,20"
                         Visibility="{Binding IsConnected, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}">
-                <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon PlugConnected24}" Content="Mit Spotify verbinden"
+                <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon PlugConnected24}" Content="Connect to Spotify"
                            Command="{Binding ConnectCommand}" Margin="0,0,8,0"
                            Visibility="{Binding HasClientId, Converter={StaticResource VisibleWhen}}" />
-                <ui:Button Icon="{ui:SymbolIcon Settings24}" Content="Einstellungen öffnen" Command="{Binding OpenSettingsCommand}" />
+                <ui:Button Icon="{ui:SymbolIcon Settings24}" Content="Open settings" Command="{Binding OpenSettingsCommand}" />
             </StackPanel>
 
-            <!-- Läuft gerade -->
+            <!-- Now playing -->
             <Border Style="{StaticResource Card}" Visibility="{Binding NowPlaying, Converter={StaticResource VisibleWhen}}">
                 <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="MusicNote224" FontSize="22" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="0,0,12,0" />
                     <StackPanel>
-                        <TextBlock Text="Läuft gerade" Style="{StaticResource Caption}" />
+                        <TextBlock Text="Now playing" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding NowPlaying}" Style="{StaticResource Body}" FontWeight="SemiBold" />
                     </StackPanel>
                 </StackPanel>
             </Border>
 
-            <!-- Letzte 7 Tage -->
+            <!-- Last 7 days -->
             <DockPanel Margin="0,8,0,10">
                 <TextBlock DockPanel.Dock="Right" Text="{Binding WeekSummary}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
-                <TextBlock Text="Letzte 7 Tage" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource CcDisplayFont}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Text="Last 7 days" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource CcDisplayFont}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             </DockPanel>
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -52,15 +52,15 @@
                     <StackPanel>
                         <TextBlock Text="Songs" Style="{StaticResource CardTitle}" />
                         <ItemsControl ItemsSource="{Binding WeekTracks}" ItemTemplate="{StaticResource BarTemplate}" />
-                        <TextBlock Text="Noch keine Songs." Style="{StaticResource EmptyText}"
+                        <TextBlock Text="No songs yet." Style="{StaticResource EmptyText}"
                                    Visibility="{Binding WeekTracks, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Künstler" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Artists" Style="{StaticResource CardTitle}" />
                         <ItemsControl ItemsSource="{Binding WeekArtists}" ItemTemplate="{StaticResource BarTemplate}" />
-                        <TextBlock Text="Noch keine Künstler." Style="{StaticResource EmptyText}"
+                        <TextBlock Text="No artists yet." Style="{StaticResource EmptyText}"
                                    Visibility="{Binding WeekArtists, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                     </StackPanel>
                 </Border>
@@ -68,20 +68,20 @@
                     <StackPanel>
                         <TextBlock Text="Genres" Style="{StaticResource CardTitle}" />
                         <ItemsControl ItemsSource="{Binding WeekGenres}" ItemTemplate="{StaticResource BarTemplate}" />
-                        <TextBlock Text="Noch keine Genre-Daten." Style="{StaticResource EmptyText}"
+                        <TextBlock Text="No genre data yet." Style="{StaticResource EmptyText}"
                                    Visibility="{Binding WeekGenres, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                     </StackPanel>
                 </Border>
             </Grid>
 
-            <!-- Wochen-Snapshot (Montag-Sonntag, blätterbar) -->
+            <!-- Weekly snapshot (Monday-Sunday, pageable) -->
             <DockPanel Margin="0,8,0,10">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
-                    <ui:Button Icon="{ui:SymbolIcon ChevronLeft20}" Command="{Binding PreviousWeekCommand}" Appearance="Transparent" ToolTip="Vorherige Woche" Padding="6" />
+                    <ui:Button Icon="{ui:SymbolIcon ChevronLeft20}" Command="{Binding PreviousWeekCommand}" Appearance="Transparent" ToolTip="Previous week" Padding="6" />
                     <TextBlock Text="{Binding SnapshotLabel}" Style="{StaticResource Body}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0" />
-                    <ui:Button Icon="{ui:SymbolIcon ChevronRight20}" Command="{Binding NextWeekCommand}" Appearance="Transparent" ToolTip="Nächste Woche" Padding="6" />
+                    <ui:Button Icon="{ui:SymbolIcon ChevronRight20}" Command="{Binding NextWeekCommand}" Appearance="Transparent" ToolTip="Next week" Padding="6" />
                 </StackPanel>
-                <TextBlock Text="Wochen-Snapshot" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource CcDisplayFont}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Text="Weekly snapshot" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource CcDisplayFont}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             </DockPanel>
             <ItemsControl ItemsSource="{Binding SnapshotKpis}" ItemTemplate="{StaticResource KpiTemplate}"
                           ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" ToolTip="{Binding ListeningAgeExplanation}" />
@@ -95,35 +95,35 @@
                 </Grid.ColumnDefinitions>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Top-Songs der Woche" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Top songs of the week" Style="{StaticResource CardTitle}" />
                         <ItemsControl ItemsSource="{Binding SnapshotTracks}" ItemTemplate="{StaticResource BarTemplate}" />
-                        <TextBlock Text="In dieser Woche nichts gehört." Style="{StaticResource EmptyText}"
+                        <TextBlock Text="Nothing played this week." Style="{StaticResource EmptyText}"
                                    Visibility="{Binding SnapshotTracks, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Top-Künstler der Woche" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Top artists of the week" Style="{StaticResource CardTitle}" />
                         <ItemsControl ItemsSource="{Binding SnapshotArtists}" ItemTemplate="{StaticResource BarTemplate}" />
-                        <TextBlock Text="In dieser Woche nichts gehört." Style="{StaticResource EmptyText}"
+                        <TextBlock Text="Nothing played this week." Style="{StaticResource EmptyText}"
                                    Visibility="{Binding SnapshotArtists, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="4" Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="Top-Genres der Woche" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Top genres of the week" Style="{StaticResource CardTitle}" />
                         <ItemsControl ItemsSource="{Binding SnapshotGenres}" ItemTemplate="{StaticResource BarTemplate}" />
-                        <TextBlock Text="Noch keine Genre-Daten." Style="{StaticResource EmptyText}"
+                        <TextBlock Text="No genre data yet." Style="{StaticResource EmptyText}"
                                    Visibility="{Binding SnapshotGenres, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                     </StackPanel>
                 </Border>
             </Grid>
 
-            <!-- Seit dem letzten Spotify Wrapped -->
+            <!-- Since the latest Spotify Wrapped -->
             <StackPanel Visibility="{Binding HasData, Converter={StaticResource VisibleWhen}}">
                 <DockPanel Margin="0,8,0,10">
                     <TextBlock DockPanel.Dock="Right" Text="{Binding AllTimeSince}" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
-                    <TextBlock Text="Seit Spotify Wrapped" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource CcDisplayFont}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock Text="Since Spotify Wrapped" FontSize="22" FontWeight="Bold" FontFamily="{StaticResource CcDisplayFont}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 </DockPanel>
                 <ItemsControl ItemsSource="{Binding AllTimeKpis}" ItemTemplate="{StaticResource KpiTemplate}"
                               ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" ToolTip="{Binding ListeningAgeExplanation}" />
@@ -135,17 +135,17 @@
                     </Grid.ColumnDefinitions>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="Top-Songs" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="Top songs" Style="{StaticResource CardTitle}" />
                             <ItemsControl ItemsSource="{Binding AllTimeTracks}" ItemTemplate="{StaticResource BarTemplate}" />
-                            <TextBlock Text="Seit dem Wrapped-Release noch keine Songs." Style="{StaticResource EmptyText}"
+                            <TextBlock Text="No songs since the Wrapped release yet." Style="{StaticResource EmptyText}"
                                        Visibility="{Binding AllTimeTracks, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="2" Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="Top-Künstler" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="Top artists" Style="{StaticResource CardTitle}" />
                             <ItemsControl ItemsSource="{Binding AllTimeArtists}" ItemTemplate="{StaticResource BarTemplate}" />
-                            <TextBlock Text="Seit dem Wrapped-Release noch keine Künstler." Style="{StaticResource EmptyText}"
+                            <TextBlock Text="No artists since the Wrapped release yet." Style="{StaticResource EmptyText}"
                                        Visibility="{Binding AllTimeArtists, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                         </StackPanel>
                     </Border>
@@ -158,17 +158,17 @@
                     </Grid.ColumnDefinitions>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="Top-Genres" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="Top genres" Style="{StaticResource CardTitle}" />
                             <ItemsControl ItemsSource="{Binding AllTimeGenres}" ItemTemplate="{StaticResource BarTemplate}" />
-                            <TextBlock Text="Noch keine Genre-Daten." Style="{StaticResource EmptyText}"
+                            <TextBlock Text="No genre data yet." Style="{StaticResource EmptyText}"
                                        Visibility="{Binding AllTimeGenres, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="2" Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="Jahrzehnte" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="Decades" Style="{StaticResource CardTitle}" />
                             <ItemsControl ItemsSource="{Binding AllTimeDecades}" ItemTemplate="{StaticResource BarTemplate}" />
-                            <TextBlock Text="Noch keine Erscheinungsjahre." Style="{StaticResource EmptyText}"
+                            <TextBlock Text="No release years yet." Style="{StaticResource EmptyText}"
                                        Visibility="{Binding AllTimeDecades, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}" />
                         </StackPanel>
                     </Border>

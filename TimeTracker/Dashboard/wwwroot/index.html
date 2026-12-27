@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,7 +15,7 @@
       <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l2.5 2.5M9 2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <div>
         <h1>TimeTracker</h1>
-        <p class="muted" id="date-label">wird geladen …</p>
+        <p class="muted" id="date-label">loading …</p>
       </div>
     </div>
     <div class="status">
@@ -25,16 +25,16 @@
     </div>
     <div class="actions">
       <label class="select">
-        <span class="sr-only">Darstellung</span>
-        <select id="theme-select" aria-label="Darstellung">
-          <option value="auto">Wie System</option>
-          <option value="light">Hell</option>
-          <option value="dark">Dunkel</option>
+        <span class="sr-only">Appearance</span>
+        <select id="theme-select" aria-label="Appearance">
+          <option value="auto">Like system</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
           <option value="retro">Retro</option>
         </select>
       </label>
-      <a class="button" id="review-link" href="rueckblick.html" title="Monats- und Jahresrückblick">Rückblick</a>
-      <button class="button" id="print-button" type="button" title="Drucken oder als PDF speichern">Drucken</button>
+      <a class="button" id="review-link" href="review.html" title="Monthly and yearly review">Review</a>
+      <button class="button" id="print-button" type="button" title="Print or save as PDF">Print</button>
       <span class="muted small" id="updated-at"></span>
     </div>
   </header>
@@ -42,11 +42,11 @@
   <main>
     <div class="error-banner" id="error-banner" hidden></div>
 
-    <section class="kpis" id="kpis" aria-label="Kennzahlen"></section>
+    <section class="kpis" id="kpis" aria-label="Key figures"></section>
 
     <article class="card">
       <div class="card-head">
-        <h2>Zeitleiste heute</h2>
+        <h2>Today's timeline</h2>
         <div class="legend-inline" id="timeline-legend"></div>
       </div>
       <div class="timeline" id="timeline"></div>
@@ -55,23 +55,23 @@
 
     <section class="grid three">
       <article class="card">
-        <h2>Kategorien heute</h2>
+        <h2>Categories today</h2>
         <div class="donut-wrap">
-          <svg class="donut" id="donut" viewBox="0 0 120 120" role="img" aria-label="Kategorien heute"></svg>
-          <div class="donut-center"><strong id="donut-total">–</strong><span>aktiv</span></div>
+          <svg class="donut" id="donut" viewBox="0 0 120 120" role="img" aria-label="Categories today"></svg>
+          <div class="donut-center"><strong id="donut-total">–</strong><span>active</span></div>
         </div>
         <ul class="legend-list" id="donut-legend"></ul>
       </article>
 
       <article class="card">
-        <h2>Top-Anwendungen heute</h2>
+        <h2>Top applications today</h2>
         <div class="bars" id="apps-today"></div>
       </article>
 
       <article class="card">
         <div class="card-head">
-          <h2>Letzte 7 Tage</h2>
-          <div class="legend-inline"><span class="swatch series-1"></span>aktiv <span class="swatch idle"></span>inaktiv</div>
+          <h2>Last 7 days</h2>
+          <div class="legend-inline"><span class="swatch series-1"></span>active <span class="swatch idle"></span>idle</div>
         </div>
         <div class="columns" id="trend"></div>
       </article>
@@ -79,13 +79,13 @@
 
     <section class="grid three">
       <article class="card">
-        <h2>Kategorien – 7 Tage</h2>
+        <h2>Categories – 7 days</h2>
         <div class="bars" id="categories-week"></div>
       </article>
 
       <article class="card">
         <div class="card-head">
-          <h2>Tageslimits</h2>
+          <h2>Daily limits</h2>
           <span class="badge" id="streak-badge" hidden></span>
         </div>
         <div id="limits"></div>
@@ -93,8 +93,8 @@
 
       <article class="card">
         <div class="card-head">
-          <h2>Eingaben – 7 Tage</h2>
-          <div class="legend-inline"><span class="swatch series-1"></span>Tasten <span class="swatch series-3"></span>Klicks</div>
+          <h2>Input – 7 days</h2>
+          <div class="legend-inline"><span class="swatch series-1"></span>keys <span class="swatch series-3"></span>clicks</div>
         </div>
         <div class="mini-kpis" id="activity-kpis"></div>
         <div class="columns short" id="activity-days"></div>
@@ -104,20 +104,20 @@
     <section class="grid two">
       <article class="card">
         <div class="card-head">
-          <h2>Tagesziele</h2>
+          <h2>Daily goals</h2>
           <span class="badge" id="goal-streak-badge" hidden></span>
         </div>
         <div id="goals"></div>
       </article>
       <article class="card">
-        <h2>Projekte – 7 Tage</h2>
+        <h2>Projects – 7 days</h2>
         <div class="bars" id="projects-week"></div>
       </article>
     </section>
 
     <article class="card">
       <div class="card-head">
-        <h2>Aktive Zeit – letzte 26 Wochen</h2>
+        <h2>Active time – last 26 weeks</h2>
         <div class="legend-inline" id="heat-legend"></div>
       </div>
       <div class="heatmap-scroll"><div class="heatmap" id="heatmap"></div></div>
@@ -126,40 +126,40 @@
 
     <section id="spotify-section" hidden>
       <div class="section-head">
-        <h2 class="section-title">Musik</h2>
+        <h2 class="section-title">Music</h2>
         <span class="muted" id="spotify-week-summary"></span>
       </div>
       <div class="grid three">
-        <article class="card"><h2>Songs – 7 Tage</h2><div class="bars" id="spotify-tracks"></div></article>
-        <article class="card"><h2>Künstler – 7 Tage</h2><div class="bars" id="spotify-artists"></div></article>
-        <article class="card"><h2>Genres – 7 Tage</h2><div class="bars" id="spotify-genres"></div></article>
+        <article class="card"><h2>Songs – 7 days</h2><div class="bars" id="spotify-tracks"></div></article>
+        <article class="card"><h2>Artists – 7 days</h2><div class="bars" id="spotify-artists"></div></article>
+        <article class="card"><h2>Genres – 7 days</h2><div class="bars" id="spotify-genres"></div></article>
       </div>
       <article class="card">
         <div class="card-head">
-          <h2>Wochen-Snapshot</h2>
+          <h2>Weekly snapshot</h2>
           <div class="week-nav">
-            <button type="button" class="button" id="snap-prev" aria-label="Vorherige Woche">◀</button>
+            <button type="button" class="button" id="snap-prev" aria-label="Previous week">◀</button>
             <span class="muted small" id="snap-label"></span>
-            <button type="button" class="button" id="snap-next" aria-label="Nächste Woche">▶</button>
+            <button type="button" class="button" id="snap-next" aria-label="Next week">▶</button>
           </div>
         </div>
         <div class="mini-kpis wide" id="snap-kpis"></div>
         <div class="grid three flat">
-          <div><h3>Top-Songs</h3><div class="bars" id="snap-tracks"></div></div>
-          <div><h3>Top-Künstler</h3><div class="bars" id="snap-artists"></div></div>
-          <div><h3>Top-Genres</h3><div class="bars" id="snap-genres"></div></div>
+          <div><h3>Top songs</h3><div class="bars" id="snap-tracks"></div></div>
+          <div><h3>Top artists</h3><div class="bars" id="snap-artists"></div></div>
+          <div><h3>Top genres</h3><div class="bars" id="snap-genres"></div></div>
         </div>
       </article>
       <article class="card">
-        <div class="card-head"><h2>Seit Spotify Wrapped</h2><span class="muted small" id="spotify-since"></span></div>
+        <div class="card-head"><h2>Since Spotify Wrapped</h2><span class="muted small" id="spotify-since"></span></div>
         <div class="mini-kpis five" id="spotify-kpis"></div>
         <div class="grid two flat">
-          <div><h3>Top-Songs</h3><div class="bars" id="spotify-all-tracks"></div></div>
-          <div><h3>Top-Künstler</h3><div class="bars" id="spotify-all-artists"></div></div>
+          <div><h3>Top songs</h3><div class="bars" id="spotify-all-tracks"></div></div>
+          <div><h3>Top artists</h3><div class="bars" id="spotify-all-artists"></div></div>
         </div>
         <div class="grid two flat spaced">
-          <div><h3>Top-Genres</h3><div class="bars" id="spotify-all-genres"></div></div>
-          <div><h3>Jahrzehnte</h3><div class="bars" id="spotify-all-decades"></div></div>
+          <div><h3>Top genres</h3><div class="bars" id="spotify-all-genres"></div></div>
+          <div><h3>Decades</h3><div class="bars" id="spotify-all-decades"></div></div>
         </div>
         <p class="muted small" id="spotify-meta"></p>
       </article>
@@ -167,22 +167,22 @@
 
     <article class="card no-print">
       <div class="card-head">
-        <h2>Freier Zeitraum</h2>
+        <h2>Custom period</h2>
         <form class="range-form" id="range-form">
-          <input type="date" id="range-from" required aria-label="Von">
-          <span class="muted">bis</span>
-          <input type="date" id="range-to" required aria-label="Bis">
-          <button class="button" type="submit">Anzeigen</button>
+          <input type="date" id="range-from" required aria-label="From">
+          <span class="muted">to</span>
+          <input type="date" id="range-to" required aria-label="To">
+          <button class="button" type="submit">Show</button>
         </form>
       </div>
       <div class="grid two flat" id="range-results" hidden>
-        <div><h3>Kategorien</h3><div class="bars" id="range-categories"></div></div>
-        <div><h3>Anwendungen</h3><div class="bars" id="range-apps"></div></div>
+        <div><h3>Categories</h3><div class="bars" id="range-categories"></div></div>
+        <div><h3>Applications</h3><div class="bars" id="range-apps"></div></div>
       </div>
-      <p class="muted" id="range-hint">Kategorien und Anwendungen für einen beliebigen Zeitraum (max. 366 Tage).</p>
+      <p class="muted" id="range-hint">Categories and applications for any period (max. 366 days).</p>
     </article>
 
-    <section class="achievements" id="achievements" aria-label="Abzeichen"></section>
+    <section class="achievements" id="achievements" aria-label="Badges"></section>
   </main>
 
   <div class="tooltip" id="tooltip" role="tooltip" hidden></div>

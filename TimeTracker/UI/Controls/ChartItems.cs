@@ -3,12 +3,12 @@ using System.Windows.Media;
 
 namespace TimeTracker.UI.Controls;
 
-/// <summary>Ein Segment im <see cref="DonutChart"/> bzw. ein Legendeneintrag.</summary>
+/// <summary>A segment in the <see cref="DonutChart"/> or a legend entry.</summary>
 public sealed record ChartSlice(string Label, double Value, Brush Brush, string ValueText, string ShareText);
 
 /// <summary>
-/// Eine Zeile in einer Balkenliste. Die Balkenlänge läuft über zwei Stern-Spalten (Fill/Rest) statt
-/// über eine skalierte Breite - so bleiben die abgerundeten Enden unverzerrt.
+/// A row in a bar list. The bar length uses two star columns (fill/rest) instead of
+/// a scaled width - so the rounded ends stay undistorted.
 /// </summary>
 public class BarItem
 {
@@ -25,7 +25,7 @@ public class BarItem
     public GridLength Rest => new(Math.Max(1 - Fraction, 0), GridUnitType.Star);
 }
 
-/// <summary>Eine Säule, optional gestapelt (primär unten, sekundär darüber), Höhe relativ zum Maximum.</summary>
+/// <summary>A column, optionally stacked (primary below, secondary on top), height relative to the maximum.</summary>
 public sealed class ColumnItem
 {
     public required string Label { get; init; }
@@ -38,9 +38,9 @@ public sealed class ColumnItem
     public GridLength SecondaryHeight => new(Secondary, GridUnitType.Star);
     public GridLength EmptyHeight => new(Math.Max(1 - Primary - Secondary, 0), GridUnitType.Star);
 
-    /// <summary>Kleiner Mindestabstand zwischen gestapelten Segmenten nur, wenn beide sichtbar sind.</summary>
+    /// <summary>Small minimum gap between stacked segments only if both are visible.</summary>
     public bool HasBoth => Primary > 0 && Secondary > 0;
 }
 
-/// <summary>Eine Zelle der Aktivitäts-Heatmap; <see cref="Brush"/> null = Platzhalter vor dem Startdatum.</summary>
+/// <summary>A cell of the activity heatmap; <see cref="Brush"/> null = placeholder before the start date.</summary>
 public sealed record HeatCell(Brush? Brush, string? ToolTip);

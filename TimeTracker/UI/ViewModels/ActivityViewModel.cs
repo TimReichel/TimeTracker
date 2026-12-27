@@ -7,8 +7,8 @@ using Wpf.Ui.Controls;
 namespace TimeTracker.UI.ViewModels;
 
 /// <summary>
-/// Aktivitätsnachweis: reine Zählwerte (Klicks, Tastenanschläge, Mausweg) - es wird nie erfasst,
-/// welche Taste gedrückt oder wohin geklickt wurde. Dazu die aktive Zeit als 26-Wochen-Heatmap.
+/// Proof of activity: plain counts (clicks, keystrokes, mouse distance) - it is never recorded
+/// which key was pressed or where was clicked. Plus the active time as a 26-week heatmap.
 /// </summary>
 public sealed partial class ActivityViewModel : PageViewModel
 {
@@ -23,7 +23,7 @@ public sealed partial class ActivityViewModel : PageViewModel
         _charts = charts;
     }
 
-    public override string Title => "Aktivität";
+    public override string Title => "Activity";
     public override SymbolRegular Icon => SymbolRegular.Pulse24;
     public override AppPage Page => AppPage.Activity;
 
@@ -53,7 +53,7 @@ public sealed partial class ActivityViewModel : PageViewModel
         KeystrokeColumns = days.Select(d => new ColumnItem
         {
             Label = Formatting.WeekdayShort(d.Date),
-            ToolTip = $"{Formatting.DateLong(d.Date)}\nTastenanschläge: {Formatting.Number(d.Keystrokes)}\nKlicks: {Formatting.Number(d.Clicks)}",
+            ToolTip = $"{Formatting.DateLong(d.Date)}\nKeystrokes: {Formatting.Number(d.Keystrokes)}\nClicks: {Formatting.Number(d.Clicks)}",
             Primary = d.Keystrokes / (double)maxKeys,
             Secondary = d.Clicks / (double)maxKeys,
             IsHighlighted = d.Date == today,
@@ -64,14 +64,14 @@ public sealed partial class ActivityViewModel : PageViewModel
 
     private static IReadOnlyList<KpiTile> Tiles(long clicks, long keystrokes, double meters) =>
     [
-        new("Tastenanschläge", Formatting.Number(keystrokes)),
-        new("Mausklicks", Formatting.Number(clicks)),
-        new("Mausweg", Formatting.Distance(meters)),
+        new("Keystrokes", Formatting.Number(keystrokes)),
+        new("Mouse clicks", Formatting.Number(clicks)),
+        new("Mouse distance", Formatting.Distance(meters)),
     ];
 
     private void BuildHeatmap(DateOnly today)
     {
-        // Spalten = Wochen (Mo-So), Zeilen = Wochentage; die Liste wird spaltenweise gefüllt.
+        // Columns = weeks (Mon-Sun), rows = weekdays; the list is filled column by column.
         var mondayOffset = ((int)today.DayOfWeek + 6) % 7;
         var start = today.AddDays(-mondayOffset - (HeatmapWeeks - 1) * 7);
         var totals = _stats.GetDailyTotals(start, today);
@@ -81,15 +81,15 @@ public sealed partial class ActivityViewModel : PageViewModel
         {
             var step = t.ActiveSeconds <= 0 ? 0 : (int)Math.Ceiling(t.ActiveSeconds / (double)max * 5);
             return new HeatCell(_charts.Theme.SequentialBrush(step),
-                $"{Formatting.DateLong(t.Date)} {t.Date:yyyy}: {Formatting.Duration(t.ActiveSeconds)}");
+                $"{Formatting.DateLong(t.Date)}, {t.Date:yyyy}: {Formatting.Duration(t.ActiveSeconds)}");
         }).ToList();
-        // Rest der aktuellen Woche (Zukunft) als leere Platzhalter auffüllen, damit das Raster aufgeht.
+        // Fill the rest of the current week (future) with empty placeholders so the grid adds up.
         while (cells.Count % 7 != 0)
             cells.Add(new HeatCell(null, null));
 
         Heatmap = cells;
         HeatLegend = Enumerable.Range(0, 6).Select(_charts.Theme.SequentialBrush).ToList();
         var activeDays = totals.Count(t => t.ActiveSeconds > 0);
-        HeatmapSummary = $"{activeDays} Tage mit Aktivität · Spitzenwert {Formatting.DurationShort(max)}";
+        HeatmapSummary = $"{activeDays} days with activity · peak {Formatting.DurationShort(max)}";
     }
 }

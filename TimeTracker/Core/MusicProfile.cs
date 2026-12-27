@@ -2,13 +2,13 @@ using System.Globalization;
 
 namespace TimeTracker.Core;
 
-/// <summary>Hörzeit eines Jahrzehnts (z. B. "2000er").</summary>
+/// <summary>Listening time of a decade (e.g. "2000s").</summary>
 public record DecadeShare(string Label, int StartYear, long Seconds);
 
 /// <summary>
-/// Musik-Profil eines Zeitraums: Hör-Alter, Jahrzehnte und Genres, jeweils nach Hörzeit gewichtet.
-/// <paramref name="DatedSeconds"/> bzw. <paramref name="GenreSeconds"/> = Hörzeit, für die ein
-/// Erscheinungsjahr bzw. Genres bekannt sind (Grundlage der Anteile).
+/// Music profile of a period: listening age, decades and genres, each weighted by listening time.
+/// <paramref name="DatedSeconds"/> / <paramref name="GenreSeconds"/> = listening time for which a
+/// release year / genres are known (basis of the shares).
 /// </summary>
 public record MusicProfile(
     long TotalSeconds,
@@ -25,25 +25,25 @@ public record MusicProfile(
 }
 
 /// <summary>
-/// Reine Rechenfunktionen fürs Musik-Profil (ohne DB/API, daher gut testbar).
+/// Pure calculation functions for the music profile (no DB/API, hence easy to test).
 /// </summary>
 public static class MusicProfileCalculator
 {
     /// <summary>
-    /// Eigene Schätzung, angelehnt an das "Hör-Alter" aus Spotify Wrapped (nicht Spotifys Formel):
-    /// Musik prägt einen am stärksten etwa zwischen 11 und 21 ("Reminiszenz-Hügel"). Wer vor allem
-    /// Musik aus dem Jahr X hört, "hört wie jemand", der in X ungefähr 16 war.
-    /// Hör-Alter = Bezugsjahr − Median-Erscheinungsjahr + 16.
+    /// Our own estimate, inspired by the "listening age" from Spotify Wrapped (not Spotify's formula):
+    /// music shapes you most roughly between 11 and 21 (the "reminiscence bump"). Someone who mostly
+    /// listens to music from year X "listens like someone" who was about 16 in X.
+    /// Listening age = reference year - median release year + 16.
     /// </summary>
     public const int ReminiscenceAge = 16;
 
-    /// <summary>Unter diesem Anteil datierter Hörzeit gilt das Hör-Alter als vorläufig.</summary>
+    /// <summary>Below this share of dated listening time the listening age counts as provisional.</summary>
     public const double ProvisionalShare = 0.25;
 
-    /// <summary>Anteil als Text; winzige Anteile als "&lt; 1 %" statt irreführender "0 %".</summary>
-    public static string ShareText(double share) => share is > 0 and < 0.01 ? "< 1 %" : Formatting.Percent(share);
+    /// <summary>Share as text; tiny shares as "&lt; 1%" instead of a misleading "0%".</summary>
+    public static string ShareText(double share) => share is > 0 and < 0.01 ? "< 1%" : Formatting.Percent(share);
 
-    /// <summary>Jahr aus Spotifys release_date ("1997", "1997-05" oder "1997-05-12").</summary>
+    /// <summary>Year from Spotify's release_date ("1997", "1997-05" or "1997-05-12").</summary>
     public static int? ParseReleaseYear(string? releaseDate)
     {
         if (string.IsNullOrWhiteSpace(releaseDate) || releaseDate.Length < 4)
@@ -54,7 +54,7 @@ public static class MusicProfileCalculator
             : null;
     }
 
-    /// <summary>Median der Erscheinungsjahre, gewichtet nach Hörzeit (die Hälfte der Hörzeit liegt davor).</summary>
+    /// <summary>Median of the release years, weighted by listening time (half of the listening time lies before it).</summary>
     public static int? WeightedMedianYear(IReadOnlyCollection<(int Year, long Seconds)> years)
     {
         var total = years.Sum(y => y.Seconds);
@@ -82,7 +82,7 @@ public static class MusicProfileCalculator
 
     public static List<DecadeShare> Decades(IEnumerable<(int Year, long Seconds)> years) =>
         years.GroupBy(y => y.Year / 10 * 10)
-            .Select(g => new DecadeShare($"{g.Key}er", g.Key, g.Sum(y => y.Seconds)))
+            .Select(g => new DecadeShare($"{g.Key}s", g.Key, g.Sum(y => y.Seconds)))
             .Where(d => d.Seconds > 0)
             .OrderByDescending(d => d.Seconds)
             .ToList();

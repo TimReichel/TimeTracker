@@ -1,14 +1,14 @@
 namespace TimeTracker.Core;
 
 /// <summary>
-/// Datenschutz-Filter für Browser-Fenstertitel: Statt jeden Tab-Namen festzuhalten, bleiben nur Titel
-/// erhalten, die einen Eintrag der Whitelist enthalten (z. B. "YouTube", "Netflix"). Alle anderen
-/// Browser-Titel werden verworfen - der Tab zählt dann nur als "chrome" bzw. Browser. Wahlweise wird
-/// auch bei einem Treffer nur der Seitenname statt des vollen Titels (Video-/Serienname) gespeichert.
+/// Privacy filter for browser window titles: instead of recording every tab name, only titles
+/// that contain a whitelist entry (e.g. "YouTube", "Netflix") are kept. All other
+/// browser titles are discarded - the tab then only counts as "chrome" or Browser. Optionally,
+/// even on a match only the site name is stored instead of the full title (video/series name).
 /// </summary>
 public static class BrowserTitleFilter
 {
-    /// <summary>Prozessnamen gängiger Browser (ohne .exe).</summary>
+    /// <summary>Process names of common browsers (without .exe).</summary>
     public static readonly IReadOnlySet<string> BrowserProcesses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "chromium", "arc", "zen", "librewolf", "waterfox", "iexplore",
@@ -21,9 +21,9 @@ public static class BrowserTitleFilter
         processName is not null && BrowserProcesses.Contains(processName);
 
     /// <summary>
-    /// Liefert den Titel, der gespeichert werden darf: unverändert bei Nicht-Browsern, sonst den
-    /// vollen Titel bzw. nur den Whitelist-Eintrag (<paramref name="siteNameOnly"/>) bei einem Treffer,
-    /// andernfalls null. Bei mehreren Treffern gewinnt der erste Eintrag der Liste.
+    /// Returns the title that may be stored: unchanged for non-browsers, otherwise the
+    /// full title or only the whitelist entry (<paramref name="siteNameOnly"/>) on a match,
+    /// else null. With several matches the first entry of the list wins.
     /// </summary>
     public static string? Apply(string processName, string? title, IEnumerable<string> whitelist, bool siteNameOnly)
     {

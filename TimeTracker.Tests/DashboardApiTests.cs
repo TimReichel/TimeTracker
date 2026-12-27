@@ -26,7 +26,7 @@ public sealed class DashboardApiTests : IDisposable
         Assert.Equal("2026-09-25", json.GetProperty("today").GetString());
         Assert.Equal(3600, json.GetProperty("status").GetProperty("activeToday").GetInt64());
         Assert.Equal(1800, json.GetProperty("status").GetProperty("avgPreviousDays").GetInt64());
-        Assert.Equal("Entwicklung", json.GetProperty("categoriesToday")[0].GetProperty("name").GetString());
+        Assert.Equal("Development", json.GetProperty("categoriesToday")[0].GetProperty("name").GetString());
         Assert.StartsWith("#", json.GetProperty("categoriesToday")[0].GetProperty("color").GetProperty("dark").GetString());
         Assert.Equal(7, json.GetProperty("trend").GetArrayLength());
         Assert.Equal(26 * 7, json.GetProperty("heatmap").GetArrayLength());

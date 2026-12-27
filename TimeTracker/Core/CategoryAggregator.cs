@@ -1,20 +1,20 @@
 namespace TimeTracker.Core;
 
 /// <summary>
-/// Fasst Prozess-Nutzungszeiten zu Kategorien zusammen, unter Berücksichtigung sowohl
-/// prozessbasierter (<see cref="CategoryMapper.GetCategory"/>) als auch titelbasierter
-/// Regeln (<see cref="CategoryMapper.MatchTitleRule"/>). Gemeinsam genutzt von MainWindow
-/// (Kategorien-Tab) und DashboardServer (Donut/Wochen-Kategorien), damit beide Ansichten
-/// konsistent sind.
+/// Aggregates process usage times into categories, honouring both
+/// process-based (<see cref="CategoryMapper.GetCategory"/>) and title-based
+/// rules (<see cref="CategoryMapper.MatchTitleRule"/>). Shared by the main window
+/// (categories page) and the dashboard (donut/weekly categories) so both views
+/// stay consistent.
 /// </summary>
 public static class CategoryAggregator
 {
     /// <summary>
-    /// Für jeden erfassten Fenstertitel wird zuerst eine passende Titel-Regel gesucht (z. B.
-    /// "YouTube" -> Unterhaltung, auch wenn der Prozess "chrome" sonst als Browser zählt);
-    /// nur die Sekunden eines Prozesses, die keinem Titel zugeordnet werden konnten (z. B. weil
-    /// gerade kein Fenstertitel lesbar war), fallen auf die reine Prozess-Kategorie zurück -
-    /// so wird nichts doppelt gezählt oder verloren.
+    /// For every recorded window title a matching title rule is looked up first (e.g.
+    /// "YouTube" -> Entertainment, even though the process "chrome" otherwise counts as Browser);
+    /// only the seconds of a process that could not be attributed to a title (e.g. because
+    /// no window title was readable) fall back to the plain process category -
+    /// so nothing is counted twice or lost.
     /// </summary>
     public static List<UsageEntry> Aggregate(
         IReadOnlyList<UsageEntry> processTotals,

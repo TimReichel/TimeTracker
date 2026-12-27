@@ -5,9 +5,9 @@ using Wpf.Ui.Controls;
 namespace TimeTracker.UI.Views;
 
 /// <summary>
-/// Kleines Fenster unten rechts nach einer längeren Abwesenheit: "Was hast du in der Zeit gemacht?"
-/// Es nimmt keinen Fokus (man tippt ja gerade weiter), bleibt aber sichtbar, bis man antwortet.
-/// Dasselbe Fenster dient in der Zeitleiste zum nachträglichen Zuordnen eines inaktiven Blocks.
+/// Small window at the bottom right after a longer absence: "What did you do in that time?"
+/// It takes no focus (you are typing again after all), but stays visible until you answer.
+/// The same window is used in the timeline to assign an idle block afterwards.
 /// </summary>
 public partial class AwayPromptWindow : FluentWindow
 {
@@ -23,15 +23,15 @@ public partial class AwayPromptWindow : FluentWindow
         var length = Formatting.DurationShort(period.TotalSeconds);
         if (fromTimeline)
         {
-            HeaderText.Text = "Inaktive Zeit zuordnen";
-            PeriodText.Text = $"{Formatting.DateLong(DateOnly.FromDateTime(period.Start))}, {range} ({length}). Was war in der Zeit?";
+            HeaderText.Text = "Assign idle time";
+            PeriodText.Text = $"{Formatting.DateLong(DateOnly.FromDateTime(period.Start))}, {range} ({length}). What happened in that time?";
             HintText.Text = "";
             ShowActivated = true;
             Topmost = false;
         }
         else
         {
-            PeriodText.Text = $"Du warst von {range} weg ({length}). Was hast du in der Zeit gemacht?";
+            PeriodText.Text = $"You were away from {range} ({length}). What did you do in that time?";
         }
         Activities.ItemsSource = ManualActivity.All;
 

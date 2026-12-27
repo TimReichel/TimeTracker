@@ -31,12 +31,12 @@ public sealed class SessionAndAwayDatabaseTests : IDisposable
         var recorder = new SessionRecorder(_env.Database);
         recorder.Record(Nine.AddSeconds(5), 5, "Code", "a.cs");
         recorder.Record(Nine.AddSeconds(10), 5, "Code", "a.cs");
-        recorder.Record(Nine.AddSeconds(15), 5, "Code", "b.cs");      // Titelwechsel
+        recorder.Record(Nine.AddSeconds(15), 5, "Code", "b.cs");      // title change
         recorder.Record(Nine.AddSeconds(20), 5, "Code", "b.cs");
-        recorder.Record(Nine.AddMinutes(5), 5, "Code", "b.cs");       // große Lücke
+        recorder.Record(Nine.AddMinutes(5), 5, "Code", "b.cs");       // large gap
         recorder.Record(Nine.AddMinutes(5).AddSeconds(5), 5, "Code", "b.cs");
         recorder.Break();
-        recorder.Record(Nine.AddMinutes(5).AddSeconds(10), 5, "Code", "b.cs"); // nach Pause neu
+        recorder.Record(Nine.AddMinutes(5).AddSeconds(10), 5, "Code", "b.cs"); // new after the pause
 
         var sessions = _env.Database.GetSessions(Today, Today);
         Assert.Equal(4, sessions.Count);
@@ -66,16 +66,16 @@ public sealed class SessionAndAwayDatabaseTests : IDisposable
         var meeting = ManualActivity.All.Single(a => a.Label == "Meeting");
 
         var moved = _env.Database.ReassignIdle(Nine, Nine.AddMinutes(20),
-            new Dictionary<DateOnly, long> { [Today] = 1200 }, meeting.ProcessName, "Kunde A");
+            new Dictionary<DateOnly, long> { [Today] = 1200 }, meeting.ProcessName, "Client A");
 
         Assert.Equal(1200, moved);
         var usage = _env.Database.GetUsageForDate(Today).ToDictionary(u => u.Name, u => u.Seconds);
         Assert.Equal(0, usage[CategoryMapper.IdleProcessName]);
         Assert.Equal(1200, usage[meeting.ProcessName]);
-        Assert.Equal("Kunde A", Assert.Single(_env.Database.GetTitlesForProcess(meeting.ProcessName, Today, Today)).WindowTitle);
+        Assert.Equal("Client A", Assert.Single(_env.Database.GetTitlesForProcess(meeting.ProcessName, Today, Today)).WindowTitle);
         var session = Assert.Single(_env.Database.GetSessions(Today, Today));
         Assert.Equal(meeting.ProcessName, session.ProcessName);
-        Assert.Equal("Kunde A", session.WindowTitle);
+        Assert.Equal("Client A", session.WindowTitle);
     }
 
     [Fact]
@@ -84,22 +84,22 @@ public sealed class SessionAndAwayDatabaseTests : IDisposable
         _env.Database.AddSeconds(CategoryMapper.IdleProcessName, 100, Today);
 
         var moved = _env.Database.ReassignIdle(Nine, Nine.AddHours(1),
-            new Dictionary<DateOnly, long> { [Today] = 3600, [Today.AddDays(-1)] = 50 }, "Telefonat (nachgetragen)", null);
+            new Dictionary<DateOnly, long> { [Today] = 3600, [Today.AddDays(-1)] = 50 }, "Phone call (logged)", null);
 
         Assert.Equal(100, moved);
-        Assert.Empty(_env.Database.GetTitlesForProcess("Telefonat (nachgetragen)", Today, Today));
+        Assert.Empty(_env.Database.GetTitlesForProcess("Phone call (logged)", Today, Today));
     }
 
     [Fact]
     public void ManualActivities_CountAsActiveWithTheirCategory()
     {
-        var call = ManualActivity.All.Single(a => a.Label == "Telefonat");
+        var call = ManualActivity.All.Single(a => a.Label == "Phone call");
         _env.Database.AddSeconds(call.ProcessName, 600, Today);
         _env.Database.AddSeconds(CategoryMapper.MeetingProcessName, 300, Today);
 
         var categories = _env.Statistics.GetCategories(Today, Today);
 
-        Assert.Equal(900, categories.Single(c => c.Name == "Kommunikation").Seconds);
+        Assert.Equal(900, categories.Single(c => c.Name == "Communication").Seconds);
         Assert.Equal(900, _env.Statistics.GetDailyTotals(Today, Today).Single().ActiveSeconds);
     }
 

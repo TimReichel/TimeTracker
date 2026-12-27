@@ -3,9 +3,9 @@ using System.Runtime.InteropServices;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Ermittelt über die Win32-API, wie lange keine Maus-/Tastatureingabe mehr erfolgt ist.
-/// Damit wird verhindert, dass Zeit gezählt wird, während der Nutzer eigentlich abwesend ist
-/// (Fenster bleibt aktiv, aber es passiert nichts).
+/// Determines via the Win32 API how long there has been no mouse/keyboard input.
+/// This prevents time from being counted while the user is actually away
+/// (the window stays active, but nothing happens).
 /// </summary>
 public static class IdleTimeDetector
 {

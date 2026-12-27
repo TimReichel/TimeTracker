@@ -6,8 +6,8 @@ using System.Windows.Media;
 namespace TimeTracker.UI.Controls;
 
 /// <summary>
-/// Ringdiagramm, selbst gezeichnet (keine Chart-Bibliothek nötig). Segmente bekommen einen kleinen
-/// Winkelabstand, damit benachbarte Farben klar getrennt bleiben.
+/// Donut chart, drawn by hand (no chart library needed). Segments get a small
+/// angular gap so neighbouring colours stay clearly separated.
 /// </summary>
 public sealed class DonutChart : FrameworkElement
 {

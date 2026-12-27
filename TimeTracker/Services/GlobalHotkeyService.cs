@@ -4,14 +4,14 @@ using System.Windows.Interop;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Registriert einen einzelnen systemweiten Hotkey (funktioniert auch, wenn TimeTracker keine
-/// sichtbaren Fenster hat) über ein unsichtbares Message-Only-Fenster, das WM_HOTKEY empfängt.
+/// Registers a single system-wide hotkey (works even when TimeTracker has no
+/// visible window) via an invisible message-only window that receives WM_HOTKEY.
 /// </summary>
 public sealed class GlobalHotkeyService : IDisposable
 {
     private const int WM_HOTKEY = 0x0312;
     private const int HWND_MESSAGE = -3;
-    private const int HotkeyId = 0x4A45; // "JE" - beliebig, muss nur pro Prozess eindeutig sein.
+    private const int HotkeyId = 0x4A45; // "JE" - arbitrary, only needs to be unique per process.
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
@@ -21,14 +21,14 @@ public sealed class GlobalHotkeyService : IDisposable
 
     private readonly HwndSource _source;
 
-    /// <summary>Ob die Registrierung erfolgreich war (kann fehlschlagen, falls die Kombination bereits belegt ist).</summary>
+    /// <summary>Whether the registration succeeded (can fail if the combination is already taken).</summary>
     public bool IsRegistered { get; }
 
-    /// <summary>Wird ausgelöst, wenn der Hotkey gedrückt wird.</summary>
+    /// <summary>Raised when the hotkey is pressed.</summary>
     public event Action? Pressed;
 
-    /// <param name="modifiers">Kombination aus MOD_ALT (0x1), MOD_CONTROL (0x2), MOD_SHIFT (0x4), MOD_WIN (0x8).</param>
-    /// <param name="virtualKey">Virtueller Tastencode, z. B. 0x46 für 'F'.</param>
+    /// <param name="modifiers">Combination of MOD_ALT (0x1), MOD_CONTROL (0x2), MOD_SHIFT (0x4), MOD_WIN (0x8).</param>
+    /// <param name="virtualKey">Virtual key code, e.g. 0x46 for 'F'.</param>
     public GlobalHotkeyService(uint modifiers, uint virtualKey)
     {
         var parameters = new HwndSourceParameters("TimeTrackerHotkeyWindow")

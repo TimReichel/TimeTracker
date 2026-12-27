@@ -5,9 +5,9 @@ using TimeTracker.Services.Spotify;
 namespace TimeTracker.Dashboard;
 
 /// <summary>
-/// Baut die JSON-Daten fürs Browser-Dashboard. Ein einziger Snapshot pro Aktualisierung statt früher
-/// 14 Einzel-Endpunkte - weniger Requests, und alle Karten zeigen garantiert denselben Stand.
-/// Getrennt vom HTTP-Teil, damit die Daten ohne laufenden Server testbar sind.
+/// Builds the JSON data for the browser dashboard. A single snapshot per refresh instead of the former
+/// 14 separate endpoints - fewer requests, and all cards are guaranteed to show the same state.
+/// Separate from the HTTP part so the data can be tested without a running server.
 /// </summary>
 public sealed class DashboardApi
 {
@@ -57,7 +57,7 @@ public sealed class DashboardApi
             {
                 activeToday = todayTotals.ActiveSeconds,
                 idleToday = todayTotals.IdleSeconds,
-                // Ø der bisherigen Tage dieser Woche mit Daten - ohne heute, der Tag läuft ja noch.
+                // Average of the previous days of this week with data - without today, the day is still running.
                 avgPreviousDays = previousDays.Count > 0 ? (long)previousDays.Average(d => d.ActiveSeconds) : 0,
                 thisWeek = thisWeek.Sum(d => d.ActiveSeconds),
                 lastWeek = lastWeek.Sum(d => d.ActiveSeconds),
@@ -118,7 +118,7 @@ public sealed class DashboardApi
     public object BuildReview(string? periodText, string? offsetText)
     {
         if (_review is null)
-            return new { error = "Rückblick nicht verfügbar." };
+            return new { error = "Review not available." };
 
         var period = periodText == "year" ? ReviewPeriod.Year : ReviewPeriod.Month;
         _ = int.TryParse(offsetText, out var offset);
@@ -158,9 +158,9 @@ public sealed class DashboardApi
     public object BuildRange(string? fromText, string? toText)
     {
         if (!DateOnly.TryParse(fromText, out var from) || !DateOnly.TryParse(toText, out var to) || from > to)
-            return new { error = "Ungültiger Zeitraum." };
+            return new { error = "Invalid period." };
         if (to.DayNumber - from.DayNumber >= MaxRangeDays)
-            return new { error = $"Zeitraum zu groß (max. {MaxRangeDays} Tage)." };
+            return new { error = $"Period too long (max. {MaxRangeDays} days)." };
 
         return new
         {
@@ -173,7 +173,7 @@ public sealed class DashboardApi
     {
         var connected = _spotifyAuth?.IsConnected ?? false;
         var summary = _stats.GetSpotifySummary(weekStart, today);
-        // "allTime" zählt ab dem letzten Spotify-Wrapped-Release (Feldname aus Kompatibilität beibehalten).
+        // "allTime" counts from the latest Spotify Wrapped release (field name kept for compatibility).
         var wrappedStart = _stats.SpotifyWrappedStart;
         var allTime = _stats.GetSpotifySinceWrapped();
 
@@ -208,7 +208,7 @@ public sealed class DashboardApi
         };
     }
 
-    /// <summary>Wochen-Snapshot (Montag-Sonntag); offset 0 = diese Woche, -1 = letzte usw.</summary>
+    /// <summary>Weekly snapshot (Monday-Sunday); offset 0 = this week, -1 = last week, etc.</summary>
     public object BuildSpotifyWeek(string? offsetText)
     {
         var offset = int.TryParse(offsetText, out var o) ? Math.Clamp(o, -520, 0) : 0;
@@ -249,7 +249,7 @@ public sealed class DashboardApi
         datedSeconds = p.DatedSeconds,
     };
 
-    /// <summary>Heutige Zeitleiste: Blöcke in Minuten ab Mitternacht, Farbe wie die Kategorie.</summary>
+    /// <summary>Today's timeline: blocks in minutes since midnight, coloured like the category.</summary>
     private object Timeline(DateOnly today, List<CategoryUsage> categoriesToday)
     {
         var colors = categoriesToday.ToDictionary(c => c.Name, c => new { light = c.ColorLight, dark = c.ColorDark });

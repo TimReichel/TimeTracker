@@ -5,7 +5,7 @@ using TimeTracker.UI.Controls;
 
 namespace TimeTracker.UI.ViewModels;
 
-/// <summary>Wandelt Auswertungsdaten in Diagramm-Elemente um (gemeinsam für alle Seiten).</summary>
+/// <summary>Turns analysis data into chart elements (shared by all pages).</summary>
 public sealed class ChartFactory
 {
     private readonly ThemeService _theme;
@@ -37,7 +37,7 @@ public sealed class ChartFactory
         }).ToList();
     }
 
-    /// <param name="shareOf">Wenn gesetzt: Anteil je Zeile an dieser Gesamtzeit anzeigen (z. B. Genres an der Hörzeit).</param>
+    /// <param name="shareOf">If set: show each row's share of this total time (e.g. genres of the listening time).</param>
     public List<BarItem> Bars(IEnumerable<(string Label, string? Detail, long Seconds)> rows, Brush brush, bool withIcons = false, long? shareOf = null)
     {
         var list = rows.ToList();
@@ -55,14 +55,14 @@ public sealed class ChartFactory
         }).ToList();
     }
 
-    /// <summary>Tagessäulen aktiv (unten, Primärfarbe) + inaktiv (oben, grau).</summary>
+    /// <summary>Daily columns active (bottom, primary colour) + idle (top, grey).</summary>
     public List<ColumnItem> DayColumns(IReadOnlyList<DailyTotal> days, DateOnly today)
     {
         var max = Math.Max(1, days.Count > 0 ? days.Max(d => d.ActiveSeconds + d.IdleSeconds) : 1);
         return days.Select(d => new ColumnItem
         {
             Label = Formatting.WeekdayShort(d.Date),
-            ToolTip = $"{Formatting.DateLong(d.Date)}\nAktiv: {Formatting.Duration(d.ActiveSeconds)}\nInaktiv: {Formatting.Duration(d.IdleSeconds)}",
+            ToolTip = $"{Formatting.DateLong(d.Date)}\nActive: {Formatting.Duration(d.ActiveSeconds)}\nIdle: {Formatting.Duration(d.IdleSeconds)}",
             Primary = d.ActiveSeconds / (double)max,
             Secondary = d.IdleSeconds / (double)max,
             IsHighlighted = d.Date == today,

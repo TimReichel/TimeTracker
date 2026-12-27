@@ -6,72 +6,72 @@ namespace TimeTracker.Services;
 
 public enum AppTheme { System, Light, Dark }
 
-/// <summary>Persistente Nutzereinstellungen (JSON unter %APPDATA%\TimeTracker\settings.json).</summary>
+/// <summary>Persistent user settings (JSON at %APPDATA%\TimeTracker\settings.json).</summary>
 public sealed class AppSettings
 {
-    /// <summary>Prozessname -> Kategorie; überschreibt die eingebauten Defaults aus <see cref="CategoryMapper"/>.</summary>
+    /// <summary>Process name -> category; overrides the built-in defaults from <see cref="CategoryMapper"/>.</summary>
     public Dictionary<string, string> CategoryOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Fenstertitel-Teilstring (ohne Groß-/Kleinschreibung) -> Kategorie. Hat Vorrang vor der
-    /// Prozess-Kategorie, z. B. "YouTube" im Browser-Titel -> Unterhaltung.</summary>
+    /// <summary>Window title substring (case-insensitive) -> category. Takes precedence over the
+    /// process category, e.g. "YouTube" in the browser title -> Entertainment.</summary>
     public Dictionary<string, string> TitleCategoryRules { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Prozesse, die komplett von der Zeiterfassung ausgenommen sind.</summary>
+    /// <summary>Processes that are completely excluded from time tracking.</summary>
     public HashSet<string> ExcludedProcesses { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Kategorie -> Tageslimit in Minuten. 0 oder fehlend = kein Limit.</summary>
+    /// <summary>Category -> daily limit in minutes. 0 or missing = no limit.</summary>
     public Dictionary<string, int> CategoryLimitMinutes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Kategorie -> Datum der letzten Limit-Benachrichtigung (höchstens eine pro Tag).</summary>
+    /// <summary>Category -> date of the last limit notification (at most one per day).</summary>
     public Dictionary<string, string> LastLimitNotificationDate { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Kategorie -> Mindestziel in Minuten pro Tag (z. B. "mind. 60 Min. Lernen"). 0 oder fehlend = kein Ziel.</summary>
+    /// <summary>Category -> minimum goal in minutes per day (e.g. "at least 60 min Learning"). 0 or missing = no goal.</summary>
     public Dictionary<string, int> CategoryGoalMinutes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Kategorie -> Datum der letzten "Ziel erreicht"-Benachrichtigung (höchstens eine pro Tag).</summary>
+    /// <summary>Category -> date of the last "goal reached" notification (at most one per day).</summary>
     public Dictionary<string, string> LastGoalNotificationDate { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Textmuster -> Projekt. Passt, wenn der Fenstertitel oder der Anwendungsname das Muster
-    /// enthält (ohne Groß-/Kleinschreibung), z. B. Repo-Name im VS-Code-Titel -> "Kunde A".</summary>
+    /// <summary>Text pattern -> project. Matches if the window title or the application name contains the
+    /// pattern (case-insensitive), e.g. repo name in the VS Code title -> "Client A".</summary>
     public Dictionary<string, string> ProjectRules { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Browser-Tabs nur noch mit Titel speichern, wenn er einen Eintrag aus
-    /// <see cref="BrowserTitleWhitelist"/> enthält - alle anderen Tabs zählen ohne Titel.</summary>
+    /// <summary>Only store browser tabs with their title if it contains an entry from
+    /// <see cref="BrowserTitleWhitelist"/> - all other tabs count without a title.</summary>
     public bool BrowserTitleFilterEnabled { get; set; }
 
-    /// <summary>Seiten, deren Titel trotz Filter gespeichert werden (Teilstring, ohne Groß-/Kleinschreibung).</summary>
+    /// <summary>Sites whose titles are stored despite the filter (substring, case-insensitive).</summary>
     public List<string> BrowserTitleWhitelist { get; set; } = [.. BrowserTitleFilter.DefaultWhitelist];
 
-    /// <summary>Bei einem Treffer nur den Seitennamen ("YouTube") statt des vollen Tab-Titels speichern.</summary>
+    /// <summary>On a match, store only the site name ("YouTube") instead of the full tab title.</summary>
     public bool BrowserTitleSiteNameOnly { get; set; } = true;
 
-    /// <summary>Wendet den Browser-Titel-Filter an (unverändert, wenn er ausgeschaltet ist).</summary>
+    /// <summary>Applies the browser title filter (unchanged if it is switched off).</summary>
     public string? FilterWindowTitle(string processName, string? title) =>
         BrowserTitleFilterEnabled ? BrowserTitleFilter.Apply(processName, title, BrowserTitleWhitelist, BrowserTitleSiteNameOnly) : title;
 
     public int IdleThresholdMinutes { get; set; } = 2;
 
-    /// <summary>Nach so vielen Minuten Abwesenheit wird bei der Rückkehr gefragt, was in der Zeit war. 0 = nie fragen.</summary>
+    /// <summary>After this many minutes away, ask on return what happened in that time. 0 = never ask.</summary>
     public int AwayPromptMinutes { get; set; } = 15;
 
-    /// <summary>Läuft ein Anruf in einer Meeting-App (Mikrofon in Benutzung), zählt die Zeit als Meeting -
-    /// auch wenn ein anderes Fenster vorne ist oder gerade keine Eingabe erfolgt.</summary>
+    /// <summary>While a call runs in a meeting app (microphone in use), the time counts as a meeting -
+    /// even if another window is in front or there is no input.</summary>
     public bool MeetingDetectionEnabled { get; set; } = true;
 
-    /// <summary>Anwendungen, deren Mikrofon-Nutzung als Meeting gilt (Teilstring des Programmnamens).</summary>
+    /// <summary>Applications whose microphone use counts as a meeting (substring of the program name).</summary>
     public List<string> MeetingApps { get; set; } = [.. DefaultMeetingApps];
 
-    /// <summary>Bewusst ohne Discord/TeamSpeak: deren Mikrofon läuft meist im Voice-Chat beim Spielen,
-    /// nicht in Meetings. Wer Discord für Calls nutzt, trägt es selbst ein.
-    /// "CiscoCollabHost"/"atmgr" sind die Prozesse von Webex.</summary>
+    /// <summary>Deliberately without Discord/TeamSpeak: their microphone is mostly used for voice chat while gaming,
+    /// not in meetings. Anyone using Discord for calls can add it themselves.
+    /// "CiscoCollabHost"/"atmgr" are the Webex processes.</summary>
     public static readonly string[] DefaultMeetingApps =
         ["Teams", "Zoom", "Webex", "CiscoCollabHost", "atmgr", "Skype", "Slack", "GoToMeeting"];
 
-    /// <summary>Während einer Fokus-Session einmal pro Anwendung dezent hinweisen, wenn sie zu einer
-    /// ablenkenden Kategorie gehört.</summary>
+    /// <summary>During a focus session, show a subtle hint once per application if it belongs to a
+    /// distracting category.</summary>
     public bool FocusDistractionHintEnabled { get; set; } = true;
 
-    public HashSet<string> FocusDistractionCategories { get; set; } = new(["Unterhaltung"], StringComparer.OrdinalIgnoreCase);
+    public HashSet<string> FocusDistractionCategories { get; set; } = new(["Entertainment"], StringComparer.OrdinalIgnoreCase);
 
     public bool DailySummaryEnabled { get; set; } = true;
     public int DailySummaryHour { get; set; } = 20;
@@ -85,18 +85,18 @@ public sealed class AppSettings
     public string? LastAutoBackupDate { get; set; }
     public string? LastWeeklyReportDate { get; set; }
 
-    /// <summary>Client-ID der eigenen Spotify-App (developer.spotify.com/dashboard).</summary>
+    /// <summary>Client ID of your own Spotify app (developer.spotify.com/dashboard).</summary>
     public string? SpotifyClientId { get; set; }
 
-    /// <summary>Refresh-Token nach erfolgreichem Login (PKCE - kein Client-Secret nötig/gespeichert).</summary>
+    /// <summary>Refresh token after a successful login (PKCE - no client secret needed or stored).</summary>
     public string? SpotifyRefreshToken { get; set; }
 
-    /// <summary>Manueller Wrapped-Release-Termin (yyyy-MM-dd). Ersetzt die automatische Schätzung
-    /// für sein Jahr; null = automatisch (Mittwoch nach US-Thanksgiving).</summary>
+    /// <summary>Manual Wrapped release date (yyyy-MM-dd). Replaces the automatic estimate
+    /// for its year; null = automatic (Wednesday after US Thanksgiving).</summary>
     public string? SpotifyWrappedDate { get; set; }
 
-    /// <summary>Ersetzt null-Collections (z. B. aus einer von Hand bearbeiteten Export-Datei mit
-    /// "Feld": null) durch leere Instanzen und klemmt Zahlenwerte in gültige Bereiche.</summary>
+    /// <summary>Replaces null collections (e.g. from a hand-edited export file with
+    /// "Field": null) with empty instances and clamps numbers to valid ranges.</summary>
     public void Normalize()
     {
         CategoryOverrides = new(CategoryOverrides ?? [], StringComparer.OrdinalIgnoreCase);
@@ -108,6 +108,7 @@ public sealed class AppSettings
         LastGoalNotificationDate = new(LastGoalNotificationDate ?? [], StringComparer.OrdinalIgnoreCase);
         ProjectRules = new(ProjectRules ?? [], StringComparer.OrdinalIgnoreCase);
         FocusDistractionCategories = new(FocusDistractionCategories ?? [], StringComparer.OrdinalIgnoreCase);
+        MigrateLegacyNames();
         MeetingApps = (MeetingApps ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         BrowserTitleWhitelist = (BrowserTitleWhitelist ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim())
@@ -120,7 +121,35 @@ public sealed class AppSettings
         BreakMinutes = Math.Clamp(BreakMinutes, 1, 120);
     }
 
-    /// <summary>Alle vom Nutzer frei vergebenen Kategorienamen (für Farbzuordnung und Auswahllisten).</summary>
+    /// <summary>Renames the German category and pseudo process names of versions up to 2.4
+    /// (see <see cref="LegacyNames"/>). Idempotent, so it also covers imported old exports.</summary>
+    private void MigrateLegacyNames()
+    {
+        CategoryOverrides = RenameKeys(CategoryOverrides, LegacyNames.ProcessName);
+        foreach (var key in CategoryOverrides.Keys.ToList())
+            CategoryOverrides[key] = LegacyNames.Category(CategoryOverrides[key]);
+        foreach (var key in TitleCategoryRules.Keys.ToList())
+            TitleCategoryRules[key] = LegacyNames.Category(TitleCategoryRules[key]);
+        CategoryLimitMinutes = RenameKeys(CategoryLimitMinutes, LegacyNames.Category);
+        CategoryGoalMinutes = RenameKeys(CategoryGoalMinutes, LegacyNames.Category);
+        LastLimitNotificationDate = RenameKeys(LastLimitNotificationDate, LegacyNames.Category);
+        LastGoalNotificationDate = RenameKeys(LastGoalNotificationDate, LegacyNames.Category);
+        FocusDistractionCategories = new(FocusDistractionCategories.Select(LegacyNames.Category), StringComparer.OrdinalIgnoreCase);
+        ExcludedProcesses = new(ExcludedProcesses.Select(LegacyNames.ProcessName), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Renames dictionary keys; if old and new key both exist, the new one wins.</summary>
+    private static Dictionary<string, T> RenameKeys<T>(Dictionary<string, T> source, Func<string, string> rename)
+    {
+        var result = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in source.Where(e => rename(e.Key) == e.Key))
+            result[key] = value;
+        foreach (var (key, value) in source.Where(e => rename(e.Key) != e.Key))
+            result.TryAdd(rename(key), value);
+        return result;
+    }
+
+    /// <summary>All category names freely assigned by the user (for colours and selection lists).</summary>
     public IEnumerable<string> CustomCategories =>
         CategoryOverrides.Values.Concat(TitleCategoryRules.Values)
             .Where(c => !CategoryMapper.FixedCategories.Contains(c, StringComparer.OrdinalIgnoreCase))
@@ -128,9 +157,9 @@ public sealed class AppSettings
 }
 
 /// <summary>
-/// Lädt und speichert <see cref="AppSettings"/>. Schreibzugriffe laufen über <see cref="Update"/>:
-/// unter einer Sperre und atomar (erst temporäre Datei, dann umbenennen), damit ein Absturz oder
-/// zwei gleichzeitige Speichervorgänge nie eine halb geschriebene settings.json hinterlassen.
+/// Loads and saves <see cref="AppSettings"/>. Writes go through <see cref="Update"/>:
+/// under a lock and atomically (temporary file first, then rename) so that a crash or
+/// two simultaneous saves never leave a half-written settings.json behind.
 /// </summary>
 public sealed class SettingsService
 {
@@ -141,7 +170,7 @@ public sealed class SettingsService
 
     public AppSettings Current { get; private set; }
 
-    /// <summary>Nach jedem Speichern (auch nach einem Import).</summary>
+    /// <summary>After every save (also after an import).</summary>
     public event Action? Changed;
 
     public SettingsService(string filePath)
@@ -163,12 +192,12 @@ public sealed class SettingsService
         }
         catch
         {
-            // Beschädigte Datei -> mit Defaults weiter statt abzustürzen.
+            // Corrupt file -> continue with defaults instead of crashing.
         }
         return new AppSettings();
     }
 
-    /// <summary>Ändert die Einstellungen und speichert sie sofort.</summary>
+    /// <summary>Changes the settings and saves them immediately.</summary>
     public void Update(Action<AppSettings> change)
     {
         lock (_lock)
@@ -194,12 +223,12 @@ public sealed class SettingsService
             return JsonSerializer.Serialize(Current, JsonOptions);
     }
 
-    /// <summary>Übernimmt zuvor exportierte Einstellungen. Das Spotify-Login (Refresh-Token) bleibt
-    /// dabei erhalten - es gehört zu diesem PC, nicht in eine Export-Datei.</summary>
+    /// <summary>Applies previously exported settings. The Spotify login (refresh token) is
+    /// kept - it belongs to this PC, not in an export file.</summary>
     public void ImportFromJson(string json)
     {
         var imported = JsonSerializer.Deserialize<AppSettings>(json)
-            ?? throw new InvalidOperationException("Die Datei enthält keine gültigen TimeTracker-Einstellungen.");
+            ?? throw new InvalidOperationException("The file does not contain valid TimeTracker settings.");
         imported.Normalize();
         lock (_lock)
         {
@@ -210,7 +239,7 @@ public sealed class SettingsService
         Changed?.Invoke();
     }
 
-    /// <summary>Gemeinsame "ist ein periodischer Task fällig?"-Prüfung (Backup, Wochenbericht).</summary>
+    /// <summary>Shared "is a periodic task due?" check (backup, weekly report).</summary>
     public static bool IsDue(string? lastRunDate, DateOnly today, int intervalDays)
     {
         if (lastRunDate is null || !DateOnly.TryParse(lastRunDate, out var lastRun))

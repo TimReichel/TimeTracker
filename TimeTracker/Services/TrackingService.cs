@@ -6,26 +6,26 @@ using TimeTracker.Data;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Fragt alle 5 s das aktive Fenster ab und schreibt die vergangene Zeit dem Prozess (inkl.
-/// Fenstertitel) gut. Idle-Zeit wird unter <see cref="CategoryMapper.IdleProcessName"/> verbucht
-/// statt verworfen; läuft ein Anruf in einer Meeting-App, zählt die Zeit als Meeting. Führt die
-/// Zeitleiste mit, meldet erreichte Tageslimits und -ziele, längere Abwesenheiten und einmal abends
-/// eine Tageszusammenfassung.
+/// Polls the active window every 5 s and credits the elapsed time to the process (incl.
+/// window title). Idle time is recorded under <see cref="CategoryMapper.IdleProcessName"/>
+/// instead of being discarded; while a call runs in a meeting app, the time counts as a meeting. Keeps the
+/// timeline, reports reached daily limits and goals, longer absences and, once in the evening,
+/// a daily summary.
 ///
-/// Threading: Win32-Abfragen und alle Zugriffe auf die Einstellungen laufen auf dem UI-Thread
-/// (DispatcherTimer); nur die SQLite-Zugriffe laufen im Hintergrund, damit der UI-Thread nicht
-/// alle 5 s auf die Festplatte wartet.
+/// Threading: Win32 queries and all access to the settings run on the UI thread
+/// (DispatcherTimer); only the SQLite access runs in the background so the UI thread does not
+/// wait for the disk every 5 s.
 /// </summary>
 public sealed class TrackingService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
 
-    // Tatsächlich vergangene Zeit statt fixer 5 s verbuchen (ein blockierter UI-Thread verschluckt
-    // sonst Ticks), aber nach oben begrenzen: nach Standby/Ruhezustand soll die Lücke nicht
-    // nachträglich dem gerade aktiven Fenster gutgeschrieben werden.
+    // Record the actually elapsed time instead of a fixed 5 s (a blocked UI thread would otherwise
+    // swallow ticks), but cap it: after standby/hibernation the gap must not
+    // be credited to the currently active window afterwards.
     private static readonly TimeSpan MaxCreditedPerPoll = TimeSpan.FromSeconds(15);
 
-    private const int ExtrasEveryNPolls = 12; // Limits/Ziele/Tagesabschluss ~ jede Minute prüfen
+    private const int ExtrasEveryNPolls = 12; // check limits/goals/daily summary about once a minute
 
     private readonly UsageDatabase _database;
     private readonly SettingsService _settings;
@@ -41,28 +41,28 @@ public sealed class TrackingService
     public bool IsIdle { get; private set; }
     public bool IsPaused { get; private set; }
 
-    /// <summary>Zuletzt erkanntes aktives Fenster (null bei Idle/Pause).</summary>
+    /// <summary>Most recently detected active window (null when idle/paused).</summary>
     public ActiveWindowInfo? CurrentWindow { get; private set; }
 
-    /// <summary>Meeting-App, deren Anruf gerade läuft (Mikrofon in Benutzung), sonst null.</summary>
+    /// <summary>Meeting app whose call is currently running (microphone in use), otherwise null.</summary>
     public string? CurrentMeetingApp { get; private set; }
 
-    /// <summary>Kategorie hat ihr Tageslimit erreicht (Kategorie, Limit in Minuten). UI-Thread.</summary>
+    /// <summary>A category reached its daily limit (category, limit in minutes). UI thread.</summary>
     public event Action<string, int>? CategoryLimitExceeded;
 
-    /// <summary>Kategorie hat ihr Tagesziel erreicht (Kategorie, Ziel in Minuten). UI-Thread.</summary>
+    /// <summary>A category reached its daily goal (category, goal in minutes). UI thread.</summary>
     public event Action<string, int>? CategoryGoalReached;
 
-    /// <summary>Tagesabschluss-Text, einmal pro Tag ab <see cref="AppSettings.DailySummaryHour"/>. UI-Thread.</summary>
+    /// <summary>Daily summary text, once per day from <see cref="AppSettings.DailySummaryHour"/>. UI thread.</summary>
     public event Action<string>? DailySummaryReady;
 
-    /// <summary>Rückkehr nach einer Abwesenheit von mindestens <see cref="AppSettings.AwayPromptMinutes"/>. UI-Thread.</summary>
+    /// <summary>Return after an absence of at least <see cref="AppSettings.AwayPromptMinutes"/>. UI thread.</summary>
     public event Action<AwayPeriod>? AwayEnded;
 
-    /// <summary>Anderes Fenster (Prozess oder Titel) im Vordergrund; null bei Idle/Pause. UI-Thread.</summary>
+    /// <summary>Another window (process or title) in the foreground; null when idle/paused. UI thread.</summary>
     public event Action<ActiveWindowInfo?>? WindowChanged;
 
-    /// <summary>Pause/Fortsetzen, Wechsel aktiv/inaktiv oder Beginn/Ende eines Meetings.</summary>
+    /// <summary>Pause/resume, switch between active/idle or start/end of a meeting.</summary>
     public event Action? StateChanged;
 
     public TrackingService(
@@ -114,13 +114,13 @@ public sealed class TrackingService
         var previousMeeting = CurrentMeetingApp;
 
         CurrentMeetingApp = settings.MeetingDetectionEnabled ? MeetingDetector.GetActiveMeetingApp(settings.MeetingApps) : null;
-        // Wer im Meeting nur zuhört, tippt nichts - das ist trotzdem keine Abwesenheit.
+        // Someone only listening in a meeting types nothing - that is still not an absence.
         IsIdle = CurrentMeetingApp is null
                  && IdleTimeDetector.GetIdleTime() >= TimeSpan.FromMinutes(settings.IdleThresholdMinutes);
 
         var window = IsIdle ? null : ActiveWindowTracker.GetActiveWindowInfo();
         if (window?.ProcessName is { } name && settings.ExcludedProcesses.Contains(name))
-            window = null; // explizit ausgenommen - weder als aktiv noch als inaktiv zählen
+            window = null; // explicitly excluded - count neither as active nor as idle
         SetWindow(window);
 
         if (IsIdle)
@@ -135,8 +135,8 @@ public sealed class TrackingService
         if (wasIdle != IsIdle || previousMeeting != CurrentMeetingApp)
             StateChanged?.Invoke();
 
-        // Was wird verbucht? Meeting schlägt Vordergrundfenster und Idle. Browser-Titel laufen vorher
-        // durch den Datenschutz-Filter, damit nicht erlaubte Tab-Namen gar nicht erst in der DB landen.
+        // What gets recorded? A meeting beats the foreground window and idle. Browser titles first go
+        // through the privacy filter so disallowed tab names never end up in the DB.
         var (process, title) = CurrentMeetingApp is { } meeting ? (CategoryMapper.MeetingProcessName, meeting)
             : IsIdle ? (CategoryMapper.IdleProcessName, (string?)null)
             : window?.ProcessName is { } active ? (active, settings.FilterWindowTitle(active, window.Title))
@@ -165,14 +165,14 @@ public sealed class TrackingService
 
                 if (checkExtras)
                 {
-                    // Dieselbe Kategorie-Logik (inkl. Titel-Regeln) wie Übersicht und Dashboard.
+                    // The same category logic (incl. title rules) as the overview and the dashboard.
                     var categories = _statistics.GetCategories(today, today, includeIdle: false);
                     _timer.Dispatcher.BeginInvoke(() => EvaluateExtras(today, categories));
                 }
             }
             catch
             {
-                // z. B. DB kurz gesperrt (Backup, Virenscanner) - der nächste Poll schreibt weiter.
+                // e.g. DB briefly locked (backup, virus scanner) - the next poll keeps writing.
             }
         });
     }
@@ -185,8 +185,8 @@ public sealed class TrackingService
             WindowChanged?.Invoke(window);
     }
 
-    /// <summary>Limits, Ziele und Tagesabschluss auswerten - auf dem UI-Thread, weil hier Einstellungen
-    /// gelesen und geschrieben werden.</summary>
+    /// <summary>Evaluate limits, goals and the daily summary - on the UI thread because settings
+    /// are read and written here.</summary>
     private void EvaluateExtras(DateOnly today, List<CategoryUsage> categories)
     {
         var settings = _settings.Current;
@@ -223,9 +223,9 @@ public sealed class TrackingService
         if (activeSeconds == 0)
             return;
 
-        var top = categories[0]; // absteigend sortiert
+        var top = categories[0]; // sorted descending
         _settings.Update(s => s.LastDailySummaryDate = todayText);
         DailySummaryReady?.Invoke(
-            $"Heute aktiv: {Formatting.Duration(activeSeconds)} – meiste Zeit: {top.Name} ({Formatting.DurationShort(top.Seconds)})");
+            $"Active today: {Formatting.Duration(activeSeconds)} – most time: {top.Name} ({Formatting.DurationShort(top.Seconds)})");
     }
 }

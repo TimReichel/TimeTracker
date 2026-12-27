@@ -12,12 +12,12 @@ using TimeTracker.UI.Views;
 
 namespace TimeTracker.UI;
 
-/// <summary>Seiten des Hauptfensters (für "direkt zu Seite X öffnen" aus Tray-Menü und Buttons).</summary>
+/// <summary>Pages of the main window (for "open page X directly" from the tray menu and buttons).</summary>
 public enum AppPage { Overview, Timeline, Apps, Categories, Projects, Activity, Spotify, Settings }
 
 /// <summary>
-/// Aktionen, die an mehreren Stellen ausgelöst werden (Tray-Menü, Hauptfenster, Einstellungen) -
-/// eine Implementierung statt verstreuter Kopien.
+/// Actions that are triggered from several places (tray menu, main window, settings) -
+/// one implementation instead of scattered copies.
 /// </summary>
 public sealed class AppCommands
 {
@@ -49,7 +49,7 @@ public sealed class AppCommands
         _settings = settings;
     }
 
-    /// <summary>Kurze Rückmeldung als Tray-Benachrichtigung (von TrayController gesetzt).</summary>
+    /// <summary>Short feedback as a tray notification (set by TrayController).</summary>
     public event Action<string, string>? Notification;
 
     public void Notify(string title, string message) => Notification?.Invoke(title, message);
@@ -82,26 +82,26 @@ public sealed class AppCommands
         }
         catch (Exception ex)
         {
-            ShowError($"Dashboard konnte nicht gestartet werden (Port {_dashboard.Port} belegt?): {ex.Message}");
+            ShowError($"The dashboard could not be started (port {_dashboard.Port} in use?): {ex.Message}");
         }
     }
 
-    /// <summary>Monats-/Jahresrückblick im Browser (Teil des Dashboards).</summary>
+    /// <summary>Monthly/yearly review in the browser (part of the dashboard).</summary>
     public void OpenReview()
     {
         try
         {
             _dashboard.Start();
-            OpenExternal(_dashboard.UrlFor("rueckblick.html"));
+            OpenExternal(_dashboard.UrlFor("review.html"));
         }
         catch (Exception ex)
         {
-            ShowError($"Rückblick konnte nicht geöffnet werden (Port {_dashboard.Port} belegt?): {ex.Message}");
+            ShowError($"The review could not be opened (port {_dashboard.Port} in use?): {ex.Message}");
         }
     }
 
-    /// <summary>Nach einer Abwesenheit fragen, was in der Zeit war. Eine neuere Frage ersetzt eine
-    /// noch offene ältere (die dann einfach als inaktiv stehen bleibt).</summary>
+    /// <summary>After an absence, ask what happened in that time. A newer question replaces an
+    /// older open one (which then simply stays idle).</summary>
     public void ShowAwayPrompt(AwayPeriod period)
     {
         _awayPrompt?.Close();
@@ -110,7 +110,7 @@ public sealed class AppCommands
         _awayPrompt.Show();
     }
 
-    /// <summary>Einen inaktiven Block der Zeitleiste nachträglich zuordnen (modal über dem Hauptfenster).</summary>
+    /// <summary>Assign an idle timeline block afterwards (modal over the main window).</summary>
     public bool AssignIdleBlock(AwayPeriod period)
     {
         var applied = false;
@@ -129,12 +129,12 @@ public sealed class AppCommands
         {
             var moved = _database.ReassignIdle(period.Start, period.End, period.IdleSecondsByDate, activity.ProcessName, note);
             _stats.InvalidateCaches();
-            Notify("Nachgetragen", $"{Formatting.DurationShort(moved)} als „{activity.Label}“ verbucht.");
+            Notify("Logged", $"{Formatting.DurationShort(moved)} recorded as \"{activity.Label}\".");
             return moved > 0;
         }
         catch (Exception ex)
         {
-            ShowError($"Nachtragen fehlgeschlagen: {ex.Message}");
+            ShowError($"Logging failed: {ex.Message}");
             return false;
         }
     }
@@ -147,7 +147,7 @@ public sealed class AppCommands
         }
         catch (Exception ex)
         {
-            ShowError($"Wochenbericht konnte nicht erstellt werden: {ex.Message}");
+            ShowError($"The weekly report could not be created: {ex.Message}");
         }
     }
 
@@ -156,7 +156,7 @@ public sealed class AppCommands
         var dialog = new SaveFileDialog
         {
             FileName = $"timetracker-backup-{DateTime.Now:yyyy-MM-dd}.db",
-            Filter = "SQLite-Datenbank (*.db)|*.db",
+            Filter = "SQLite database (*.db)|*.db",
             AddExtension = true,
         };
         if (dialog.ShowDialog(MainWindowIfOpen) != true)
@@ -165,22 +165,22 @@ public sealed class AppCommands
         try
         {
             _backup.BackupTo(dialog.FileName);
-            Notify("Sicherung abgeschlossen", Path.GetFileName(dialog.FileName));
+            Notify("Backup complete", Path.GetFileName(dialog.FileName));
         }
         catch (Exception ex)
         {
-            ShowError($"Sicherung fehlgeschlagen: {ex.Message}");
+            ShowError($"Backup failed: {ex.Message}");
         }
     }
 
     public void OpenBackupFolder() => OpenExternal(_backup.BackupFolder);
 
-    /// <summary>Spotify-Login im Browser. Liefert true bei Erfolg.</summary>
+    /// <summary>Spotify login in the browser. Returns true on success.</summary>
     public async Task<bool> ConnectSpotifyAsync()
     {
         if (string.IsNullOrWhiteSpace(_settings.Current.SpotifyClientId))
         {
-            ShowInfo("Bitte zuerst in den Einstellungen eine Spotify-Client-ID eintragen.");
+            ShowInfo("Please enter a Spotify client ID in the settings first.");
             return false;
         }
 
@@ -188,16 +188,16 @@ public sealed class AppCommands
         {
             if (!await _spotifyAuth.ConnectAsync())
             {
-                ShowInfo("Der Spotify-Login wurde nicht abgeschlossen.");
+                ShowInfo("The Spotify login was not completed.");
                 return false;
             }
             _spotifyTracking.Start();
-            Notify("Spotify verbunden", "Gehörte Songs werden ab jetzt erfasst.");
+            Notify("Spotify connected", "Played songs are tracked from now on.");
             return true;
         }
         catch (Exception ex)
         {
-            ShowError($"Spotify-Login fehlgeschlagen: {ex.Message}");
+            ShowError($"Spotify login failed: {ex.Message}");
             return false;
         }
     }

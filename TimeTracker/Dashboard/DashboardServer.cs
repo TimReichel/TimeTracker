@@ -8,12 +8,12 @@ using System.Text.Json;
 namespace TimeTracker.Dashboard;
 
 /// <summary>
-/// Schlanker, selbst gehosteter HTTP-Server (reines <see cref="HttpListener"/>, kein ASP.NET Core)
-/// fürs Browser-Dashboard. Lauscht nur auf localhost und nur, solange TimeTracker läuft.
+/// Lean, self-hosted HTTP server (plain <see cref="HttpListener"/>, no ASP.NET Core)
+/// for the browser dashboard. Listens only on localhost and only while TimeTracker is running.
 ///
-/// Die statischen Dateien (HTML/CSS/JS, eingebettet aus Dashboard/wwwroot) enthalten keine Daten
-/// und sind frei abrufbar. Die Daten unter /api/ verlangen ein pro Programmstart zufällig erzeugtes
-/// Token - localhost ist für jeden lokalen Prozess erreichbar, nicht nur für den eigenen Browser.
+/// The static files (HTML/CSS/JS, embedded from Dashboard/wwwroot) contain no data
+/// and are freely accessible. The data under /api/ requires a token generated randomly on every
+/// program start - localhost is reachable by every local process, not just your own browser.
 /// </summary>
 public sealed class DashboardServer : IDisposable
 {
@@ -36,7 +36,7 @@ public sealed class DashboardServer : IDisposable
     private readonly int _port;
     private HttpListener? _listener;
 
-    /// <param name="port">Nur für Tests/Vorschau abweichend, damit parallel zur laufenden App gestartet werden kann.</param>
+    /// <param name="port">Only different for tests/previews so they can run in parallel to the running app.</param>
     public DashboardServer(DashboardApi api, int port = DefaultPort)
     {
         _api = api;
@@ -47,10 +47,10 @@ public sealed class DashboardServer : IDisposable
 
     private string ListenPrefix => $"http://localhost:{_port}/";
 
-    /// <summary>URL inkl. Zugriffstoken zum Öffnen im Browser.</summary>
+    /// <summary>URL incl. access token to open in the browser.</summary>
     public string Url => $"{ListenPrefix}?token={_token}";
 
-    /// <summary>URL einer weiteren Seite des Dashboards (z. B. Rückblick) inkl. Zugriffstoken.</summary>
+    /// <summary>URL of another dashboard page (e.g. the review) incl. access token.</summary>
     public string UrlFor(string page) => $"{ListenPrefix}{page}?token={_token}";
 
     public bool IsRunning => _listener?.IsListening == true;
@@ -85,7 +85,7 @@ public sealed class DashboardServer : IDisposable
             }
             catch when (!listener.IsListening)
             {
-                break; // regulär gestoppt
+                break; // stopped normally
             }
             catch
             {
@@ -104,7 +104,7 @@ public sealed class DashboardServer : IDisposable
             response.Headers["X-Content-Type-Options"] = "nosniff";
             response.Headers["Referrer-Policy"] = "no-referrer";
 
-            // Schutz gegen DNS-Rebinding: nur Anfragen, die wirklich an localhost adressiert sind.
+            // Protection against DNS rebinding: only requests really addressed to localhost.
             var host = context.Request.Url?.Host;
             if (host is not ("localhost" or "127.0.0.1"))
             {
@@ -123,11 +123,11 @@ public sealed class DashboardServer : IDisposable
         }
         catch
         {
-            try { response.StatusCode = 500; } catch { /* Verbindung evtl. schon zu */ }
+            try { response.StatusCode = 500; } catch { /* connection may already be closed */ }
         }
         finally
         {
-            try { response.Close(); } catch { /* bereits geschlossen */ }
+            try { response.Close(); } catch { /* already closed */ }
         }
     }
 
@@ -137,7 +137,7 @@ public sealed class DashboardServer : IDisposable
         var token = request.Headers["X-TimeTracker-Token"] ?? request.QueryString["token"];
         if (token is null || !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(token), Encoding.ASCII.GetBytes(_token)))
         {
-            WriteJson(context.Response, new { error = "Fehlendes oder falsches Token – Dashboard bitte über das Tray-Menü öffnen." }, 403);
+            WriteJson(context.Response, new { error = "Missing or wrong token – please open the dashboard from the tray menu." }, 403);
             return;
         }
 
@@ -152,7 +152,7 @@ public sealed class DashboardServer : IDisposable
         };
 
         if (data is null)
-            WriteJson(context.Response, new { error = "Unbekannter Endpunkt." }, 404);
+            WriteJson(context.Response, new { error = "Unknown endpoint." }, 404);
         else
             WriteJson(context.Response, data);
     }

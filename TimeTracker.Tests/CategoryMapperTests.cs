@@ -9,26 +9,26 @@ public class CategoryMapperTests
 {
     [Theory]
     [InlineData("chrome", "Browser")]
-    [InlineData("devenv", "Entwicklung")]
-    [InlineData("Teams", "Kommunikation")]
-    [InlineData("WINWORD", "Büro")]
+    [InlineData("devenv", "Development")]
+    [InlineData("Teams", "Communication")]
+    [InlineData("WINWORD", "Office")]
     [InlineData("explorer", "System")]
-    [InlineData("Spotify", "Unterhaltung")]
+    [InlineData("Spotify", "Entertainment")]
     public void GetCategory_KnownProcess_ReturnsExpectedCategory(string processName, string expected)
     {
         Assert.Equal(expected, CategoryMapper.GetCategory(processName));
     }
 
     [Fact]
-    public void GetCategory_UnknownProcess_ReturnsSonstiges()
+    public void GetCategory_UnknownProcess_ReturnsOther()
     {
-        Assert.Equal("Sonstiges", CategoryMapper.GetCategory("ein-voellig-unbekannter-prozess"));
+        Assert.Equal("Other", CategoryMapper.GetCategory("some-completely-unknown-process"));
     }
 
     [Fact]
-    public void GetCategory_IdleProcess_ReturnsInaktiv()
+    public void GetCategory_IdleProcess_ReturnsIdle()
     {
-        Assert.Equal("Inaktiv", CategoryMapper.GetCategory(CategoryMapper.IdleProcessName));
+        Assert.Equal("Idle", CategoryMapper.GetCategory(CategoryMapper.IdleProcessName));
     }
 
     [Fact]
@@ -40,46 +40,46 @@ public class CategoryMapperTests
     [Fact]
     public void GetCategory_UserOverride_TakesPrecedenceOverBuiltin()
     {
-        var overrides = new Dictionary<string, string> { ["chrome"] = "Entwicklung" };
+        var overrides = new Dictionary<string, string> { ["chrome"] = "Development" };
 
-        Assert.Equal("Entwicklung", CategoryMapper.GetCategory("chrome", overrides));
+        Assert.Equal("Development", CategoryMapper.GetCategory("chrome", overrides));
     }
 
     [Fact]
     public void GetCategory_UserOverride_AppliesToUnknownProcess()
     {
-        var overrides = new Dictionary<string, string> { ["meinTool"] = "Entwicklung" };
+        var overrides = new Dictionary<string, string> { ["meinTool"] = "Development" };
 
-        Assert.Equal("Entwicklung", CategoryMapper.GetCategory("meinTool", overrides));
+        Assert.Equal("Development", CategoryMapper.GetCategory("meinTool", overrides));
     }
 
     [Fact]
-    public void FixedCategories_ContainsInaktivAndSonstiges()
+    public void FixedCategories_ContainsIdleAndOther()
     {
-        Assert.Contains("Inaktiv", CategoryMapper.FixedCategories);
-        Assert.Contains("Sonstiges", CategoryMapper.FixedCategories);
+        Assert.Contains("Idle", CategoryMapper.FixedCategories);
+        Assert.Contains("Other", CategoryMapper.FixedCategories);
     }
 
     [Fact]
     public void MatchTitleRule_PatternContainedInTitle_ReturnsCategory()
     {
-        var rules = new Dictionary<string, string> { ["YouTube"] = "Unterhaltung" };
+        var rules = new Dictionary<string, string> { ["YouTube"] = "Entertainment" };
 
-        Assert.Equal("Unterhaltung", CategoryMapper.MatchTitleRule("YouTube - Cooles Video - Chrome", rules));
+        Assert.Equal("Entertainment", CategoryMapper.MatchTitleRule("YouTube - Cooles Video - Chrome", rules));
     }
 
     [Fact]
     public void MatchTitleRule_IsCaseInsensitive()
     {
-        var rules = new Dictionary<string, string> { ["youtube"] = "Unterhaltung" };
+        var rules = new Dictionary<string, string> { ["youtube"] = "Entertainment" };
 
-        Assert.Equal("Unterhaltung", CategoryMapper.MatchTitleRule("YOUTUBE - Video", rules));
+        Assert.Equal("Entertainment", CategoryMapper.MatchTitleRule("YOUTUBE - Video", rules));
     }
 
     [Fact]
     public void MatchTitleRule_NoMatchingPattern_ReturnsNull()
     {
-        var rules = new Dictionary<string, string> { ["YouTube"] = "Unterhaltung" };
+        var rules = new Dictionary<string, string> { ["YouTube"] = "Entertainment" };
 
         Assert.Null(CategoryMapper.MatchTitleRule("GitHub - Pull Request", rules));
     }
@@ -89,7 +89,7 @@ public class CategoryMapperTests
     [InlineData("")]
     public void MatchTitleRule_NullOrEmptyTitle_ReturnsNull(string? title)
     {
-        var rules = new Dictionary<string, string> { ["YouTube"] = "Unterhaltung" };
+        var rules = new Dictionary<string, string> { ["YouTube"] = "Entertainment" };
 
         Assert.Null(CategoryMapper.MatchTitleRule(title, rules));
     }

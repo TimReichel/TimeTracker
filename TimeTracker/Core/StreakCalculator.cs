@@ -1,18 +1,18 @@
 namespace TimeTracker.Core;
 
 /// <summary>
-/// Berechnet, wie viele Tage in Folge alle Kategorie-Tageslimits eingehalten wurden. Reine Logik
-/// ohne Datenbankzugriff (vorher eine SQL-Abfrage pro Tag, bis zu 365 Stück) - der Aufrufer lädt den
-/// Zeitraum gesammelt und reicht die Kategorie-Summen je Tag herein.
+/// Calculates how many days in a row all daily category limits were kept. Pure logic
+/// without database access (previously one SQL query per day, up to 365 of them) - the caller loads the
+/// period in one go and passes in the category totals per day.
 /// </summary>
 public static class StreakCalculator
 {
     public const int MaxDays = 365;
 
     /// <summary>
-    /// Heute zählt erst, wenn der Tag vorbei ist - daher ab gestern rückwärts. Tage ohne Daten
-    /// brechen die Serie nicht (Urlaub, PC aus), drei leere Tage in Folge gelten aber als
-    /// "vor Trackingbeginn" und beenden die Suche.
+    /// Today only counts once the day is over - hence backwards from yesterday. Days without data
+    /// do not break the streak (holiday, PC off), but three empty days in a row count as
+    /// "before tracking started" and end the search.
     /// </summary>
     public static int Compute(
         IReadOnlyDictionary<DateOnly, Dictionary<string, long>> categorySecondsByDay,
@@ -47,9 +47,9 @@ public static class StreakCalculator
     }
 
     /// <summary>
-    /// Tage in Folge, an denen alle Mindestziele erreicht wurden. Anders als bei Limits zählt heute
-    /// schon mit, sobald die Ziele erreicht sind; ein noch nicht erreichtes Heute bricht die Serie aber
-    /// nicht (der Tag läuft ja noch). Tage ohne Daten werden wie bei den Limits übersprungen.
+    /// Days in a row on which all minimum goals were reached. Unlike limits, today already counts
+    /// once the goals are reached; a today that has not reached them yet does not break the streak
+    /// (the day is still running). Days without data are skipped as with limits.
     /// </summary>
     public static int ComputeGoals(
         IReadOnlyDictionary<DateOnly, Dictionary<string, long>> categorySecondsByDay,

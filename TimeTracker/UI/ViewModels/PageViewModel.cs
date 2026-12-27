@@ -3,15 +3,15 @@ using Wpf.Ui.Controls;
 
 namespace TimeTracker.UI.ViewModels;
 
-/// <summary>Basis für die Seiten des Hauptfensters. <see cref="Refresh"/> läuft beim Anzeigen der
-/// Seite, bei Themewechsel und periodisch, solange das Fenster offen ist.</summary>
+/// <summary>Base for the pages of the main window. <see cref="Refresh"/> runs when the page is shown,
+/// on theme changes and periodically while the window is open.</summary>
 public abstract partial class PageViewModel : ObservableObject
 {
     public abstract string Title { get; }
     public abstract SymbolRegular Icon { get; }
     public abstract AppPage Page { get; }
 
-    /// <summary>Seiten mit Live-Zahlen (Übersicht) aktualisieren sich periodisch selbst.</summary>
+    /// <summary>Pages with live numbers (overview) refresh themselves periodically.</summary>
     public virtual bool AutoRefresh => false;
 
     public abstract void Refresh();

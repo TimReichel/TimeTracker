@@ -10,7 +10,7 @@ using Wpf.Ui.Controls;
 
 namespace TimeTracker.UI.ViewModels;
 
-/// <summary>Kategorien im gewählten Zeitraum (inkl. Fenstertitel-Regeln), als Ring und Balken.</summary>
+/// <summary>Categories in the selected period (incl. window title rules), as donut and bars.</summary>
 public sealed partial class CategoriesViewModel : PageViewModel
 {
     private readonly StatisticsService _stats;
@@ -27,7 +27,7 @@ public sealed partial class CategoriesViewModel : PageViewModel
         Range.Changed += Refresh;
     }
 
-    public override string Title => "Kategorien";
+    public override string Title => "Categories";
     public override SymbolRegular Icon => SymbolRegular.DataPie24;
     public override AppPage Page => AppPage.Categories;
 
@@ -52,7 +52,7 @@ public sealed partial class CategoriesViewModel : PageViewModel
         Slices = _charts.Slices(_current);
         Bars = _charts.CategoryBars(_current);
         Total = Formatting.DurationShort(seconds);
-        PerDay = Range.DayCount > 1 ? $"Ø {Formatting.DurationShort(seconds / Range.DayCount)} pro Tag" : "";
+        PerDay = Range.DayCount > 1 ? $"avg. {Formatting.DurationShort(seconds / Range.DayCount)} per day" : "";
     }
 
     [RelayCommand]
@@ -61,13 +61,13 @@ public sealed partial class CategoriesViewModel : PageViewModel
         var (from, to) = Range.Range;
         var dialog = new SaveFileDialog
         {
-            FileName = $"timetracker-kategorien-{Formatting.Iso(from)}_{Formatting.Iso(to)}.csv",
-            Filter = "CSV-Datei (*.csv)|*.csv",
+            FileName = $"timetracker-categories-{Formatting.Iso(from)}_{Formatting.Iso(to)}.csv",
+            Filter = "CSV file (*.csv)|*.csv",
         };
         if (dialog.ShowDialog(_commands.MainWindowIfOpen) != true)
             return;
 
-        var csv = new StringBuilder("Kategorie;Sekunden;Dauer\r\n");
+        var csv = new StringBuilder("Category;Seconds;Duration\r\n");
         foreach (var c in _current)
             csv.Append($"{AppsViewModel.Csv(c.Name)};{c.Seconds};{Formatting.Duration(c.Seconds)}\r\n");
         File.WriteAllText(dialog.FileName, csv.ToString(), new UTF8Encoding(true));

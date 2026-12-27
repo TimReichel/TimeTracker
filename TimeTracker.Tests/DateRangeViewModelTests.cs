@@ -12,7 +12,7 @@ public class DateRangeViewModelTests
         var vm = new DateRangeViewModel(() => Today);
 
         Assert.Equal((Today, Today), vm.Range);
-        Assert.StartsWith("Heute", vm.Label);
+        Assert.StartsWith("Today", vm.Label);
         Assert.False(vm.CanGoForward);
     }
 

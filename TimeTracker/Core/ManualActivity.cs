@@ -1,21 +1,21 @@
 namespace TimeTracker.Core;
 
 /// <summary>
-/// Tätigkeit, die nach einer Abwesenheit nachgetragen werden kann. Die Zeit wird unter einem
-/// Pseudo-Prozessnamen verbucht (wie eine Anwendung) - so wirkt sie ohne Sonderfälle in
-/// Kategorien, Limits, Zielen, Projekten und Berichten. Die Kategorie lässt sich wie bei jeder
-/// Anwendung in den Einstellungen umstellen.
+/// Activity that can be logged after an absence. The time is recorded under a
+/// pseudo process name (like an application) - so it flows into categories, limits, goals,
+/// projects and reports without special cases. Its category can be changed in the settings
+/// like for any application.
 /// </summary>
 public sealed record ManualActivity(string Label, string Category, string Icon)
 {
-    public string ProcessName => $"{Label} (nachgetragen)";
+    public string ProcessName => $"{Label} (logged)";
 
     public static readonly IReadOnlyList<ManualActivity> All =
     [
-        new("Meeting", "Kommunikation", "👥"),
-        new("Telefonat", "Kommunikation", "📞"),
-        new("Offline-Arbeit", "Büro", "📝"),
-        new("Lernen", "Büro", "📚"),
+        new("Meeting", "Communication", "👥"),
+        new("Phone call", "Communication", "📞"),
+        new("Offline work", "Office", "📝"),
+        new("Learning", "Office", "📚"),
     ];
 
     public static ManualActivity? FindByProcessName(string processName) =>

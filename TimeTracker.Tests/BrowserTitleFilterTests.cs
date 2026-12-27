@@ -41,8 +41,8 @@ public sealed class BrowserTitleFilterTests : IDisposable
     public void SiteNameOnly_KeepsTitleCategoryRulesWorking()
     {
         var stored = BrowserTitleFilter.Apply("chrome", "Katzenvideo - YouTube - Google Chrome", Whitelist, siteNameOnly: true);
-        var rules = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["youtube"] = "Unterhaltung" };
-        Assert.Equal("Unterhaltung", CategoryMapper.MatchTitleRule(stored, rules));
+        var rules = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["youtube"] = "Entertainment" };
+        Assert.Equal("Entertainment", CategoryMapper.MatchTitleRule(stored, rules));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class BrowserTitleFilterTests : IDisposable
         var changed = db.RewriteWindowTitles(BrowserTitleFilter.BrowserProcesses,
             (process, title) => BrowserTitleFilter.Apply(process, title, Whitelist, siteNameOnly: true));
 
-        Assert.Equal(5, changed); // 3 Titel-Zeilen + 2 Abschnitte
+        Assert.Equal(5, changed); // 3 title rows + 2 spans
         var chromeTitles = db.GetTitlesForProcess("chrome", day, day);
         var youtube = Assert.Single(chromeTitles);
         Assert.Equal(new TitleUsageEntry("YouTube", 100), youtube);
@@ -71,7 +71,7 @@ public sealed class BrowserTitleFilterTests : IDisposable
         var sessions = db.GetSessions(day, day);
         Assert.Equal(["YouTube", null, "Program.cs - TimeTracker"], sessions.Select(s => s.WindowTitle));
 
-        // Zweiter Lauf ändert nichts mehr.
+        // A second run changes nothing.
         Assert.Equal(0, db.RewriteWindowTitles(BrowserTitleFilter.BrowserProcesses,
             (process, title) => BrowserTitleFilter.Apply(process, title, Whitelist, siteNameOnly: true)));
     }

@@ -35,9 +35,9 @@ public class SpotifyWrappedTests
         var manual = new DateOnly(2026, 12, 3);
 
         Assert.Equal(manual, SpotifyWrapped.CurrentPeriodStart(new DateOnly(2026, 12, 6), manual));
-        // Vor dem manuellen Termin gilt noch der Release des Vorjahres (geschätzt).
+        // Before the manual date the previous year's release (estimated) still applies.
         Assert.Equal(new DateOnly(2025, 12, 3), SpotifyWrapped.CurrentPeriodStart(new DateOnly(2026, 12, 2), manual));
-        // Im Folgejahr greift wieder die Schätzung.
+        // In the following year the estimate applies again.
         Assert.Equal(new DateOnly(2027, 12, 1), SpotifyWrapped.CurrentPeriodStart(new DateOnly(2027, 12, 5), manual));
     }
 }

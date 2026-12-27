@@ -3,8 +3,8 @@ using Microsoft.Win32;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Trägt TimeTracker in den "Run"-Registry-Key des aktuellen Users ein/aus,
-/// damit die App beim Windows-Login automatisch mitstartet.
+/// Adds/removes TimeTracker in the "Run" registry key of the current user
+/// so the app starts automatically with the Windows login.
 /// </summary>
 public static class AutostartManager
 {
@@ -25,7 +25,7 @@ public static class AutostartManager
         if (enabled)
         {
             var exePath = Environment.ProcessPath
-                ?? throw new InvalidOperationException("Konnte den Pfad der eigenen .exe nicht ermitteln.");
+                ?? throw new InvalidOperationException("Could not determine the path of the own .exe.");
             key.SetValue(ValueName, $"\"{exePath}\"");
         }
         else

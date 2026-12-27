@@ -14,13 +14,13 @@ using TimeTracker.UI.Views;
 namespace TimeTracker;
 
 /// <summary>
-/// Composition Root: verdrahtet alle Dienste, startet die Erfassung im Hintergrund und zeigt das
-/// Tray-Symbol. Beim Start öffnet sich kein Fenster.
+/// Composition root: wires up all services, starts tracking in the background and shows the
+/// tray icon. No window opens on startup.
 /// </summary>
 public partial class App : Application
 {
-    // Verhindert zwei gleichzeitige Instanzen (z. B. Autostart + Doppelklick) - sonst doppelte
-    // Tray-Symbole und doppelt gezählte Zeit.
+    // Prevents two simultaneous instances (e.g. autostart + double-click) - otherwise duplicate
+    // tray icons and time counted twice.
     private const string SingleInstanceMutexName = "TimeTracker-{6F1F6A6E-6E0E-4C7A-9A3F-8C7F6D9A2E11}";
 
     private Mutex? _singleInstance;
@@ -34,7 +34,7 @@ public partial class App : Application
         _singleInstance = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out var createdNew);
         if (!createdNew)
         {
-            MessageBox.Show("TimeTracker läuft bereits (Symbol im Infobereich der Taskleiste).",
+            MessageBox.Show("TimeTracker is already running (icon in the notification area of the taskbar).",
                 "TimeTracker", MessageBoxButton.OK, MessageBoxImage.Information);
             _singleInstance = null;
             Shutdown();
@@ -58,19 +58,19 @@ public partial class App : Application
         var tracking = services.GetRequiredService<TrackingService>();
         var tray = services.GetRequiredService<TrayController>();
         tracking.CategoryLimitExceeded += (category, minutes) =>
-            tray.ShowBalloon("Tageslimit erreicht", $"„{category}“ hat heute {minutes} Minuten erreicht.");
+            tray.ShowBalloon("Daily limit reached", $"\"{category}\" reached {minutes} minutes today.");
         tracking.CategoryGoalReached += (category, minutes) =>
-            tray.ShowBalloon("Tagesziel erreicht 🎯", $"„{category}“: {minutes} Minuten geschafft.");
-        tracking.DailySummaryReady += message => tray.ShowBalloon("Tagesabschluss", message);
+            tray.ShowBalloon("Daily goal reached 🎯", $"\"{category}\": {minutes} minutes done.");
+        tracking.DailySummaryReady += message => tray.ShowBalloon("Daily summary", message);
         var commands = services.GetRequiredService<AppCommands>();
         tracking.AwayEnded += commands.ShowAwayPrompt;
         tracking.Start();
 
         var focus = services.GetRequiredService<FocusTimerService>();
-        focus.Notify += message => tray.ShowBalloon("Fokus-Timer", message);
-        services.GetRequiredService<DistractionGuard>().Distracted += message => tray.ShowBalloon("Fokus-Timer", message);
+        focus.Notify += message => tray.ShowBalloon("Focus timer", message);
+        services.GetRequiredService<DistractionGuard>().Distracted += message => tray.ShowBalloon("Focus timer", message);
 
-        // Strg+Alt+F: Fokus-Timer starten/stoppen, ohne Fenster oder Tray-Menü.
+        // Ctrl+Alt+F: start/stop the focus timer without a window or tray menu.
         const uint MOD_ALT = 0x1, MOD_CONTROL = 0x2, VK_F = 0x46;
         _focusHotkey = new GlobalHotkeyService(MOD_ALT | MOD_CONTROL, VK_F);
         var settings = services.GetRequiredService<SettingsService>();
@@ -86,7 +86,7 @@ public partial class App : Application
         tray.Show();
     }
 
-    /// <summary>Alle Dienste; öffentlich, damit sich die Oberfläche mit einem Test-Datenordner aufbauen lässt.</summary>
+    /// <summary>All services; public so the UI can be built with a test data folder.</summary>
     public static ServiceProvider ConfigureServices(AppPaths paths)
     {
         var services = new ServiceCollection();
@@ -134,11 +134,11 @@ public partial class App : Application
         return services.BuildServiceProvider();
     }
 
-    /// <summary>Ein Fehler in der Oberfläche darf den Hintergrunddienst nicht beenden.</summary>
+    /// <summary>An error in the UI must not end the background service.</summary>
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;
-        MessageBox.Show($"Unerwarteter Fehler: {e.Exception.Message}", "TimeTracker", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show($"Unexpected error: {e.Exception.Message}", "TimeTracker", MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     private void ExitApplication()
@@ -149,7 +149,7 @@ public partial class App : Application
             _services.GetRequiredService<SpotifyTrackingService>().Stop();
         }
         _focusHotkey?.Dispose();
-        _services?.Dispose(); // Tray-Symbol, Dashboard-Server, Eingabe-Hooks (IDisposable-Singletons)
+        _services?.Dispose(); // tray icon, dashboard server, input hooks (IDisposable singletons)
         _singleInstance?.ReleaseMutex();
         _singleInstance?.Dispose();
         Shutdown();

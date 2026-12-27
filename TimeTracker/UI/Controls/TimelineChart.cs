@@ -6,13 +6,13 @@ using System.Windows.Media;
 
 namespace TimeTracker.UI.Controls;
 
-/// <summary>Ein Block im <see cref="TimelineChart"/> (Minuten ab Mitternacht).</summary>
+/// <summary>A block in the <see cref="TimelineChart"/> (minutes since midnight).</summary>
 public sealed record TimelineSegment(double StartMinutes, double EndMinutes, Brush Brush, string ToolTip);
 
 /// <summary>
-/// Tagesverlauf als eine horizontale Spur: farbige Blöcke je Kategorie, darunter eine Stundenachse.
-/// Der sichtbare Ausschnitt passt sich an die Daten an (volle Stunden rund um den ersten und letzten
-/// Block), damit ein typischer Arbeitstag die Breite füllt statt in 24 h zu verschwinden.
+/// The course of the day as one horizontal track: coloured blocks per category with an hour axis below.
+/// The visible range adapts to the data (full hours around the first and last
+/// block) so a typical working day fills the width instead of vanishing in 24 h.
 /// </summary>
 public sealed class TimelineChart : FrameworkElement
 {
@@ -24,7 +24,7 @@ public sealed class TimelineChart : FrameworkElement
         nameof(Segments), typeof(IReadOnlyList<TimelineSegment>), typeof(TimelineChart),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    // Von Hand geöffnet und mitgeführt (statt ToolTipService), weil der Inhalt vom Block unter der Maus abhängt.
+    // Opened and moved by hand (instead of ToolTipService) because the content depends on the block under the mouse.
     private readonly ToolTip _toolTip = new() { Placement = System.Windows.Controls.Primitives.PlacementMode.Relative };
 
     public TimelineChart()
@@ -33,7 +33,7 @@ public sealed class TimelineChart : FrameworkElement
         Background = System.Windows.Media.Brushes.Transparent;
     }
 
-    /// <summary>Nur damit die ganze Fläche Mausereignisse bekommt.</summary>
+    /// <summary>Only so the whole area receives mouse events.</summary>
     public Brush Background { get; }
 
     public IReadOnlyList<TimelineSegment>? Segments
@@ -45,7 +45,7 @@ public sealed class TimelineChart : FrameworkElement
     protected override Size MeasureOverride(Size availableSize) =>
         new(double.IsInfinity(availableSize.Width) ? 600 : availableSize.Width, TrackHeight + AxisHeight);
 
-    /// <summary>Sichtbarer Bereich in ganzen Stunden (mindestens 4 h breit).</summary>
+    /// <summary>Visible range in whole hours (at least 4 h wide).</summary>
     private (int From, int To) VisibleHours()
     {
         var segments = Segments;
@@ -77,10 +77,10 @@ public sealed class TimelineChart : FrameworkElement
         var grid = Brush("DividerStrokeColorDefaultBrush", Brushes.Gray);
         var text = Brush("TextFillColorSecondaryBrush", Brushes.Gray);
 
-        dc.DrawRectangle(Background, null, new Rect(0, 0, width, TrackHeight + AxisHeight)); // Treffer-Fläche
+        dc.DrawRectangle(Background, null, new Rect(0, 0, width, TrackHeight + AxisHeight)); // hit area
         dc.DrawRoundedRectangle(track, null, new Rect(0, 0, width, TrackHeight), 12, 12);
 
-        // Blöcke, auf die Spur zugeschnitten
+        // Blocks, clipped to the track
         dc.PushClip(new RectangleGeometry(new Rect(0, 0, width, TrackHeight), 12, 12));
         foreach (var segment in Segments ?? [])
         {
@@ -92,7 +92,7 @@ public sealed class TimelineChart : FrameworkElement
         }
         dc.Pop();
 
-        // Stundenachse: Striche an jeder Stunde, Beschriftung je nach Platz jede 1/2/3 Stunden
+        // Hour axis: ticks at every hour, labels every 1/2/3 hours depending on space
         var span = hours.To - hours.From;
         var pixelsPerHour = width / span;
         var labelEvery = pixelsPerHour >= 44 ? 1 : pixelsPerHour >= 22 ? 2 : 3;
@@ -138,7 +138,7 @@ public sealed class TimelineChart : FrameworkElement
         _toolTip.IsOpen = false;
     }
 
-    /// <summary>Block unter der Maus; bei sehr schmalen Blöcken der nächste in 3 px Umkreis.</summary>
+    /// <summary>Block under the mouse; for very narrow blocks the nearest one within 3 px.</summary>
     public TimelineSegment? SegmentAt(double x)
     {
         var hours = VisibleHours();

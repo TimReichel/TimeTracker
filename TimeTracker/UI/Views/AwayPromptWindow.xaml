@@ -2,17 +2,17 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="Willkommen zurück" Width="420" SizeToContent="Height" ResizeMode="NoResize"
+                 Title="Welcome back" Width="420" SizeToContent="Height" ResizeMode="NoResize"
                  ShowInTaskbar="False" Topmost="True" ShowActivated="False"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="None" Background="{DynamicResource CcPageBrush}" WindowCornerPreference="Round">
     <StackPanel>
         <ui:TitleBar Title="TimeTracker" ShowMinimize="False" ShowMaximize="False" />
         <StackPanel Margin="20,4,20,20">
-            <TextBlock x:Name="HeaderText" Text="Willkommen zurück" FontSize="18" FontWeight="SemiBold"
+            <TextBlock x:Name="HeaderText" Text="Welcome back" FontSize="18" FontWeight="SemiBold"
                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             <TextBlock x:Name="PeriodText" Style="{StaticResource Body}" Margin="0,4,0,14" />
 
-            <!-- Tätigkeiten: ein Klick trägt nach und schließt das Fenster -->
+            <!-- Activities: one click logs the time and closes the window -->
             <ItemsControl x:Name="Activities">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
@@ -30,14 +30,14 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <ui:TextBox x:Name="NoteBox" PlaceholderText="Notiz oder Projekt (optional)" Margin="0,6,6,0" />
+            <ui:TextBox x:Name="NoteBox" PlaceholderText="Note or project (optional)" Margin="0,6,6,0" />
             <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,12"
-                       Text="Die Notiz erscheint wie ein Fenstertitel – Projekt-Regeln greifen darauf." />
+                       Text="The note appears like a window title – project rules apply to it." />
 
             <DockPanel>
-                <ui:Button DockPanel.Dock="Right" Content="Pause – so lassen" Appearance="Transparent" Click="Dismiss_Click" />
+                <ui:Button DockPanel.Dock="Right" Content="Break – leave as is" Appearance="Transparent" Click="Dismiss_Click" />
                 <TextBlock x:Name="HintText" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                           Text="Die Zeit zählt sonst als inaktiv." />
+                           Text="Otherwise the time counts as idle." />
             </DockPanel>
         </StackPanel>
     </StackPanel>

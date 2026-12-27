@@ -4,13 +4,13 @@ using System.Runtime.InteropServices;
 namespace TimeTracker.Services;
 
 /// <summary>
-/// Zählt Mausklicks, zurückgelegte Mausdistanz und Tastenanschläge über globale Low-Level-Hooks,
-/// als "Aktivitätsnachweis" zusätzlich zur reinen Fenster-Zeiterfassung.
+/// Counts mouse clicks, mouse distance travelled and keystrokes via global low-level hooks,
+/// as "proof of activity" in addition to the plain window time tracking.
 ///
-/// WICHTIG (Datenschutz): Es wird bewusst NICHT protokolliert, welche Taste gedrückt oder wohin
-/// geklickt wurde - die Hook-Callbacks lesen keinen Tasten-/Zeichencode aus und schreiben nichts
-/// dergleichen weg, sie erhöhen lediglich einen Zähler. Es gibt also keine Erfassung von
-/// Tasteninhalten (kein Keylogging) - nur Aggregatzahlen (Anzahl Klicks/Anschläge, Distanz in Pixeln).
+/// IMPORTANT (privacy): it is deliberately NOT recorded which key was pressed or where
+/// was clicked - the hook callbacks read no key or character code and write nothing
+/// of the kind, they merely increment a counter. So there is no recording of
+/// key contents (no keylogging) - only aggregate numbers (number of clicks/keystrokes, distance in pixels).
 /// </summary>
 public sealed class InputActivityTracker : IDisposable
 {
@@ -27,9 +27,9 @@ public sealed class InputActivityTracker : IDisposable
     private static extern uint GetDpiForSystem();
 
     /// <summary>
-    /// Grobe Schätzung ("Mausmeter"), keine physische Messung: nutzt die System-DPI (Windows 10+)
-    /// statt einer festen Annahme. Multi-Monitor-Setups mit unterschiedlicher DPI pro Bildschirm
-    /// werden weiterhin nicht einzeln berücksichtigt (es zählt die System-weite DPI).
+    /// Rough estimate ("mouse meters"), not a physical measurement: uses the system DPI (Windows 10+)
+    /// instead of a fixed assumption. Multi-monitor setups with different DPI per screen
+    /// are still not handled individually (the system-wide DPI counts).
     /// </summary>
     private static double PixelsPerMeter
     {
@@ -42,7 +42,7 @@ public sealed class InputActivityTracker : IDisposable
             }
             catch
             {
-                return 96.0 / 0.0254; // Fallback für ältere Windows-Versionen ohne diese API.
+                return 96.0 / 0.0254; // Fallback for older Windows versions without this API.
             }
         }
     }
@@ -79,8 +79,8 @@ public sealed class InputActivityTracker : IDisposable
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr GetModuleHandle(string? lpModuleName);
 
-    // Referenzen auf die Delegates müssen gehalten werden, sonst räumt der GC sie weg,
-    // während der Hook noch aktiv ist -> Absturz beim nächsten Tastendruck/Klick.
+    // References to the delegates must be kept, otherwise the GC collects them
+    // while the hook is still active -> crash on the next key press/click.
     private readonly HookProc _keyboardProc;
     private readonly HookProc _mouseProc;
     private IntPtr _keyboardHook;
@@ -92,7 +92,7 @@ public sealed class InputActivityTracker : IDisposable
     private Point? _lastPoint;
     private readonly object _distanceLock = new();
 
-    /// <summary>Ob die Hooks erfolgreich installiert werden konnten.</summary>
+    /// <summary>Whether the hooks could be installed successfully.</summary>
     public bool IsActive { get; private set; }
 
     public InputActivityTracker()
@@ -111,9 +111,9 @@ public sealed class InputActivityTracker : IDisposable
         }
         catch
         {
-            // Falls die Hooks aus irgendeinem Grund nicht installiert werden können (z. B.
-            // Gruppenrichtlinie), läuft der Rest der App unbeeinträchtigt weiter - es gibt
-            // dann eben keine Aktivitäts-Statistik.
+            // If the hooks cannot be installed for some reason (e.g.
+            // group policy), the rest of the app keeps running unaffected - there is
+            // simply no activity statistics then.
             IsActive = false;
         }
     }
@@ -158,8 +158,8 @@ public sealed class InputActivityTracker : IDisposable
     }
 
     /// <summary>
-    /// Liest die seit dem letzten Aufruf akkumulierten Werte aus und setzt sie zurück
-    /// (wird von <see cref="TrackingService"/> periodisch abgerufen und in die DB geschrieben).
+    /// Reads the values accumulated since the last call and resets them
+    /// (fetched periodically by <see cref="TrackingService"/> and written to the DB).
     /// </summary>
     public (int Clicks, int Keystrokes, double DistanceMeters) ConsumeAndReset()
     {

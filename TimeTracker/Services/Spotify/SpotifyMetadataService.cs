@@ -9,14 +9,14 @@ using TimeTracker.Data;
 namespace TimeTracker.Services.Spotify;
 
 /// <summary>
-/// Ergänzt im Hintergrund die Metadaten fürs Musik-Profil, gedrosselt auf höchstens eine Anfrage
-/// pro Aufruf (der Tracking-Poll ruft alle 15 s auf):
-/// 1. Genres unbekannter Künstler (GET /v1/artists/{id} - die Sammelabfrage für mehrere Künstler gibt es
-///    für Apps im Development Mode seit Februar 2026 nicht mehr).
-/// 2. Erscheinungsjahr älterer Songs, die vor dieser Funktion gehört wurden, per Suche (Treffer nur,
-///    wenn der Künstler übereinstimmt; Remaster/Compilations können das Jahr verfälschen).
-/// Bei 429 (Kontingent erschöpft) wird die Wartezeit aus Retry-After eingehalten. Keine zusätzlichen
-/// OAuth-Scopes nötig.
+/// Fills in the metadata for the music profile in the background, throttled to at most one request
+/// per call (the tracking poll calls every 15 s):
+/// 1. Genres of unknown artists (GET /v1/artists/{id} - the batch request for several artists is no longer
+///    available for apps in development mode since February 2026).
+/// 2. Release year of older songs played before this feature existed, via search (a match only
+///    if the artist matches; remasters/compilations can skew the year).
+/// On 429 (quota exhausted) the wait time from Retry-After is honoured. No additional
+/// OAuth scopes needed.
 /// </summary>
 public sealed class SpotifyMetadataService
 {
@@ -33,7 +33,7 @@ public sealed class SpotifyMetadataService
         _http = http ?? new HttpClient();
     }
 
-    /// <summary>Erledigt höchstens einen Schritt. Läuft nie doppelt; Fehler werden geschluckt (nächster Poll versucht es erneut).</summary>
+    /// <summary>Does at most one step. Never runs twice at once; errors are swallowed (the next poll retries).</summary>
     public async Task RunOnceAsync(string accessToken)
     {
         if (DateTime.Now < _pausedUntil || Interlocked.Exchange(ref _running, 1) == 1)
@@ -54,7 +54,7 @@ public sealed class SpotifyMetadataService
         }
         catch
         {
-            // Netzwerk/JSON - beim nächsten Poll erneut.
+            // Network/JSON - retry on the next poll.
         }
         finally
         {
@@ -79,7 +79,7 @@ public sealed class SpotifyMetadataService
         var query = $"track:{Clean(trackName)} artist:{Clean(artistName)}";
         var result = await GetAsync<SearchResponse>(accessToken, $"search?type=track&limit=5&q={Uri.EscapeDataString(query)}");
         if (result.Value is null)
-            return; // Fehler/429 - später erneut
+            return; // error/429 - retry later
 
         var match = PickMatch(result.Value.Tracks?.Items ?? [], trackName, artistName);
         await Task.Run(() =>
@@ -92,7 +92,7 @@ public sealed class SpotifyMetadataService
         });
     }
 
-    /// <summary>Bester Suchtreffer: Hauptkünstler muss passen; exakter Titel vor Titel-Anfang (z. B. "– Remastered").</summary>
+    /// <summary>Best search match: the primary artist must match; exact title before title prefix (e.g. "– Remastered").</summary>
     internal static SpotifyTrack? PickMatch(IReadOnlyList<SpotifyTrack> candidates, string trackName, string artistName)
     {
         var sameArtist = candidates
@@ -102,7 +102,7 @@ public sealed class SpotifyMetadataService
                ?? sameArtist.FirstOrDefault(t => t.Name.StartsWith(trackName, StringComparison.OrdinalIgnoreCase));
     }
 
-    // Anführungszeichen/Doppelpunkte würden die Feldsuche von Spotify durcheinanderbringen.
+    // Quotes/colons would confuse Spotify's field search.
     private static string Clean(string text) => text.Replace("\"", " ").Replace(":", " ").Trim();
 
     private async Task<(T? Value, HttpStatusCode Status)> GetAsync<T>(string accessToken, string path) where T : class
@@ -142,7 +142,7 @@ public sealed class SpotifyMetadataService
     }
 }
 
-/// <summary>Track-Objekt der Web-API (nur die genutzten Felder) - für "gerade läuft" und Suche.</summary>
+/// <summary>Track object of the Web API (only the fields used) - for "currently playing" and search.</summary>
 public sealed class SpotifyTrack
 {
     [JsonPropertyName("id")] public string? Id { get; set; }

@@ -8,14 +8,14 @@
              d:DataContext="{d:DesignInstance vm:ActivityViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="32,24,32,24">
-            <TextBlock Text="Aktivität" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Activity" Style="{StaticResource PageTitle}" />
             <TextBlock Style="{StaticResource Caption}" FontSize="14" Margin="0,0,0,20"
-                       Text="Reine Zählwerte – es wird nie erfasst, welche Taste gedrückt oder wohin geklickt wurde. Der Mausweg ist eine Schätzung über die Bildschirm-DPI." />
+                       Text="Plain counts – it is never recorded which key was pressed or where was clicked. The mouse distance is an estimate based on the screen DPI." />
 
-            <TextBlock Text="Heute" Style="{StaticResource CardTitle}" />
+            <TextBlock Text="Today" Style="{StaticResource CardTitle}" />
             <ItemsControl ItemsSource="{Binding Today}" ItemTemplate="{StaticResource KpiTemplate}"
                           ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" />
-            <TextBlock Text="Letzte 7 Tage" Style="{StaticResource CardTitle}" />
+            <TextBlock Text="Last 7 days" Style="{StaticResource CardTitle}" />
             <ItemsControl ItemsSource="{Binding Week}" ItemTemplate="{StaticResource KpiTemplate}"
                           ItemsPanel="{StaticResource KpiPanel}" Margin="0,0,-12,0" />
 
@@ -24,11 +24,11 @@
                     <DockPanel DockPanel.Dock="Top">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                             <Border Style="{StaticResource LegendSwatch}" Background="{Binding PrimarySeriesBrush}" />
-                            <TextBlock Text="Tastenanschläge" Style="{StaticResource Caption}" Margin="0,0,14,0" />
+                            <TextBlock Text="Keystrokes" Style="{StaticResource Caption}" Margin="0,0,14,0" />
                             <Border Style="{StaticResource LegendSwatch}" Background="{Binding SecondarySeriesBrush}" />
-                            <TextBlock Text="Klicks" Style="{StaticResource Caption}" />
+                            <TextBlock Text="Clicks" Style="{StaticResource Caption}" />
                         </StackPanel>
-                        <TextBlock Text="Eingaben – letzte 14 Tage" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Input – last 14 days" Style="{StaticResource CardTitle}" />
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding KeystrokeColumns}" ItemTemplate="{StaticResource ColumnTemplate}"
                                   ItemsPanel="{StaticResource ColumnPanel}" Height="160" />
@@ -37,19 +37,19 @@
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Aktive Zeit – letzte 26 Wochen" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="Active time – last 26 weeks" Style="{StaticResource CardTitle}" />
                     <StackPanel Orientation="Horizontal">
-                        <!-- Wochentags-Beschriftung -->
+                        <!-- Weekday labels -->
                         <StackPanel Margin="0,0,8,0">
-                            <TextBlock Text="Mo" Style="{StaticResource Caption}" Height="17" FontSize="11" />
+                            <TextBlock Text="Mon" Style="{StaticResource Caption}" Height="17" FontSize="11" />
                             <TextBlock Text="" Height="17" />
-                            <TextBlock Text="Mi" Style="{StaticResource Caption}" Height="17" FontSize="11" />
+                            <TextBlock Text="Wed" Style="{StaticResource Caption}" Height="17" FontSize="11" />
                             <TextBlock Text="" Height="17" />
-                            <TextBlock Text="Fr" Style="{StaticResource Caption}" Height="17" FontSize="11" />
+                            <TextBlock Text="Fri" Style="{StaticResource Caption}" Height="17" FontSize="11" />
                             <TextBlock Text="" Height="17" />
-                            <TextBlock Text="So" Style="{StaticResource Caption}" Height="17" FontSize="11" />
+                            <TextBlock Text="Sun" Style="{StaticResource Caption}" Height="17" FontSize="11" />
                         </StackPanel>
-                        <!-- spaltenweise gefüllt: vertikales WrapPanel mit Höhe = 7 Zellen -->
+                        <!-- filled column by column: vertical WrapPanel with height = 7 cells -->
                         <ItemsControl ItemsSource="{Binding Heatmap}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -66,7 +66,7 @@
                     </StackPanel>
                     <DockPanel Margin="0,8,0,0">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <TextBlock Text="weniger" Style="{StaticResource Caption}" Margin="0,0,6,0" />
+                            <TextBlock Text="less" Style="{StaticResource Caption}" Margin="0,0,6,0" />
                             <ItemsControl ItemsSource="{Binding HeatLegend}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -77,7 +77,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock Text="mehr" Style="{StaticResource Caption}" Margin="3,0,0,0" />
+                            <TextBlock Text="more" Style="{StaticResource Caption}" Margin="3,0,0,0" />
                         </StackPanel>
                         <TextBlock Text="{Binding HeatmapSummary}" Style="{StaticResource Caption}" />
                     </DockPanel>

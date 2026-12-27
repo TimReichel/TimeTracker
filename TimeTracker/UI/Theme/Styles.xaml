@@ -10,9 +10,9 @@
     <local:UpperCaseConverter x:Key="Upper" />
 
     <!-- ============================================================ Design "Command Center"
-         Wie Hub und LinuxMGMT: dunkler Grund mit Punktraster und violettem Lichtschein, Karten als Glas
-         mit heller Kante, Pillenformen, große tabellarische Zahlen. Die Pinsel hier sind nur Startwerte
-         (dunkel); ThemeService.ApplyPalette ersetzt sie passend zu Hell/Dunkel. -->
+         Like Hub and LinuxMGMT: dark background with a dot grid and violet glow, cards as glass
+         with a light edge, pill shapes, large tabular numbers. The brushes here are only start values
+         (dark); ThemeService.ApplyPalette replaces them to match light/dark. -->
 
     <SolidColorBrush x:Key="CcBrandBrush" Color="#7c5cff" />
     <SolidColorBrush x:Key="CcLimeBrush" Color="#c6f432" />
@@ -37,13 +37,13 @@
     <FontFamily x:Key="CcDisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="CcMonoFont">Cascadia Mono, Consolas</FontFamily>
 
-    <!-- Pillen-Buttons -->
+    <!-- Pill buttons -->
     <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
         <Setter Property="CornerRadius" Value="16" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
-    <!-- ============================================================ Typografie -->
+    <!-- ============================================================ Typography -->
 
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource CcDisplayFont}" />
@@ -66,7 +66,7 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <!-- Kleine Mono-Überschrift in Versalien (Kennzahl-Beschriftungen, Abschnittsmarken) -->
+    <!-- Small mono heading in capitals (KPI labels, section markers) -->
     <Style x:Key="Eyebrow" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource CcMonoFont}" />
         <Setter Property="FontSize" Value="11" />
@@ -79,7 +79,7 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <!-- ============================================================ Karten -->
+    <!-- ============================================================ Cards -->
 
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource CcCardBrush}" />
@@ -88,12 +88,12 @@
         <Setter Property="CornerRadius" Value="20" />
         <Setter Property="Padding" Value="20" />
         <Setter Property="Margin" Value="0,0,0,12" />
-        <!-- Balkenlisten innerhalb einer Karte teilen sich Icon- und Wertspalte, damit alle Balken bündig starten -->
+        <!-- Bar lists inside a card share the icon and value columns so all bars start aligned -->
         <Setter Property="Grid.IsSharedSizeScope" Value="True" />
     </Style>
 
-    <!-- Kennzahl-Kachel -->
-    <!-- KpiTile.Hero = violette Hauptfläche (wie "Zu tun" in LinuxMGMT), höchstens eine je Seite -->
+    <!-- KPI tile -->
+    <!-- KpiTile.Hero = violet main tile (like "To do" in LinuxMGMT), at most one per page -->
     <DataTemplate x:Key="KpiTemplate" DataType="{x:Type vm:KpiTile}">
         <Border x:Name="Tile" Style="{StaticResource Card}" Margin="0,0,12,12" MinWidth="170" Padding="20,18">
             <StackPanel>
@@ -125,7 +125,7 @@
         <UniformGrid Rows="1" />
     </ItemsPanelTemplate>
 
-    <!-- ============================================================ Balkenliste -->
+    <!-- ============================================================ Bar list -->
 
     <DataTemplate x:Key="BarTemplate" DataType="{x:Type controls:BarItem}">
         <Grid Margin="0,5" Background="Transparent" ToolTip="{Binding ValueText}">
@@ -163,10 +163,10 @@
         </Grid>
     </DataTemplate>
 
-    <!-- ============================================================ Legende (Donut) -->
+    <!-- ============================================================ Legend (donut) -->
 
     <DataTemplate x:Key="LegendTemplate" DataType="{x:Type controls:ChartSlice}">
-        <!-- Zweizeilig: Name bekommt die volle Breite, statt neben der Dauer abgeschnitten zu werden -->
+        <!-- Two lines: the name gets the full width instead of being cut off next to the duration -->
         <Grid Margin="0,3" Background="Transparent" ToolTip="{Binding Label}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -185,7 +185,7 @@
         </Grid>
     </DataTemplate>
 
-    <!-- ============================================================ Säulendiagramm -->
+    <!-- ============================================================ Column chart -->
 
     <DataTemplate x:Key="ColumnTemplate" DataType="{x:Type controls:ColumnItem}">
         <Grid Margin="4,0" Background="Transparent" ToolTip="{Binding ToolTip}">
@@ -247,7 +247,7 @@
         <UniformGrid Rows="1" />
     </ItemsPanelTemplate>
 
-    <!-- Kleine Legenden-Markierung -->
+    <!-- Small legend marker -->
     <Style x:Key="LegendSwatch" TargetType="Border">
         <Setter Property="Width" Value="8" />
         <Setter Property="Height" Value="8" />
@@ -256,7 +256,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- ============================================================ Segment-Umschalter -->
+    <!-- ============================================================ Segmented switch -->
 
     <Style x:Key="SegmentedList" TargetType="ListBox">
         <Setter Property="Background" Value="{DynamicResource CcSubtleBrush}" />
@@ -306,31 +306,31 @@
         </Setter>
     </Style>
 
-    <!-- Zeitraum-Leiste (DateRangeViewModel) - auf mehreren Seiten verwendet -->
+    <!-- Period bar (DateRangeViewModel) - used on several pages -->
     <DataTemplate x:Key="RangeBarTemplate" DataType="{x:Type vm:DateRangeViewModel}">
         <DockPanel LastChildFill="False">
             <ListBox DockPanel.Dock="Left" Style="{StaticResource SegmentedList}" SelectedIndex="{Binding PresetIndex}" VerticalAlignment="Center">
-                <ListBoxItem Content="Tag" />
-                <ListBoxItem Content="7 Tage" />
-                <ListBoxItem Content="30 Tage" />
-                <ListBoxItem Content="Zeitraum" />
+                <ListBoxItem Content="Day" />
+                <ListBoxItem Content="7 days" />
+                <ListBoxItem Content="30 days" />
+                <ListBoxItem Content="Custom" />
             </ListBox>
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center"
                         Visibility="{Binding IsCustom, Converter={StaticResource VisibleWhen}, ConverterParameter=invert}">
-                <ui:Button Icon="{ui:SymbolIcon ChevronLeft20}" Command="{Binding PreviousCommand}" Appearance="Transparent" ToolTip="Zurück" Padding="6" />
-                <ui:Button Icon="{ui:SymbolIcon ChevronRight20}" Command="{Binding NextCommand}" Appearance="Transparent" ToolTip="Weiter" Padding="6" />
+                <ui:Button Icon="{ui:SymbolIcon ChevronLeft20}" Command="{Binding PreviousCommand}" Appearance="Transparent" ToolTip="Back" Padding="6" />
+                <ui:Button Icon="{ui:SymbolIcon ChevronRight20}" Command="{Binding NextCommand}" Appearance="Transparent" ToolTip="Next" Padding="6" />
                 <TextBlock Text="{Binding Label}" Style="{StaticResource Body}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
             </StackPanel>
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center"
                         Visibility="{Binding IsCustom, Converter={StaticResource VisibleWhen}}">
                 <DatePicker SelectedDate="{Binding CustomFrom}" Width="140" />
-                <TextBlock Text="bis" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0" />
+                <TextBlock Text="to" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0" />
                 <DatePicker SelectedDate="{Binding CustomTo}" Width="140" />
             </StackPanel>
         </DockPanel>
     </DataTemplate>
 
-    <!-- Leerer Zustand -->
+    <!-- Empty state -->
     <Style x:Key="EmptyText" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Margin" Value="0,8" />

@@ -22,16 +22,16 @@ public sealed class GoalsProjectsReviewTests : IDisposable
     {
         _env.Settings.Update(s =>
         {
-            s.CategoryGoalMinutes["Büro"] = 30;
-            s.CategoryGoalMinutes["Entwicklung"] = 60;
-            s.CategoryGoalMinutes["System"] = 0; // kein Ziel
+            s.CategoryGoalMinutes["Office"] = 30;
+            s.CategoryGoalMinutes["Development"] = 60;
+            s.CategoryGoalMinutes["System"] = 0; // no goal
         });
         _env.Database.AddSeconds("WINWORD", 1800, Today);
         _env.Database.AddSeconds("Code", 600, Today);
 
         var goals = _env.Statistics.GetGoalStatus(Today);
 
-        Assert.Equal(["Entwicklung", "Büro"], goals.Select(g => g.Category));
+        Assert.Equal(["Development", "Office"], goals.Select(g => g.Category));
         Assert.False(goals[0].IsMet);
         Assert.True(goals[1].IsMet);
         Assert.True(_env.Statistics.HasGoals);
@@ -40,7 +40,7 @@ public sealed class GoalsProjectsReviewTests : IDisposable
     [Fact]
     public void GoalStreak_IncludesTodayOnceReached()
     {
-        _env.Settings.Update(s => s.CategoryGoalMinutes["Büro"] = 10);
+        _env.Settings.Update(s => s.CategoryGoalMinutes["Office"] = 10);
         _env.Database.AddSeconds("WINWORD", 600, Today.AddDays(-1));
         _env.Database.AddSeconds("WINWORD", 600, Today.AddDays(-2));
         Assert.Equal(2, _env.Statistics.GetGoalStreak());
@@ -70,14 +70,14 @@ public sealed class GoalsProjectsReviewTests : IDisposable
     [Fact]
     public void Timeline_UsesTitleRulesForCategories()
     {
-        _env.Settings.Update(s => s.TitleCategoryRules["YouTube"] = "Unterhaltung");
+        _env.Settings.Update(s => s.TitleCategoryRules["YouTube"] = "Entertainment");
         var nine = Today.ToDateTime(new TimeOnly(9, 0));
-        _env.Database.StartSession(nine, nine.AddMinutes(10), "chrome", "YouTube – Musik");
+        _env.Database.StartSession(nine, nine.AddMinutes(10), "chrome", "YouTube – Music");
         _env.Database.StartSession(nine.AddMinutes(10), nine.AddMinutes(20), "chrome", "Doku");
 
         var blocks = _env.Statistics.GetTimeline(Today);
 
-        Assert.Equal(["Unterhaltung", "Browser"], blocks.Select(b => b.Category));
+        Assert.Equal(["Entertainment", "Browser"], blocks.Select(b => b.Category));
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class GoalsProjectsReviewTests : IDisposable
         {
             new DailyTotal(Today.AddDays(-4), 3600, 0),
             new DailyTotal(Today.AddDays(-3), 900, 0),
-            new DailyTotal(Today.AddDays(-2), 60, 0), // zu wenig
+            new DailyTotal(Today.AddDays(-2), 60, 0), // too little
             new DailyTotal(Today.AddDays(-1), 3600, 0),
         };
 
@@ -111,7 +111,7 @@ public sealed class GoalsProjectsReviewTests : IDisposable
     {
         _env.Database.AddSeconds("Code", 7200, Today);
         _env.Database.AddSeconds("chrome", 1800, Today.AddDays(-3));
-        _env.Database.AddSeconds("Code", 600, Today.AddMonths(-1)); // Vormonat
+        _env.Database.AddSeconds("Code", 600, Today.AddMonths(-1)); // previous month
         var ten = Today.ToDateTime(new TimeOnly(10, 0));
         _env.Database.StartSession(ten, ten.AddHours(1), "Code", null);
         _env.Database.AddSpotifySeconds(Today, "Song", "Band", 300);
@@ -119,7 +119,7 @@ public sealed class GoalsProjectsReviewTests : IDisposable
         var review = Review.Build(ReviewPeriod.Month, 0);
 
         Assert.Equal("September 2026", review.Label);
-        Assert.Equal(Today, review.To); // laufender Monat endet heute
+        Assert.Equal(Today, review.To); // the running month ends today
         Assert.Equal(9000, review.ActiveSeconds);
         Assert.Equal(600, review.PreviousActiveSeconds);
         Assert.Equal(2, review.ActiveDays);
@@ -135,7 +135,7 @@ public sealed class GoalsProjectsReviewTests : IDisposable
     {
         _env.Settings.Update(s =>
         {
-            s.CategoryGoalMinutes["Entwicklung"] = 30;
+            s.CategoryGoalMinutes["Development"] = 30;
             s.ProjectRules["Repo"] = "Repo";
         });
         _env.Database.AddSeconds("Code", 3600, Today);
@@ -147,9 +147,9 @@ public sealed class GoalsProjectsReviewTests : IDisposable
 
         var block = json.GetProperty("timeline")[0];
         Assert.Equal(540, block.GetProperty("start").GetDouble());
-        Assert.Equal("Entwicklung", block.GetProperty("category").GetString());
+        Assert.Equal("Development", block.GetProperty("category").GetString());
         Assert.StartsWith("#", block.GetProperty("color").GetProperty("light").GetString());
-        Assert.Equal("Entwicklung", json.GetProperty("goals")[0].GetProperty("category").GetString());
+        Assert.Equal("Development", json.GetProperty("goals")[0].GetProperty("category").GetString());
         Assert.Equal(1, json.GetProperty("goalStreak").GetProperty("days").GetInt32());
         Assert.Equal("Repo", json.GetProperty("projectsWeek").GetProperty("items")[0].GetProperty("name").GetString());
     }
@@ -160,7 +160,7 @@ public sealed class GoalsProjectsReviewTests : IDisposable
         _env.Database.AddSeconds("Code", 3600, Today);
         var api = new DashboardApi(_env.Statistics, review: Review);
 
-        var json = ToJson(api.BuildReview("year", "5")); // Zukunft -> auf 0 begrenzt
+        var json = ToJson(api.BuildReview("year", "5")); // future -> clamped to 0
 
         Assert.Equal("2026", json.GetProperty("label").GetString());
         Assert.Equal(3600, json.GetProperty("activeSeconds").GetInt64());
@@ -185,7 +185,7 @@ public sealed class MeetingAndDistractionTests
     {
         Assert.Equal("Teams", MeetingDetector.MatchMeetingApp("MSTeams", ["Zoom", "Teams"]));
         Assert.Null(MeetingDetector.MatchMeetingApp("chrome", AppSettings.DefaultMeetingApps));
-        Assert.Null(MeetingDetector.MatchMeetingApp("Discord", AppSettings.DefaultMeetingApps)); // Voice-Chat beim Spielen
+        Assert.Null(MeetingDetector.MatchMeetingApp("Discord", AppSettings.DefaultMeetingApps)); // voice chat while gaming
         Assert.Equal("atmgr", MeetingDetector.MatchMeetingApp("atmgr", AppSettings.DefaultMeetingApps));
     }
 
@@ -196,7 +196,7 @@ public sealed class MeetingAndDistractionTests
 
         Assert.True(MeetingDetector.IsActiveEntry(now.AddMinutes(-30).ToFileTimeUtc(), 0, now));
         Assert.False(MeetingDetector.IsActiveEntry(now.AddMinutes(-30).ToFileTimeUtc(), now.AddMinutes(-1).ToFileTimeUtc(), now));
-        // Überbleibsel eines Absturzes: seit Monaten "benutzt gerade"
+        // leftover from a crash: "using right now" for months
         Assert.False(MeetingDetector.IsActiveEntry(now.AddDays(-90).ToFileTimeUtc(), 0, now));
         Assert.False(MeetingDetector.IsActiveEntry(0, 0, now));
     }
@@ -205,12 +205,12 @@ public sealed class MeetingAndDistractionTests
     public void DistractionCategory_UsesTitleRulesOverridesAndToggle()
     {
         var settings = new AppSettings();
-        settings.TitleCategoryRules["YouTube"] = "Unterhaltung";
-        settings.CategoryOverrides["Obsidian"] = "Unterhaltung";
+        settings.TitleCategoryRules["YouTube"] = "Entertainment";
+        settings.CategoryOverrides["Obsidian"] = "Entertainment";
 
-        Assert.Equal("Unterhaltung", DistractionGuard.GetDistractionCategory("chrome", "YouTube – Katzen", settings));
-        Assert.Equal("Unterhaltung", DistractionGuard.GetDistractionCategory("Obsidian", null, settings));
-        Assert.Equal("Unterhaltung", DistractionGuard.GetDistractionCategory("Spotify", null, settings));
+        Assert.Equal("Entertainment", DistractionGuard.GetDistractionCategory("chrome", "YouTube – Cats", settings));
+        Assert.Equal("Entertainment", DistractionGuard.GetDistractionCategory("Obsidian", null, settings));
+        Assert.Equal("Entertainment", DistractionGuard.GetDistractionCategory("Spotify", null, settings));
         Assert.Null(DistractionGuard.GetDistractionCategory("Code", "main.cs", settings));
 
         settings.FocusDistractionHintEnabled = false;

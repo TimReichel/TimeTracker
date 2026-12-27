@@ -7,8 +7,8 @@ namespace TimeTracker.UI.ViewModels;
 public enum RangePreset { Day, Week, Month, Custom }
 
 /// <summary>
-/// Zeitraum-Auswahl (Tag / 7 Tage / 30 Tage / frei) mit Vor-/Zurückblättern. Ersetzt die früher
-/// getrennten Tabs "Heute", "Diese Woche" und "Verlauf" durch eine Ansicht mit Umschalter.
+/// Period selection (day / 7 days / 30 days / custom) with paging back and forth. Replaces the former
+/// separate tabs "Today", "This week" and "History" with one view and a switch.
 /// </summary>
 public sealed partial class DateRangeViewModel : ObservableObject
 {
@@ -21,7 +21,7 @@ public sealed partial class DateRangeViewModel : ObservableObject
         _customTo = today().ToDateTime(TimeOnly.MinValue);
     }
 
-    /// <summary>Nach jeder Änderung von Zeitraum oder Blätter-Position.</summary>
+    /// <summary>After every change of the period or paging position.</summary>
     public event Action? Changed;
 
     [ObservableProperty]
@@ -90,11 +90,11 @@ public sealed partial class DateRangeViewModel : ObservableObject
             var today = _today();
             if (from == to)
             {
-                return from == today ? $"Heute, {Formatting.DateLong(from)}"
-                    : from == today.AddDays(-1) ? $"Gestern, {Formatting.DateLong(from)}"
-                    : Formatting.DateLong(from) + from.ToString(" yyyy");
+                return from == today ? $"Today, {Formatting.DateLong(from)}"
+                    : from == today.AddDays(-1) ? $"Yesterday, {Formatting.DateLong(from)}"
+                    : Formatting.DateLong(from) + from.ToString(", yyyy", Formatting.Culture);
             }
-            return $"{from:dd.MM.yyyy} – {to:dd.MM.yyyy}";
+            return $"{Formatting.Date(from)} – {Formatting.Date(to)}";
         }
     }
 
