@@ -123,8 +123,9 @@ playlists).
 ## Privacy notes
 
 - All data stays local (`%APPDATA%\TimeTracker\`); there is no cloud connection except the
-  optional OneDrive backup (only copies into an existing, locally synced OneDrive folder) and the
-  optional Spotify API access.
+  optional OneDrive backup (only copies into an existing, locally synced OneDrive folder), the
+  optional Spotify API access and the update check, which asks the public GitHub API for the
+  latest release (no data is sent; can be switched off under **Settings → General**).
 - Activity proof (mouse clicks/keystrokes) records **counters only**, never which key was pressed
   or where you clicked — no keylogging.
 - The browser dashboard only runs on `localhost` and requires a token in the URL that is randomly

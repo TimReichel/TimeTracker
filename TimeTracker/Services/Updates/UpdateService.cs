@@ -7,8 +7,10 @@ namespace TimeTracker.Services.Updates;
 
 /// <summary>
 /// Automatic updates from GitHub releases: checks the latest release shortly after startup and
-/// every few hours, downloads the ZIP, verifies its SHA-256 checksum, swaps the .exe and asks for
-/// a restart as soon as the user is not busy (no focus timer, main window closed).
+/// every few hours, downloads the ZIP, verifies its SHA-256 checksum and stages the new .exe next
+/// to the running one. As soon as the user is not busy (no focus timer, not paused, main window
+/// closed) the app swaps the files and restarts - right before exiting, because a single-file
+/// app reads not-yet-loaded assemblies from its own .exe path while it runs.
 /// </summary>
 public sealed class UpdateService : IDisposable
 {
@@ -30,6 +32,7 @@ public sealed class UpdateService : IDisposable
     private Timer? _restartTimer;
     private Version? _announcedVersion;
     private int _restartRequested;
+    private Version? _swappedVersion;
 
     public UpdateService(SettingsService settings)
         : this(settings, CreateHttpClient(), Environment.ProcessPath,
@@ -54,7 +57,7 @@ public sealed class UpdateService : IDisposable
     /// <summary>Version the user is compared against; overridable for tests.</summary>
     internal Version InstalledVersion { get; init; } = CurrentVersion;
 
-    /// <summary>Version that was installed and becomes active with the next start.</summary>
+    /// <summary>Version that is downloaded, verified and staged as "TimeTracker.exe.new".</summary>
     public Version? PendingVersion { get; private set; }
 
     /// <summary>Whether the user is busy right now (then the restart is postponed). Set by the app.</summary>
@@ -63,7 +66,8 @@ public sealed class UpdateService : IDisposable
     /// <summary>Message for the user (title, text). Raised on a background thread.</summary>
     public event Action<string, string>? Notification;
 
-    /// <summary>A new version is installed and the user is not busy: restart now. Background thread.</summary>
+    /// <summary>A new version is staged and the user is not busy: call <see cref="ApplyStagedUpdate"/>,
+    /// start the new .exe and exit. Background thread.</summary>
     public event Action? RestartRequested;
 
     public void Start()
@@ -80,10 +84,12 @@ public sealed class UpdateService : IDisposable
     {
         if (!manual && !_settings.Current.AutoUpdateEnabled)
             return "Automatic updates are switched off.";
+        if (_swappedVersion is { } swapped)
+            return $"Version {swapped.ToString(3)} is installed and starts with the next start of TimeTracker.";
         if (PendingVersion is { } pending)
         {
             ScheduleRestart();
-            return $"Version {pending.ToString(3)} is installed – TimeTracker restarts as soon as you are not using it.";
+            return $"Version {pending.ToString(3)} is ready – TimeTracker restarts as soon as you are not using it.";
         }
         if (!await _gate.WaitAsync(0))
             return "An update check is already running.";
@@ -106,12 +112,12 @@ public sealed class UpdateService : IDisposable
                 return $"Version {version} is available, but {reason}. Download it from GitHub: {ReleasesPage}";
             }
 
-            await InstallAsync(release);
+            await StageAsync(release);
             PendingVersion = release.Version;
-            Notification?.Invoke("Update installed",
+            Notification?.Invoke("Update ready",
                 $"TimeTracker {version} was downloaded and restarts as soon as you are not using it.");
             ScheduleRestart();
-            return $"Version {version} installed – TimeTracker restarts as soon as you are not using it.";
+            return $"Version {version} is ready – TimeTracker restarts as soon as you are not using it.";
         }
         catch (Exception ex)
         {
@@ -136,17 +142,19 @@ public sealed class UpdateService : IDisposable
         return null;
     }
 
-    private async Task InstallAsync(ReleaseInfo release)
+    private async Task StageAsync(ReleaseInfo release)
     {
         Directory.CreateDirectory(_workDirectory);
         var zip = Path.Combine(_workDirectory, release.Package!.Name);
+        // HttpClient.Timeout does not cover reading the body of GetStreamAsync.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(15));
         try
         {
             await using (var file = File.Create(zip))
-            await using (var download = await _http.GetStreamAsync(release.Package.DownloadUrl))
-                await download.CopyToAsync(file);
+            await using (var download = await _http.GetStreamAsync(release.Package.DownloadUrl, timeout.Token))
+                await download.CopyToAsync(file, timeout.Token);
 
-            var checksum = await _http.GetStringAsync(release.Checksum!.DownloadUrl);
+            var checksum = await _http.GetStringAsync(release.Checksum!.DownloadUrl, timeout.Token);
             if (!UpdateInstaller.VerifySha256(zip, checksum))
                 throw new InvalidDataException("The checksum of the update package does not match.");
 
@@ -158,13 +166,42 @@ public sealed class UpdateService : IDisposable
                 File.Delete(newExe);
                 throw new InvalidDataException($"The update package contains version {fileVersion?.ToString(3) ?? "?"} instead of {release.Version.ToString(3)}.");
             }
-
-            UpdateInstaller.Swap(_exePath!, newExe);
         }
         finally
         {
             try { File.Delete(zip); } catch (IOException) { /* temp folder */ }
         }
+    }
+
+    /// <summary>Puts the staged .exe in place of the running one. Call immediately before starting
+    /// it and exiting. On failure the update is dropped (downloaded again with the next check).</summary>
+    public bool ApplyStagedUpdate(out string? error)
+    {
+        error = null;
+        try
+        {
+            if (PendingVersion is null || _exePath is null)
+                throw new InvalidOperationException("No update is staged.");
+            UpdateInstaller.Swap(_exePath, _exePath + ".new");
+            _swappedVersion = PendingVersion;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            AbandonUpdate();
+            return false;
+        }
+    }
+
+    /// <summary>The restart did not happen. If the files were already swapped, the new version
+    /// simply starts next time; otherwise the next check starts over.</summary>
+    public void AbandonUpdate()
+    {
+        _restartTimer?.Dispose();
+        _restartTimer = null;
+        Interlocked.Exchange(ref _restartRequested, 0);
+        PendingVersion = null;
     }
 
     private void ScheduleRestart() =>

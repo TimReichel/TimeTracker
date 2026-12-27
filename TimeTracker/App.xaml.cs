@@ -94,7 +94,8 @@ public partial class App : Application
         tray.Show();
 
         var updates = services.GetRequiredService<UpdateService>();
-        updates.IsBusy = () => Dispatcher.Invoke(() => focus.IsRunning || commands.MainWindowIfOpen is not null);
+        // Pausing is not persisted - a restart would silently resume tracking.
+        updates.IsBusy = () => Dispatcher.Invoke(() => focus.IsRunning || tracking.IsPaused || commands.MainWindowIfOpen is not null);
         updates.Notification += (title, message) => Dispatcher.BeginInvoke(() => tray.ShowBalloon(title, message));
         updates.RestartRequested += () => Dispatcher.BeginInvoke(RestartForUpdate);
         updates.Start();
@@ -115,20 +116,52 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Starts the freshly installed .exe and exits through the normal shutdown path.</summary>
+    /// <summary>Swaps in the staged .exe, starts it and exits through the normal shutdown path.</summary>
     private void RestartForUpdate()
     {
+        if (_services is null)
+            return;
+        var updates = _services.GetRequiredService<UpdateService>();
+        var tray = _services.GetRequiredService<TrayController>();
+        var exe = Environment.ProcessPath!;
+
+        // After the swap the path points to the new file: everything this process still needs
+        // must already be loaded from the old one.
+        PreloadAssemblies();
+        if (!updates.ApplyStagedUpdate(out var error))
+        {
+            tray.ShowBalloon("Update", $"The update could not be installed: {error}");
+            return;
+        }
         try
         {
-            Process.Start(new ProcessStartInfo(Environment.ProcessPath!, AfterUpdateArgument) { UseShellExecute = false });
+            Process.Start(new ProcessStartInfo(exe, AfterUpdateArgument) { UseShellExecute = false });
         }
         catch (Exception ex)
         {
-            // The new version is installed anyway and starts with the next sign-in.
-            _services?.GetRequiredService<TrayController>().ShowBalloon("Update", $"Restart failed: {ex.Message}");
+            // The new version is in place anyway and starts with the next sign-in.
+            updates.AbandonUpdate();
+            tray.ShowBalloon("Update", $"Restart failed: {ex.Message}. The new version starts next time.");
             return;
         }
         ExitApplication();
+    }
+
+    /// <summary>Loads all referenced assemblies (transitively) from the still-current .exe.</summary>
+    private static void PreloadAssemblies()
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var queue = new Queue<System.Reflection.Assembly>(AppDomain.CurrentDomain.GetAssemblies());
+        while (queue.Count > 0)
+        {
+            foreach (var name in queue.Dequeue().GetReferencedAssemblies())
+            {
+                if (!seen.Add(name.FullName))
+                    continue;
+                try { queue.Enqueue(System.Reflection.Assembly.Load(name)); }
+                catch { /* optional reference that is not shipped */ }
+            }
+        }
     }
 
     /// <summary>All services; public so the UI can be built with a test data folder.</summary>

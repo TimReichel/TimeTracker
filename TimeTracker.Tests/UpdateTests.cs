@@ -250,7 +250,7 @@ public sealed class UpdateServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task NewRelease_IsDownloadedVerifiedAndSwapped()
+    public async Task NewRelease_IsDownloadedVerifiedAndStaged()
     {
         PublishRelease("2.5.0");
         using var service = CreateService();
@@ -260,12 +260,39 @@ public sealed class UpdateServiceTests : IDisposable
 
         var status = await service.CheckAsync(manual: false);
 
-        Assert.StartsWith("Version 2.5.0 installed", status);
+        Assert.StartsWith("Version 2.5.0 is ready", status);
+        Assert.Equal("running 2.4.0", File.ReadAllText(_exe)); // the running exe stays untouched
+        Assert.Equal("new 2.5.0", File.ReadAllText(_exe + ".new"));
+        Assert.Equal(new Version(2, 5, 0), service.PendingVersion);
+        Assert.Equal(["Update ready"], notifications);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_dir, "work"))); // downloaded ZIP removed
+    }
+
+    [Fact]
+    public async Task ApplyStagedUpdate_SwapsTheExe()
+    {
+        PublishRelease("2.5.0");
+        using var service = CreateService();
+        service.IsBusy = () => true;
+        await service.CheckAsync(manual: false);
+
+        Assert.True(service.ApplyStagedUpdate(out var error), error);
+
         Assert.Equal("new 2.5.0", File.ReadAllText(_exe));
         Assert.Equal("running 2.4.0", File.ReadAllText(_exe + ".old"));
-        Assert.Equal(new Version(2, 5, 0), service.PendingVersion);
-        Assert.Equal(["Update installed"], notifications);
-        Assert.Empty(Directory.GetFiles(Path.Combine(_dir, "work"))); // downloaded ZIP removed
+        // e.g. starting the new process failed: no second download, it starts next time
+        service.AbandonUpdate();
+        Assert.Contains("starts with the next start", await service.CheckAsync(manual: true));
+    }
+
+    [Fact]
+    public void ApplyStagedUpdate_WithoutStagedUpdate_Fails()
+    {
+        using var service = CreateService();
+
+        Assert.False(service.ApplyStagedUpdate(out var error));
+        Assert.NotNull(error);
+        Assert.Equal("running 2.4.0", File.ReadAllText(_exe));
     }
 
     [Fact]
