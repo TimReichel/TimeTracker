@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,6 +7,7 @@ using TimeTracker.Dashboard;
 using TimeTracker.Data;
 using TimeTracker.Services;
 using TimeTracker.Services.Spotify;
+using TimeTracker.Services.Updates;
 using TimeTracker.Tray;
 using TimeTracker.UI;
 using TimeTracker.UI.ViewModels;
@@ -23,6 +25,9 @@ public partial class App : Application
     // tray icons and time counted twice.
     private const string SingleInstanceMutexName = "TimeTracker-{6F1F6A6E-6E0E-4C7A-9A3F-8C7F6D9A2E11}";
 
+    // Passed to the new version after an update; it then waits for the old process to exit.
+    private const string AfterUpdateArgument = "--after-update";
+
     private Mutex? _singleInstance;
     private ServiceProvider? _services;
     private GlobalHotkeyService? _focusHotkey;
@@ -31,7 +36,10 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        var afterUpdate = e.Args.Contains(AfterUpdateArgument);
         _singleInstance = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out var createdNew);
+        if (!createdNew && afterUpdate)
+            createdNew = WaitForPreviousInstance(_singleInstance);
         if (!createdNew)
         {
             MessageBox.Show("TimeTracker is already running (icon in the notification area of the taskbar).",
@@ -84,6 +92,43 @@ public partial class App : Application
 
         tray.ExitRequested += ExitApplication;
         tray.Show();
+
+        var updates = services.GetRequiredService<UpdateService>();
+        updates.IsBusy = () => Dispatcher.Invoke(() => focus.IsRunning || commands.MainWindowIfOpen is not null);
+        updates.Notification += (title, message) => Dispatcher.BeginInvoke(() => tray.ShowBalloon(title, message));
+        updates.RestartRequested += () => Dispatcher.BeginInvoke(RestartForUpdate);
+        updates.Start();
+        if (afterUpdate)
+            tray.ShowBalloon("TimeTracker updated", $"Now running version {UpdateService.CurrentVersion.ToString(3)}.");
+    }
+
+    /// <summary>After an update the old process may still be shutting down: wait for its mutex.</summary>
+    private static bool WaitForPreviousInstance(Mutex mutex)
+    {
+        try
+        {
+            return mutex.WaitOne(TimeSpan.FromSeconds(30));
+        }
+        catch (AbandonedMutexException)
+        {
+            return true; // the old process ended without releasing it - the mutex is ours now
+        }
+    }
+
+    /// <summary>Starts the freshly installed .exe and exits through the normal shutdown path.</summary>
+    private void RestartForUpdate()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(Environment.ProcessPath!, AfterUpdateArgument) { UseShellExecute = false });
+        }
+        catch (Exception ex)
+        {
+            // The new version is installed anyway and starts with the next sign-in.
+            _services?.GetRequiredService<TrayController>().ShowBalloon("Update", $"Restart failed: {ex.Message}");
+            return;
+        }
+        ExitApplication();
     }
 
     /// <summary>All services; public so the UI can be built with a test data folder.</summary>
@@ -107,6 +152,7 @@ public partial class App : Application
         services.AddSingleton<SpotifyTrackingService>();
         services.AddSingleton<BackupService>();
         services.AddSingleton<WeeklyReportService>();
+        services.AddSingleton(sp => new UpdateService(sp.GetRequiredService<SettingsService>()));
         services.AddSingleton(sp => new DashboardApi(
             sp.GetRequiredService<StatisticsService>(),
             sp.GetRequiredService<SpotifyAuthService>(),

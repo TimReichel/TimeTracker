@@ -74,6 +74,9 @@ public sealed class AppSettings
     public HashSet<string> FocusDistractionCategories { get; set; } = new(["Entertainment"], StringComparer.OrdinalIgnoreCase);
 
     public bool DailySummaryEnabled { get; set; } = true;
+
+    /// <summary>Download and install new GitHub releases automatically.</summary>
+    public bool AutoUpdateEnabled { get; set; } = true;
     public int DailySummaryHour { get; set; } = 20;
     public string? LastDailySummaryDate { get; set; }
 

@@ -45,6 +45,18 @@
                     </DockPanel>
                     <Separator Style="{StaticResource Divider}" />
                     <DockPanel Style="{StaticResource Row}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                            <ui:Button Icon="{ui:SymbolIcon ArrowSync20}" Content="Check now" Command="{Binding CheckForUpdatesCommand}"
+                                       Margin="0,0,12,0" VerticalAlignment="Center" />
+                            <ui:ToggleSwitch IsChecked="{Binding AutoUpdateEnabled}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Install updates automatically" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Separator Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
                         <ComboBox DockPanel.Dock="Right" Width="160" SelectedIndex="{Binding ThemeIndex}">
                             <ComboBoxItem Content="Like Windows" />
                             <ComboBoxItem Content="Light" />

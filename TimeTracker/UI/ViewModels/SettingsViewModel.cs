@@ -9,6 +9,7 @@ using TimeTracker.Core;
 using TimeTracker.Data;
 using TimeTracker.Services;
 using TimeTracker.Services.Spotify;
+using TimeTracker.Services.Updates;
 using Wpf.Ui.Controls;
 
 namespace TimeTracker.UI.ViewModels;
@@ -61,12 +62,14 @@ public sealed partial class SettingsViewModel : PageViewModel
     private readonly ThemeService _theme;
     private readonly AppCommands _commands;
     private readonly AppPaths _paths;
+    private readonly UpdateService _updates;
     private bool _loading;
 
     public SettingsViewModel(
         SettingsService settings, UsageDatabase database, SpotifyAuthService spotifyAuth,
-        ThemeService theme, AppCommands commands, AppPaths paths)
+        ThemeService theme, AppCommands commands, AppPaths paths, UpdateService updates)
     {
+        _updates = updates;
         _settings = settings;
         _database = database;
         _spotifyAuth = spotifyAuth;
@@ -95,6 +98,8 @@ public sealed partial class SettingsViewModel : PageViewModel
         CategoryMapper.AssignableCategories.Concat(_settings.Current.CustomCategories).Distinct(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty] private bool _autostart;
+    [ObservableProperty] private bool _autoUpdateEnabled;
+    [ObservableProperty] private string _updateStatus = DefaultUpdateStatus;
     [ObservableProperty] private int _themeIndex;
     [ObservableProperty] private double? _idleMinutes;
     [ObservableProperty] private bool _dailySummaryEnabled;
@@ -123,6 +128,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         {
             var s = _settings.Current;
             Autostart = AutostartManager.IsEnabled();
+            AutoUpdateEnabled = s.AutoUpdateEnabled;
             ThemeIndex = (int)s.Theme;
             IdleMinutes = s.IdleThresholdMinutes;
             DailySummaryEnabled = s.DailySummaryEnabled;
@@ -206,6 +212,19 @@ public sealed partial class SettingsViewModel : PageViewModel
             _commands.ShowError($"Autostart could not be changed: {ex.Message}");
             SetWithoutSaving(() => Autostart = AutostartManager.IsEnabled());
         }
+    }
+
+    private const string DefaultUpdateStatus =
+        "Checks GitHub for new releases every few hours, verifies the download and restarts TimeTracker "
+        + "when you are not using it (no focus timer, window closed).";
+
+    partial void OnAutoUpdateEnabledChanged(bool value) => Save(s => s.AutoUpdateEnabled = value);
+
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        UpdateStatus = "Checking for updates …";
+        UpdateStatus = await _updates.CheckNowAsync();
     }
 
     private static bool IsRunningFromBuildOutput()
