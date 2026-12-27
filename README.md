@@ -60,7 +60,7 @@ The app then runs in the notification area of the taskbar (tray). Data stays loc
 From version 2.5 on, TimeTracker updates itself: shortly after startup and every 6 hours it
 checks the [latest release](https://github.com/TimReichel/TimeTracker/releases/latest),
 downloads the ZIP, verifies it against the published SHA-256 checksum, replaces its .exe and
-restarts as soon as you are not using it (no focus timer running, main window closed). Your
+restarts as soon as you are not using it (no focus timer running, tracking not paused, main window closed). Your
 data is not touched. You can switch this off or check manually under **Settings → General**.
 
 If the folder is read-only (e.g. under `C:\Program Files`) or you run a build from source, you

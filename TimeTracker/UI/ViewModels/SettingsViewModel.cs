@@ -216,7 +216,7 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     private const string DefaultUpdateStatus =
         "Checks GitHub for new releases every few hours, verifies the download and restarts TimeTracker "
-        + "when you are not using it (no focus timer, window closed).";
+        + "when you are not using it (no focus timer, not paused, window closed).";
 
     partial void OnAutoUpdateEnabledChanged(bool value) => Save(s => s.AutoUpdateEnabled = value);
 

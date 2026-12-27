@@ -154,11 +154,11 @@
                                 <ui:Button Command="{Binding TogglePauseCommand}" Margin="0,0,0,6" HorizontalAlignment="Stretch" Padding="6,5" FontSize="12">
                                     <ui:Button.Style>
                                         <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-                                            <Setter Property="Content" Value="Pausieren" />
+                                            <Setter Property="Content" Value="Pause" />
                                             <Setter Property="Icon" Value="{ui:SymbolIcon Pause20}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsPaused}" Value="True">
-                                                    <Setter Property="Content" Value="Fortsetzen" />
+                                                    <Setter Property="Content" Value="Resume" />
                                                     <Setter Property="Icon" Value="{ui:SymbolIcon Play20}" />
                                                 </DataTrigger>
                                             </Style.Triggers>

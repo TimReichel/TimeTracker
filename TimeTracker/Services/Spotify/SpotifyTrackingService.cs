@@ -94,7 +94,7 @@ public sealed class SpotifyTrackingService
                 return;
             }
 
-            var artistName = item.Artists?.FirstOrDefault()?.Name ?? "Unbekannt";
+            var artistName = item.Artists?.FirstOrDefault()?.Name ?? "Unknown";
             var key = (item.Name, artistName);
             NowPlaying = key;
 
